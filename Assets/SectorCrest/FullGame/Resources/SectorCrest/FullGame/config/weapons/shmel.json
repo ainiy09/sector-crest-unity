@@ -1,0 +1,15 @@
+{
+  "id": "shmel",
+  "name": "ШМЕЛЬ",
+  "magazine": 25,
+  "reserve": 100,
+  "damage": 24,
+  "range": 98,
+  "shotInterval": 0.095,
+  "reloadTime": 1.13,
+  "scatter": 0.018,
+  "pellets": 1,
+  "color": 16766581,
+  "soundPitch": 92,
+  "model": "assets/models/weapons/shmel.glb"
+}

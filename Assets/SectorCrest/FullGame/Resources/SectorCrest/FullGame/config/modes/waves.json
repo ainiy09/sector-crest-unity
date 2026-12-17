@@ -1,0 +1,44 @@
+[
+  {
+    "count": 36,
+    "boss": "armor",
+    "cap": 36,
+    "delay": 0.68,
+    "hpMultiplier": 0.85
+  },
+  {
+    "count": 72,
+    "boss": "venom",
+    "cap": 72,
+    "delay": 0.55,
+    "hpMultiplier": 1.1
+  },
+  {
+    "count": 144,
+    "boss": "crusher",
+    "cap": 144,
+    "delay": 0.46,
+    "hpMultiplier": 1.4
+  },
+  {
+    "count": 288,
+    "boss": "phantom",
+    "cap": 288,
+    "delay": 0.36,
+    "hpMultiplier": 1.75
+  },
+  {
+    "count": 576,
+    "boss": "oracle",
+    "cap": 576,
+    "delay": 0.28,
+    "hpMultiplier": 2.12
+  },
+  {
+    "count": 1152,
+    "boss": "titan",
+    "cap": 1152,
+    "delay": 0.22,
+    "hpMultiplier": 2.55
+  }
+]

@@ -1,0 +1,76 @@
+{
+  "id": "healer",
+  "name": "ШОВНИК · РАСПЫЛИТЕЛЬ",
+  "hp": 115,
+  "speed": 2.7,
+  "shape": "spitter",
+  "color": 9411448,
+  "clothes": 4748116,
+  "pitch": 141,
+  "height": 1.9,
+  "special": true,
+  "meleeDamage": 10,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/shovnik-1.glb",
+  "modelHeight": 1.9,
+  "shovnikRole": "spray",
+  "alwaysDetailed": true,
+  "ability": {
+    "healPerSecond": 50,
+    "healRange": 4.5,
+    "castDuration": 2.4,
+    "windup": 0.45,
+    "healCooldown": 2.8,
+    "searchRange": 20,
+    "followGap": 2.8,
+    "retreatRange": 7,
+    "meleeRange": 1.6,
+    "cloudDamage": 9,
+    "damageInterval": 0.5,
+    "cloudRadius": 3,
+    "cloudDuration": 7
+  },
+  "spawn": {
+    "startWave": 3,
+    "share": 0.06,
+    "variants": [
+      "healer",
+      "healer-bug",
+      "healer-beam"
+    ]
+  },
+  "animations": {
+    "idle": "Sector_Idle",
+    "walk": [
+      "Unsteady_Walk",
+      "Walking"
+    ],
+    "run": [
+      "Running",
+      "run_fast_3"
+    ],
+    "jump": "Jump_with_Arms_Open",
+    "longJump": "Jump_with_Arms_Open",
+    "back": "Back_Jump_inplace",
+    "drop": "Jumping_Down",
+    "ladder": "Fast_Stair_Climb",
+    "death": [
+      "dying_backwards",
+      "Knock_Down_1"
+    ],
+    "melee": [
+      {
+        "name": "Boxing_Guard_Right_Straight_Kick",
+        "length": 1.2,
+        "contact": 0.58
+      },
+      {
+        "name": "Weapon_Combo",
+        "length": 1.5,
+        "contact": 0.65
+      }
+    ],
+    "ladderFinish": "Ladder_Climb_Finish"
+  },
+  "headless": true
+}

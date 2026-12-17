@@ -1,0 +1,89 @@
+{
+  "fps": 30,
+  "clips": [
+    {
+      "name": "Sector_Idle",
+      "firstFrame": 1,
+      "lastFrame": 79,
+      "seconds": 2.6
+    },
+    {
+      "name": "Attack",
+      "firstFrame": 82,
+      "lastFrame": 166,
+      "seconds": 2.8
+    },
+    {
+      "name": "Back_Jump_inplace",
+      "firstFrame": 169,
+      "lastFrame": 197,
+      "seconds": 0.9333333333333333
+    },
+    {
+      "name": "Boxing_Guard_Right_Straight_Kick",
+      "firstFrame": 200,
+      "lastFrame": 242,
+      "seconds": 1.4
+    },
+    {
+      "name": "Jumping_Down",
+      "firstFrame": 245,
+      "lastFrame": 344,
+      "seconds": 3.3
+    },
+    {
+      "name": "Knock_Down_1",
+      "firstFrame": 347,
+      "lastFrame": 446,
+      "seconds": 3.3
+    },
+    {
+      "name": "Left_Hook_from_Guard",
+      "firstFrame": 449,
+      "lastFrame": 479,
+      "seconds": 1.0
+    },
+    {
+      "name": "Regular_Jump",
+      "firstFrame": 482,
+      "lastFrame": 539,
+      "seconds": 1.9
+    },
+    {
+      "name": "Running",
+      "firstFrame": 542,
+      "lastFrame": 561,
+      "seconds": 0.6333333333333333
+    },
+    {
+      "name": "Sector_Crawl",
+      "firstFrame": 564,
+      "lastFrame": 599,
+      "seconds": 1.1666666666666667
+    },
+    {
+      "name": "Sector_Ladder",
+      "firstFrame": 602,
+      "lastFrame": 632,
+      "seconds": 1.0
+    },
+    {
+      "name": "Shield_Push_Left",
+      "firstFrame": 635,
+      "lastFrame": 707,
+      "seconds": 2.4
+    },
+    {
+      "name": "Shot_and_Blown_Back",
+      "firstFrame": 710,
+      "lastFrame": 791,
+      "seconds": 2.7
+    },
+    {
+      "name": "Walking",
+      "firstFrame": 794,
+      "lastFrame": 825,
+      "seconds": 1.0333333333333334
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "screecher-support",
+  "name": "КРИКУН · ХОР",
+  "height": 2.3,
+  "hp": 125,
+  "speed": 1.55,
+  "color": 8812905,
+  "clothes": 5857355,
+  "shape": "spitter",
+  "meleeDamage": 10,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/screecher-support.glb",
+  "modelHeight": 2.3,
+  "rigMode": "spider",
+  "behavior": "rally",
+  "alwaysDetailed": true,
+  "maxAlive": 2,
+  "deathStyle": "bloodBurst",
+  "ability": {
+    "radius": 5,
+    "speedBonus": 0.35,
+    "buffDuration": 6,
+    "cooldown": 9,
+    "duration": 1.65,
+    "contact": 0.68,
+    "minAllies": 2,
+    "meleeRange": 1.8,
+    "meleeDuration": 0.95,
+    "meleeContact": 0.43
+  },
+  "skeleton": {
+    "legs": [
+      [
+        "Bone_008",
+        "Bone_007",
+        "Bone_006"
+      ],
+      [
+        "Bone_011",
+        "Bone_010",
+        "Bone_009"
+      ],
+      [
+        "Bone_014",
+        "Bone_013",
+        "Bone_012"
+      ],
+      [
+        "Bone_017",
+        "Bone_016",
+        "Bone_015"
+      ],
+      [
+        "Bone_020",
+        "Bone_019",
+        "Bone_018"
+      ],
+      [
+        "Bone_023",
+        "Bone_022",
+        "Bone_021"
+      ]
+    ],
+    "head": [
+      "Bone_005",
+      "Bone_004",
+      "Bone_003"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "impuls",
+  "name": "ИМПУЛЬС",
+  "magazine": 30,
+  "reserve": 120,
+  "damage": 56,
+  "range": 116,
+  "penetration": 2,
+  "shotInterval": 0.13,
+  "reloadTime": 1.19,
+  "scatter": 0.01,
+  "pellets": 1,
+  "color": 6677499,
+  "soundPitch": 144,
+  "model": "assets/models/weapons/impuls.glb"
+}

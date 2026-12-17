@@ -1,0 +1,18 @@
+{
+  "hp": 100,
+  "armor": 0,
+  "maxHp": 100,
+  "maxArmor": 100,
+  "walkSpeed": 5.2,
+  "runSpeed": 7.2,
+  "ladderSpeed": 5.2,
+  "eyeHeight": 1.64,
+  "gravity": 11.5,
+  "jumpHeight": 1.8939130434782607,
+  "ladderJumpSpeed": 2.15,
+  "ladderPushSpeed": 4.65,
+  "armorAbsorbFraction": 0.65,
+  "startWeapon": "iskra",
+  "collisionRadius": 0.22,
+  "portrait": "assets/textures/portraits/hero-portrait.jpg"
+}

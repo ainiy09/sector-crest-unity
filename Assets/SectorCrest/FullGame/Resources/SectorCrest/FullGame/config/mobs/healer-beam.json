@@ -1,0 +1,69 @@
+{
+  "id": "healer-beam",
+  "name": "ШОВНИК · ЗАКЛИНАТЕЛЬ",
+  "hp": 130,
+  "speed": 2.6,
+  "shape": "spitter",
+  "color": 9411448,
+  "clothes": 4748116,
+  "pitch": 141,
+  "height": 1.9,
+  "special": true,
+  "meleeDamage": 10,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/shovnik-3.glb",
+  "modelHeight": 1.9,
+  "shovnikRole": "beam",
+  "alwaysDetailed": true,
+  "ability": {
+    "healPerSecond": 100,
+    "healRange": 15,
+    "castDuration": 2.6,
+    "windup": 0.45,
+    "healCooldown": 2.8,
+    "searchRange": 20,
+    "followGap": 7,
+    "retreatRange": 7,
+    "meleeRange": 1.6,
+    "cloudDamage": 9,
+    "damageInterval": 0.5,
+    "cloudRadius": 3,
+    "cloudDuration": 7
+  },
+  "animations": {
+    "idle": "Sector_Idle",
+    "walk": [
+      "Stumble_Walk",
+      "Walking"
+    ],
+    "run": [
+      "Running",
+      "run_fast_10"
+    ],
+    "jump": "Regular_Jump",
+    "longJump": "Jump_with_Arms_Open",
+    "back": "Back_Jump_inplace",
+    "drop": "Jumping_Down",
+    "ladder": "Fast_Stair_Climb",
+    "death": [
+      "dying_backwards",
+      "Knock_Down_1"
+    ],
+    "melee": [
+      {
+        "name": "Boxing_Guard_Right_Straight_Kick",
+        "length": 1.2,
+        "contact": 0.58
+      },
+      {
+        "name": "Charged_Upward_Slash",
+        "length": 1.5,
+        "contact": 0.65
+      }
+    ],
+    "heal": [
+      "mage_soell_cast_3",
+      "mage_soell_cast_6"
+    ]
+  }
+}

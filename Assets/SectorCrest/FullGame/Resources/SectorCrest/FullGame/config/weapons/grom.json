@@ -1,0 +1,16 @@
+{
+  "id": "grom",
+  "name": "ГРОМ",
+  "magazine": 7,
+  "reserve": 35,
+  "damage": 22,
+  "range": 48,
+  "shotInterval": 0.61,
+  "reloadTime": 1.2,
+  "scatter": 0.11,
+  "pellets": 9,
+  "color": 16747088,
+  "soundPitch": 68,
+  "model": "assets/models/weapons/grom.glb",
+  "pattern": "shotgun"
+}

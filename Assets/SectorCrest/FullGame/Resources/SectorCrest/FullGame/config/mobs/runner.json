@@ -1,0 +1,13 @@
+{
+  "id": "runner",
+  "name": "БЕГУН",
+  "height": 1.54,
+  "hp": 49,
+  "speed": 3.85,
+  "color": 11245169,
+  "clothes": 6648208,
+  "meleeDamage": 10,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/runner.glb",
+  "modelHeight": 1.9
+}

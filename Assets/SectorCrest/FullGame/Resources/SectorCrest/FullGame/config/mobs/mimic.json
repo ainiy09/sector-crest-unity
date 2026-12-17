@@ -1,0 +1,63 @@
+{
+  "id": "mimic",
+  "name": "МИМИК · АПТЕЧКА",
+  "height": 0.85,
+  "hp": 90,
+  "speed": 3.0,
+  "shape": "stalker",
+  "color": 9993064,
+  "clothes": 5592906,
+  "pitch": 156,
+  "special": true,
+  "meleeDamage": 12,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/mimic-med.glb",
+  "modelHeight": 0.35,
+  "equipmentRole": "mimic",
+  "lootKind": "med",
+  "alwaysDetailed": true,
+  "maxAlive": 2,
+  "ability": {
+    "ambushRange": 5,
+    "revealTime": 0.65,
+    "relocateDistance": 17,
+    "seekMinDistance": 7,
+    "seekMaxDistance": 30,
+    "standoffDistance": 10,
+    "meleeRange": 1.55,
+    "meleeDuration": 0.85,
+    "meleeContact": 0.4
+  },
+  "spawnVariants": [
+    "mimic",
+    "mimic-armor"
+  ],
+  "skeleton": {
+    "legs": [
+      [
+        "Bone_003",
+        "Bone_002",
+        "Bone_001"
+      ],
+      [
+        "Bone_006",
+        "Bone_005",
+        "Bone_004"
+      ],
+      [
+        "Bone_009",
+        "Bone_008",
+        "Bone_007"
+      ],
+      [
+        "Bone_012",
+        "Bone_011",
+        "Bone_010"
+      ]
+    ],
+    "jaws": [
+      "Bone_013",
+      "Bone_014"
+    ]
+  }
+}

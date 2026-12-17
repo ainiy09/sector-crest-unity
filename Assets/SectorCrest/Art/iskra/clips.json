@@ -1,0 +1,41 @@
+{
+  "fps": 30,
+  "clips": [
+    {
+      "name": "Idle",
+      "firstFrame": 1,
+      "lastFrame": 31,
+      "seconds": 1.0
+    },
+    {
+      "name": "Draw",
+      "firstFrame": 34,
+      "lastFrame": 44,
+      "seconds": 0.3333333333333333
+    },
+    {
+      "name": "Fire",
+      "firstFrame": 47,
+      "lastFrame": 52,
+      "seconds": 0.16666666666666666
+    },
+    {
+      "name": "FireEmpty",
+      "firstFrame": 55,
+      "lastFrame": 60,
+      "seconds": 0.16666666666666666
+    },
+    {
+      "name": "Reload",
+      "firstFrame": 63,
+      "lastFrame": 101,
+      "seconds": 1.2666666666666666
+    },
+    {
+      "name": "ReloadEmpty",
+      "firstFrame": 104,
+      "lastFrame": 142,
+      "seconds": 1.2666666666666666
+    }
+  ]
+}

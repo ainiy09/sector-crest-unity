@@ -1,0 +1,23 @@
+{
+  "id": "drummer",
+  "name": "БАРАБАНЩИК",
+  "hp": 86,
+  "speed": 1.55,
+  "shape": "brute",
+  "color": 7886445,
+  "clothes": 8606524,
+  "pitch": 76,
+  "height": 1.76,
+  "special": true,
+  "meleeDamage": 7,
+  "jumpHeight": 1.82,
+  "ability": {
+    "attackRange": 9.5,
+    "attackCooldown": 9.5,
+    "windup": 0.81,
+    "waveRadius": 10.9,
+    "waveSpeed": 8.6,
+    "waveDamage": 13,
+    "stumbleSeconds": 0.48
+  }
+}

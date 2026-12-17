@@ -1,0 +1,18 @@
+{
+  "id": "peklo",
+  "name": "ПЕКЛО",
+  "type": "flame",
+  "magazine": 48,
+  "reserve": 192,
+  "damage": 26,
+  "shotInterval": 0.085,
+  "reloadTime": 1.53,
+  "color": 16752451,
+  "soundPitch": 63,
+  "range": 7.6,
+  "burnDuration": 2.1,
+  "burnDamage": 12,
+  "burnInterval": 0.42,
+  "flameOpacity": 0.76,
+  "coneDot": 0.93
+}

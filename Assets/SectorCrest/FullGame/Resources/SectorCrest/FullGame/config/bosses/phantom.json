@@ -1,0 +1,25 @@
+{
+  "id": "phantom",
+  "name": "ФАНТОМ",
+  "height": 2.55,
+  "hp": 1595,
+  "speed": 3.65,
+  "color": 9209247,
+  "clothes": 4471637,
+  "meleeDamage": 25,
+  "jumpHeight": 1.82,
+  "survival": {
+    "hp": 6500,
+    "armor": 0.2,
+    "speed": 1
+  },
+  "phase2HpFraction": 0.5,
+  "phase2SpeedMultiplier": 3,
+  "campaignPhase2SpeedMultiplier": 1.15,
+  "ability": {
+    "dashMinRange": 3,
+    "dashRange": 11,
+    "dashCooldown": 3.5,
+    "dashDuration": 1.5
+  }
+}

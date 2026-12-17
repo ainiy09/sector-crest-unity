@@ -1,0 +1,67 @@
+{
+  "player": "config/player.json",
+  "weapons": [
+    "config/weapons/iskra.json",
+    "config/weapons/shmel.json",
+    "config/weapons/grom.json",
+    "config/weapons/impuls.json",
+    "config/weapons/razlom.json",
+    "config/weapons/relsa.json",
+    "config/weapons/vihr.json",
+    "config/weapons/peklo.json",
+    "config/weapons/granit.json",
+    "config/weapons/plazmator.json",
+    "config/weapons/kriostaz.json",
+    "config/weapons/grozovoy-kontur.json"
+  ],
+  "mobs": [
+    "config/mobs/grunt.json",
+    "config/mobs/runner.json",
+    "config/mobs/bomber.json",
+    "config/mobs/spitter.json",
+    "config/mobs/brute.json",
+    "config/mobs/stalker.json",
+    "config/mobs/screecher.json",
+    "config/mobs/biohead.json",
+    "config/mobs/drummer.json",
+    "config/mobs/shield.json",
+    "config/mobs/hook.json",
+    "config/mobs/healer.json",
+    "config/mobs/mimic.json",
+    "config/mobs/screecher-support.json",
+    "config/mobs/shield-heavy.json",
+    "config/mobs/mimic-armor.json",
+    "config/mobs/healer-bug.json",
+    "config/mobs/healer-beam.json"
+  ],
+  "bosses": [
+    "config/bosses/armor.json",
+    "config/bosses/venom.json",
+    "config/bosses/crusher.json",
+    "config/bosses/phantom.json",
+    "config/bosses/oracle.json",
+    "config/bosses/titan.json"
+  ],
+  "upgrades": [
+    "config/upgrades/health.json",
+    "config/upgrades/armor.json",
+    "config/upgrades/mag.json",
+    "config/upgrades/reload.json",
+    "config/upgrades/drone.json",
+    "config/upgrades/damage.json",
+    "config/upgrades/mobility.json",
+    "config/upgrades/resist.json"
+  ],
+  "ammo": [
+    "config/ammo/push.json",
+    "config/ammo/blast.json"
+  ],
+  "music": "config/audio/music.json",
+  "clips": "config/audio/clips.json",
+  "difficulties": "config/modes/difficulties.json",
+  "waves": "config/modes/waves.json",
+  "campaign": "config/modes/campaign.json",
+  "mobPools": "config/modes/mob-pools.json",
+  "specialRoster": "config/modes/special-roster.json",
+  "visuals": "config/visuals.json"
+}

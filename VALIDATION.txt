@@ -1,0 +1,7 @@
+Static validation: PASS
+7 C# files parsed with tree-sitter-c-sharp; no syntax errors.
+3 JSON configs parsed; numeric settings positive.
+Only setup installer under Assets before dependency installation.
+Runtime payload outside Assets; repeated copy preserves edited files.
+Reviewed RPC permissions, owner/server responsibilities, remote player hitboxes, session cap and prefab references.
+Unity Editor compile, ILPP and multiplayer runtime: NOT RUN (Unity not installed here).

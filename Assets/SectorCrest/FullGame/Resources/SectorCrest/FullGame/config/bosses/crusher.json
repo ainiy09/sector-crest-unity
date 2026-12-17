@@ -1,0 +1,25 @@
+{
+  "id": "crusher",
+  "name": "КРУШИТЕЛЬ",
+  "height": 3.2,
+  "hp": 1430,
+  "speed": 2.25,
+  "color": 8285282,
+  "clothes": 5325111,
+  "meleeDamage": 25,
+  "jumpHeight": 1.82,
+  "survival": {
+    "hp": 5400,
+    "armor": 0.25,
+    "speed": 1
+  },
+  "phase2HpFraction": 0.5,
+  "phase2SpeedMultiplier": 3,
+  "campaignPhase2SpeedMultiplier": 1.15,
+  "ability": {
+    "slamRange": 5,
+    "slamCooldown": 7,
+    "slamRadius": 3,
+    "slamDamage": 22
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "plazmator",
+  "name": "ПЛАЗМАТОР",
+  "magazine": 15,
+  "reserve": 90,
+  "damage": 72,
+  "range": 94,
+  "shotInterval": 0.34,
+  "reloadTime": 1.35,
+  "scatter": 0.009,
+  "pellets": 1,
+  "color": 10248959,
+  "soundPitch": 306,
+  "effect": "plasma",
+  "splashDamage": 43,
+  "splashRadius": 2.8,
+  "splashFalloffRange": 3.7
+}

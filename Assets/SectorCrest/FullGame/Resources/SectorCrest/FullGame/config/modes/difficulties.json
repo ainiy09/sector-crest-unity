@@ -1,0 +1,23 @@
+{
+  "easy": {
+    "hp": 0.8,
+    "speed": 0.9,
+    "damage": 0.72,
+    "count": 0.9,
+    "boss": 0.83
+  },
+  "normal": {
+    "hp": 1,
+    "speed": 1,
+    "damage": 1,
+    "count": 1,
+    "boss": 1
+  },
+  "hard": {
+    "hp": 1.15,
+    "speed": 1.09,
+    "damage": 1.18,
+    "count": 1.12,
+    "boss": 1.16
+  }
+}

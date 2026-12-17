@@ -1,0 +1,19 @@
+{
+  "id": "grozovoy-kontur",
+  "name": "ГРОЗОВОЙ КОНТУР",
+  "magazine": 20,
+  "reserve": 100,
+  "damage": 58,
+  "range": 92,
+  "shotInterval": 0.23,
+  "reloadTime": 1.42,
+  "scatter": 0.008,
+  "pellets": 1,
+  "color": 8191916,
+  "soundPitch": 540,
+  "effect": "chain",
+  "chainJumps": 2,
+  "chainRange": 5.5,
+  "chainDamage": 38,
+  "chainDamageDrop": 10
+}

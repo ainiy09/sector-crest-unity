@@ -1,0 +1,58 @@
+{
+  "id": "venom",
+  "name": "КИСЛОТНЫЙ МАТРИАРХ",
+  "height": 3.08,
+  "hp": 1215,
+  "speed": 2.42,
+  "color": 7514201,
+  "clothes": 3492916,
+  "meleeDamage": 25,
+  "jumpHeight": 1.82,
+  "model": "assets/models/bosses/venom-phase-1.glb",
+  "modelHeight": 3,
+  "phase2Model": "assets/models/bosses/venom-phase-2.glb",
+  "survival": {
+    "hp": 4200,
+    "armor": 0.25,
+    "speed": 1
+  },
+  "phase2HpFraction": 0.5,
+  "phase2SpeedMultiplier": 1.75,
+  "campaignPhase2SpeedMultiplier": 1.75,
+  "ability": {
+    "phase1": {
+      "range": 15,
+      "interval": 3,
+      "projectiles": 3,
+      "spitDamage": 18,
+      "meleeDamage": 25
+    },
+    "phase2": {
+      "range": 30,
+      "interval": 1.5,
+      "projectiles": 6,
+      "spitDamage": 16,
+      "meleeDamage": 29
+    },
+    "transition": {
+      "radius": 9,
+      "duration": 10,
+      "blastDamage": 25,
+      "tickDamage": 7
+    },
+    "death": {
+      "radius": 7,
+      "duration": 7,
+      "blastDamage": 29,
+      "tickDamage": 9
+    },
+    "spitRange": 15,
+    "spitDamage": 21,
+    "spitAngles": [
+      -0.26,
+      0,
+      0.26
+    ],
+    "spitCooldown": 1.8
+  }
+}

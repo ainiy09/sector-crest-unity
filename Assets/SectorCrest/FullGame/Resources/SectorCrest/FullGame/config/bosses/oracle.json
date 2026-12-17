@@ -1,0 +1,32 @@
+{
+  "id": "oracle",
+  "name": "ОРAКУЛ",
+  "height": 3.12,
+  "hp": 2060,
+  "speed": 2.35,
+  "color": 8165249,
+  "clothes": 2906435,
+  "meleeDamage": 25,
+  "jumpHeight": 1.82,
+  "survival": {
+    "hp": 8500,
+    "armor": 0.2,
+    "speed": 2,
+    "min": 5000
+  },
+  "phase2HpFraction": 0.5,
+  "phase2SpeedMultiplier": 3,
+  "campaignPhase2SpeedMultiplier": 1.15,
+  "ability": {
+    "spitRange": 15,
+    "spitDamage": 21,
+    "spitAngles": [
+      -0.26,
+      0,
+      0.26
+    ],
+    "spitCooldown": 1.8,
+    "volleyRange": 16,
+    "volleyCooldown": 5.3
+  }
+}

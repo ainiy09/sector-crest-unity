@@ -1,0 +1,30 @@
+{
+  "splats": [
+    "assets/textures/effects/splats/dirt_01.png",
+    "assets/textures/effects/splats/dirt_02.png",
+    "assets/textures/effects/splats/dirt_03.png"
+  ],
+  "blood": {
+    "color": 12850211,
+    "opacity": 0.92,
+    "sprayLifetime": 0.55,
+    "markLifetime": 9
+  },
+  "acid": {
+    "color": 10478889,
+    "opacity": 0.91,
+    "sprayLifetime": 0.48
+  },
+  "maxAirborne": 55,
+  "maxGroundMarks": 32,
+  "pickups": {
+    "med": {
+      "file": "assets/models/pickups/med.glb",
+      "maxDimension": 0.82
+    },
+    "armor": {
+      "file": "assets/models/pickups/armor.glb",
+      "maxDimension": 0.86
+    }
+  }
+}

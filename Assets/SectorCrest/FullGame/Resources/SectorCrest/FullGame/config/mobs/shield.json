@@ -1,0 +1,67 @@
+{
+  "id": "shield",
+  "name": "СТАВЕНЬ · ЩИТОНОСЕЦ",
+  "hp": 170,
+  "speed": 1.35,
+  "shape": "armor",
+  "color": 9209458,
+  "clothes": 4481894,
+  "pitch": 59,
+  "height": 1.9,
+  "special": true,
+  "meleeDamage": 16,
+  "jumpHeight": 1.82,
+  "ability": {
+    "shieldHp": 500,
+    "shieldModel": "assets/models/mobs/staven-shield.glb",
+    "shieldHeight": 1.48,
+    "guardDuration": 2.2,
+    "guardSpeedMultiplier": 0.42,
+    "brokenSpeed": 3.3,
+    "meleeRange": 1.65
+  },
+  "model": "assets/models/mobs/staven-1.glb",
+  "modelHeight": 1.9,
+  "equipmentRole": "staven-shield",
+  "alwaysDetailed": true,
+  "maxAlive": 3,
+  "spawnVariants": [
+    "shield",
+    "shield-heavy"
+  ],
+  "animations": {
+    "idle": "Sector_Idle",
+    "walk": [
+      "Walking",
+      "Unsteady_Walk"
+    ],
+    "run": [
+      "Running",
+      "Run_02"
+    ],
+    "guard": "Sword_Parry_Backward_1",
+    "melee": [
+      {
+        "name": "Shield_Push_Left",
+        "length": 1.15,
+        "contact": 0.56
+      }
+    ],
+    "unshieldedMelee": [
+      {
+        "name": "Axe_Spin_Attack",
+        "length": 1.3,
+        "contact": 0.6
+      }
+    ],
+    "jump": "Regular_Jump",
+    "back": "Back_Jump_inplace",
+    "drop": "Jumping_Down",
+    "stairs": "Fast_Stair_Climb",
+    "ladder": "Slow_Ladder_Climb",
+    "death": [
+      "dying_backwards",
+      "Knock_Down_1"
+    ]
+  }
+}

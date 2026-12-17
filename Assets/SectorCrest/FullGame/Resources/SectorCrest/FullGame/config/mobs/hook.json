@@ -1,0 +1,22 @@
+{
+  "id": "hook",
+  "name": "КРЮКАРЬ",
+  "hp": 76,
+  "speed": 1.83,
+  "shape": "runner",
+  "color": 9141096,
+  "clothes": 7558216,
+  "pitch": 112,
+  "height": 1.76,
+  "special": true,
+  "meleeDamage": 7,
+  "jumpHeight": 1.82,
+  "ability": {
+    "attackRange": 10,
+    "attackCooldown": 8.5,
+    "attackWindup": 0.66,
+    "hookDamage": 5,
+    "pullDuration": 0.44,
+    "pullSpeed": 6.65
+  }
+}

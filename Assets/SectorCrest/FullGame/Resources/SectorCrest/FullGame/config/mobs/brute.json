@@ -1,0 +1,13 @@
+{
+  "id": "brute",
+  "name": "ГРОМИЛА",
+  "height": 2.2,
+  "hp": 270,
+  "speed": 0.86,
+  "color": 9009004,
+  "clothes": 6509641,
+  "meleeDamage": 15,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/brute.glb",
+  "modelHeight": 1.9
+}

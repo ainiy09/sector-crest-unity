@@ -1,0 +1,16 @@
+{
+  "id": "razlom",
+  "name": "РАЗЛОМ",
+  "magazine": 18,
+  "reserve": 72,
+  "damage": 125,
+  "range": 126,
+  "penetration": 3,
+  "shotInterval": 0.19,
+  "reloadTime": 1.31,
+  "scatter": 0.009,
+  "pellets": 1,
+  "color": 16160511,
+  "soundPitch": 185,
+  "model": "assets/models/weapons/razlom.glb"
+}

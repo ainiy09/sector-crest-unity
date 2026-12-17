@@ -1,0 +1,16 @@
+{
+  "id": "vihr",
+  "name": "ВИХРЬ",
+  "magazine": 42,
+  "reserve": 168,
+  "damage": 85,
+  "range": 108,
+  "penetration": 2,
+  "shotInterval": 0.081,
+  "reloadTime": 1.65,
+  "scatter": 0.027,
+  "pellets": 1,
+  "color": 16313483,
+  "soundPitch": 76,
+  "model": "assets/models/weapons/vihr.glb"
+}

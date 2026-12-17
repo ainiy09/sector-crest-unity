@@ -1,0 +1,9 @@
+{
+  "id": "drone",
+  "name": "МОДЕРНИЗАЦИЯ ДРОНА",
+  "max": 5,
+  "color": 13012223,
+  "perLevel": 0.25,
+  "rangePerLevel": 2,
+  "intervalReduction": 0.09
+}

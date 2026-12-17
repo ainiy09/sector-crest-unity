@@ -1,0 +1,13 @@
+{
+  "id": "grunt",
+  "name": "ЗОМБИ",
+  "height": 1.75,
+  "hp": 70,
+  "speed": 1.86,
+  "color": 7837545,
+  "clothes": 6904418,
+  "meleeDamage": 7,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/grunt.glb",
+  "modelHeight": 1.9
+}

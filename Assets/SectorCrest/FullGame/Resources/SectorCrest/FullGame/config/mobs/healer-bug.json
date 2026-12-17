@@ -1,0 +1,60 @@
+{
+  "id": "healer-bug",
+  "name": "ШОВНИК · ЖУК",
+  "hp": 85,
+  "speed": 3.8,
+  "shape": "spitter",
+  "color": 9411448,
+  "clothes": 4748116,
+  "pitch": 141,
+  "height": 1.15,
+  "special": true,
+  "meleeDamage": 12,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/shovnik-2.glb",
+  "modelHeight": 1.1,
+  "shovnikRole": "bug",
+  "alwaysDetailed": true,
+  "ability": {
+    "healPerSecond": 50,
+    "healRange": 4.5,
+    "castDuration": 2.4,
+    "windup": 0.45,
+    "healCooldown": 2.8,
+    "searchRange": 20,
+    "followGap": 2.8,
+    "retreatRange": 7,
+    "meleeRange": 1.6,
+    "cloudDamage": 9,
+    "damageInterval": 0.5,
+    "cloudRadius": 3,
+    "cloudDuration": 7
+  },
+  "skeleton": {
+    "legs": [
+      [
+        "Bone_023",
+        "Bone_022",
+        "Bone_021"
+      ],
+      [
+        "Bone_026",
+        "Bone_025",
+        "Bone_024"
+      ],
+      [
+        "Bone_039",
+        "Bone_038",
+        "Bone_036"
+      ],
+      [
+        "Bone_035",
+        "Bone_034",
+        "Bone_032"
+      ]
+    ],
+    "body": "Bone_000",
+    "head": "Bone_019",
+    "tail": "Bone_002"
+  }
+}

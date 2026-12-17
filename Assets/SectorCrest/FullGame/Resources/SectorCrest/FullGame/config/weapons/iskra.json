@@ -1,0 +1,38 @@
+{
+  "id": "iskra",
+  "name": "ИСКРА",
+  "magazine": 12,
+  "reserve": 60,
+  "damage": 39,
+  "range": 92,
+  "shotInterval": 0.27,
+  "reloadTime": 0.92,
+  "scatter": 0.006,
+  "pellets": 1,
+  "color": 16755817,
+  "soundPitch": 110,
+  "model": "assets/models/weapons/iskra.glb",
+  "viewScene": 0,
+  "pickupScene": 0,
+  "viewScale": 1.9,
+  "viewOffset": [
+    0.17,
+    -0.175,
+    -0.43
+  ],
+  "animation": {
+    "fire": "Fire",
+    "emptyFire": "FireEmpty",
+    "reload": "Reload",
+    "emptyReload": "ReloadEmpty",
+    "draw": "Draw",
+    "idle": "Idle",
+    "slideTravel": 0.015,
+    "reloadEvents": {
+      "magOut": 0.13,
+      "magIn": 0.76,
+      "boltBack": 0.82,
+      "boltRelease": 0.9
+    }
+  }
+}

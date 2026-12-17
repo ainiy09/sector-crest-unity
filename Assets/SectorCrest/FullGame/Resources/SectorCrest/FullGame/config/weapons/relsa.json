@@ -1,0 +1,16 @@
+{
+  "id": "relsa",
+  "name": "РЕЛЬСА",
+  "magazine": 8,
+  "reserve": 40,
+  "damage": 170,
+  "range": 145,
+  "shotInterval": 0.48,
+  "reloadTime": 1.45,
+  "scatter": 0.002,
+  "pellets": 1,
+  "penetration": 5,
+  "color": 9500624,
+  "soundPitch": 208,
+  "model": "assets/models/weapons/relsa.glb"
+}

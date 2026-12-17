@@ -1,0 +1,21 @@
+{
+  "id": "spitter",
+  "name": "КИСЛОТНИК",
+  "height": 1.74,
+  "hp": 81,
+  "speed": 1.72,
+  "color": 7712350,
+  "clothes": 4415299,
+  "meleeDamage": 7,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/spitter.glb",
+  "modelHeight": 1.9,
+  "ability": {
+    "spitRange": 11,
+    "spitDamage": 13,
+    "spitAngles": [
+      0
+    ],
+    "spitCooldown": 2.7
+  }
+}

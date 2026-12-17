@@ -1,0 +1,10 @@
+{
+  "id": "blast",
+  "name": "ВЗРЫВНЫЕ",
+  "color": 16745044,
+  "count": 12,
+  "extraDamage": 22,
+  "blastRadius": 2.4,
+  "blastDamage": 48,
+  "maxCharges": 24
+}

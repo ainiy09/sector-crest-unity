@@ -1,0 +1,17 @@
+{
+  "id": "kriostaz",
+  "name": "КРИОСТАЗ",
+  "magazine": 28,
+  "reserve": 140,
+  "damage": 35,
+  "range": 78,
+  "shotInterval": 0.16,
+  "reloadTime": 1.18,
+  "scatter": 0.012,
+  "pellets": 1,
+  "color": 6022399,
+  "soundPitch": 470,
+  "effect": "ice",
+  "freezeDuration": 3.25,
+  "bossFreezeDuration": 1.45
+}

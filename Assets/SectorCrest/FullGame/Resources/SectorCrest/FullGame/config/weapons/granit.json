@@ -1,0 +1,16 @@
+{
+  "id": "granit",
+  "name": "ГРАНИТ",
+  "type": "grenade",
+  "magazine": 5,
+  "reserve": 25,
+  "damage": 175,
+  "shotInterval": 0.65,
+  "reloadTime": 1.61,
+  "color": 16740690,
+  "soundPitch": 58,
+  "blastRadius": 3.65,
+  "projectileSpeed": 23,
+  "projectileLift": 2.1,
+  "projectileLifetime": 2.1
+}

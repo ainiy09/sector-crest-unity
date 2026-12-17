@@ -1,0 +1,51 @@
+{
+  "id": "shield-heavy",
+  "name": "СТАВЕНЬ · ПАНЦИРНОГОЛОВЫЙ",
+  "hp": 420,
+  "speed": 1.8,
+  "shape": "armor",
+  "color": 9209458,
+  "clothes": 4481894,
+  "pitch": 59,
+  "height": 2.5,
+  "special": true,
+  "meleeDamage": 20,
+  "jumpHeight": 1.82,
+  "ability": {
+    "headResistance": 0.9,
+    "guardDuration": 2.2,
+    "guardSpeedMultiplier": 0.65,
+    "meleeRange": 1.8
+  },
+  "model": "assets/models/mobs/staven-2.glb",
+  "modelHeight": 2.5,
+  "equipmentRole": "staven-head",
+  "alwaysDetailed": true,
+  "maxAlive": 3,
+  "animations": {
+    "idle": "Sector_Idle",
+    "walk": [
+      "Walking",
+      "Unsteady_Walk"
+    ],
+    "run": [
+      "Running",
+      "run_fast_8_inplace"
+    ],
+    "melee": [
+      {
+        "name": "Boxing_Guard_Right_Straight_Kick",
+        "length": 1.15,
+        "contact": 0.55
+      }
+    ],
+    "jump": "Regular_Jump",
+    "longJump": "Jump_with_Arms_Open",
+    "back": "Back_Jump_inplace",
+    "drop": "Jumping_Down",
+    "ladder": "Slow_Ladder_Climb",
+    "death": [
+      "Dead"
+    ]
+  }
+}

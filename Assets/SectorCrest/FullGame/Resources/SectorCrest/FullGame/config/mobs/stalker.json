@@ -1,0 +1,63 @@
+{
+  "id": "stalker",
+  "name": "ФАНТОМ (ТЕНЬ)",
+  "height": 1.95,
+  "hp": 82,
+  "speed": 4.8,
+  "color": 9084825,
+  "clothes": 3361109,
+  "meleeDamage": 12,
+  "jumpHeight": 1.82,
+  "ability": {
+    "revealDistance": 10,
+    "jumpMinRange": 2.2,
+    "jumpRange": 6.5,
+    "jumpTravel": 5.5,
+    "jumpHeight": 0.8,
+    "jumpDuration": 0.76,
+    "windup": 0.34,
+    "recovery": 0.38,
+    "jumpDamage": 18,
+    "cooldown": 4.2
+  },
+  "model": "assets/models/mobs/stalker.glb",
+  "modelHeight": 1.95,
+  "behavior": "phantom",
+  "alwaysDetailed": true,
+  "maxAlive": 5,
+  "animations": {
+    "idle": "Sector_Idle",
+    "walk": [
+      "Walking"
+    ],
+    "run": [
+      "Running",
+      "RunFast"
+    ],
+    "melee": [
+      {
+        "name": "Kick_a_Soccer_Ball",
+        "length": 0.9,
+        "contact": 0.44
+      },
+      {
+        "name": "Jump_and_Slam_Back_Down",
+        "length": 1.7,
+        "contact": 1.05
+      }
+    ],
+    "lunge": [
+      "Jumping_Punch",
+      "Run_and_Jump"
+    ],
+    "jump": "Run_and_Jump",
+    "back": "Back_Jump",
+    "drop": "Jumping_Down",
+    "stairs": "Fast_Stair_Climb",
+    "ladderFinish": "Ladder_Climb_Finish",
+    "death": [
+      "Knock_Down",
+      "Knock_Down_1"
+    ]
+  }
+}

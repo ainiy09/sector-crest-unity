@@ -1,0 +1,26 @@
+{
+  "id": "titan",
+  "name": "ТИТАН КРЕСТА",
+  "height": 3.8,
+  "hp": 3325,
+  "speed": 2.6,
+  "color": 8417384,
+  "clothes": 5981755,
+  "meleeDamage": 25,
+  "jumpHeight": 1.82,
+  "survival": {
+    "hp": 12000,
+    "armor": 0.25,
+    "speed": 2,
+    "min": 5000
+  },
+  "phase2HpFraction": 0.5,
+  "phase2SpeedMultiplier": 3,
+  "campaignPhase2SpeedMultiplier": 1.15,
+  "ability": {
+    "slamRange": 11,
+    "slamCooldown": 5.1,
+    "slamRadius": 3,
+    "slamDamage": 30
+  }
+}

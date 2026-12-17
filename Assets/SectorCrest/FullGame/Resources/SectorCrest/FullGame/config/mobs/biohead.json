@@ -1,0 +1,19 @@
+{
+  "id": "biohead",
+  "name": "БИОГОЛОВА 228",
+  "height": 1.04,
+  "hp": 64,
+  "speed": 3.05,
+  "color": 8884813,
+  "clothes": 5451835,
+  "meleeDamage": 12,
+  "jumpHeight": 0,
+  "model": "assets/models/mobs/biohead.glb",
+  "modelHeight": 1.9,
+  "ability": {
+    "biteCooldown": 1.28,
+    "biteWindup": 0.28,
+    "flightSpeedMultiplier": 1.32,
+    "damagedWingSpeedMultiplier": 0.84
+  }
+}

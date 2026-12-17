@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Zombie Combat Club",
+    "file": "assets/audio/music/zombie-combat-club.mp3"
+  },
+  {
+    "name": "Hostile Lurch",
+    "file": "assets/audio/music/hostile-lurch.mp3"
+  },
+  {
+    "name": "Bunker Breach Protocol",
+    "file": "assets/audio/music/bunker-breach-protocol.mp3"
+  }
+]

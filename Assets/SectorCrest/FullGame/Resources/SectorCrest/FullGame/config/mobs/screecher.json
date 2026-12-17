@@ -1,0 +1,55 @@
+{
+  "id": "screecher",
+  "name": "КРИКУН · РЕЗОНАТОР",
+  "height": 2.2,
+  "hp": 105,
+  "speed": 1.85,
+  "color": 9733989,
+  "clothes": 4934448,
+  "meleeDamage": 11,
+  "jumpHeight": 1.82,
+  "ability": {
+    "triggerMinRange": 3,
+    "triggerMaxRange": 4,
+    "range": 5,
+    "verticalRange": 2,
+    "halfAngle": 30,
+    "damage": 16,
+    "cooldown": 7,
+    "duration": 2.8,
+    "contact": 1.0
+  },
+  "model": "assets/models/mobs/screecher.glb",
+  "modelHeight": 2.2,
+  "behavior": "sonic",
+  "alwaysDetailed": true,
+  "maxAlive": 3,
+  "animations": {
+    "idle": "Sector_Idle",
+    "walk": [
+      "Unsteady_Walk",
+      "Walking"
+    ],
+    "run": [
+      "Male_Run_Forward_Pick_Up_Left",
+      "Running",
+      "Run_03"
+    ],
+    "melee": [
+      {
+        "name": "Axe_Spin_Attack",
+        "length": 1.5,
+        "contact": 0.64
+      }
+    ],
+    "scream": "Zombie_Scream",
+    "jump": "Regular_Jump",
+    "back": "Back_Jump",
+    "drop": "Jumping_Down",
+    "stairs": "Fast_Stair_Climb",
+    "death": [
+      "Fall_Dead_from_Abdominal_Injury",
+      "Knock_Down_1"
+    ]
+  }
+}

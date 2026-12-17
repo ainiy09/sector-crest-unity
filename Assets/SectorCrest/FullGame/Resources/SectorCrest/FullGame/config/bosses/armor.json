@@ -1,0 +1,36 @@
+{
+  "id": "armor",
+  "name": "БРОНЕНОСЕЦ",
+  "height": 2.85,
+  "hp": 700,
+  "speed": 3.35,
+  "color": 8357222,
+  "clothes": 4076344,
+  "meleeDamage": 25,
+  "jumpHeight": 1.82,
+  "model": "assets/models/bosses/armor.glb",
+  "modelHeight": 3,
+  "survival": {
+    "hp": 3000,
+    "armor": 0.35,
+    "speed": 1
+  },
+  "phase2HpFraction": 0.5,
+  "phase2SpeedMultiplier": 1.18,
+  "campaignPhase2SpeedMultiplier": 1.18,
+  "ability": {
+    "waveCount": 3,
+    "waveRange": 24,
+    "waveSpeed": 13.8,
+    "waveInterval": 0.25,
+    "waveDamage": 15,
+    "phase2WaveDamage": 17,
+    "slamCooldown": 7.3,
+    "dashSlamCooldown": 5.8,
+    "dashRange": 15,
+    "dashSpeed": 11.9,
+    "dashWindup": 0.56,
+    "dashDamage": 17,
+    "phase2MeleeDamage": 29
+  }
+}

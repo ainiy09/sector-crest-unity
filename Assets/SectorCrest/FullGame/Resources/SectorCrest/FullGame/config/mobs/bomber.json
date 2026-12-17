@@ -1,0 +1,19 @@
+{
+  "id": "bomber",
+  "name": "ВЗРЫВНИК",
+  "height": 1.88,
+  "hp": 90,
+  "speed": 2.06,
+  "color": 13667155,
+  "clothes": 10180920,
+  "meleeDamage": 7,
+  "jumpHeight": 1.82,
+  "model": "assets/models/mobs/bomber.glb",
+  "modelHeight": 1.9,
+  "ability": {
+    "fuseRange": 2.2,
+    "fuseSeconds": 0.85,
+    "blastRadius": 3.85,
+    "blastDamage": 43
+  }
+}
