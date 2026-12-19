@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "maxCorpses": 12,
+  "lifetime": 8,
+  "mass": 55,
+  "runnerMass": 28,
+  "bruteMass": 180,
+  "shotImpulse": 90,
+  "explosionImpulse": 180,
+  "linearDamping": 0.15,
+  "angularDamping": 1.4,
+  "maxAngularVelocity": 12
+}

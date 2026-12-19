@@ -1126,6 +1126,7 @@ GameObject:
   - component: {fileID: 3956670072966744095}
   - component: {fileID: 8644702855512038180}
   - component: {fileID: 8850544630371534535}
+  - component: {fileID: 6260188829807099788}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -1359,6 +1360,18 @@ MonoBehaviour:
   detailed: {fileID: 7697326577068882270}
   fallbackBody: {fileID: 2892377583731447431}
   clips: {fileID: 6571930452940057116}
+--- !u!114 &6260188829807099788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7362474025281144059}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5aee136ebbd5aec9918fd785b1bfd12, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SectorCrest.FullGame.CrestEnemyAppearance
 --- !u!1 &7518589323510785135
 GameObject:
   m_ObjectHideFlags: 0

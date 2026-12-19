@@ -1,0 +1,143 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+namespace SectorCrest.FullGame
+{
+    [DefaultExecutionOrder(500)]
+    public sealed class CrestPhysicsLab:MonoBehaviour
+    {
+        public static CrestPhysicsLab Current;
+        public float impulse=1;
+        public NetworkManager manager;public Camera cam;public GameObject sessionPrefab;public Material fx;
+        CrestSession session;CrestEnemy target;int kind,weapon,mode;bool overlay=true,slow,paused,phaseTwo,bench,step;
+        float oldScale,oldFixed,angle,distance=4,started,fireAt,elevation=7;int lastAction=-1;
+        string status="ЛКМ по модели • ПКМ вращение • колесо зум";
+        Vector2 scroll;const float Width=254;
+        static readonly string[] modes={"Стойка","Ходьба","Бег","Атака","Прыжок","Лестница","Способность"};
+        void Awake(){Current=this;oldScale=Time.timeScale;oldFixed=Time.fixedDeltaTime;}
+        void Start()
+        {
+            Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            CrestEffects.Template=fx;CrestMap.Root=new GameObject("Lab floor");
+            Block(new Vector3(0,-.1f,0),new Vector3(24,.2f,24),0x293541);
+            for(int i=-10;i<=10;i++)
+            {
+                Mark(new Vector3(i,.002f,0),new Vector3(.009f,.002f,20));
+                Mark(new Vector3(0,.002f,i),new Vector3(20,.002f,.009f));
+            }
+            Block(new Vector3(0,1.5f,6),new Vector3(12,3,.25f),0x344656);
+            Block(new Vector3(-2,.35f,1.8f),new Vector3(1.6f,.7f,1),0x725542);
+            manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1",17891,"127.0.0.1");
+            if(!manager.StartHost()){status="Не удалось запустить локальный хост, порт 17891";return;}
+            session=Instantiate(sessionPrefab).GetComponent<CrestSession>();session.NetworkObject.Spawn();ResetTarget();
+        }
+        GameObject Block(Vector3 at,Vector3 size,int rgb)
+        {
+            var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.transform.SetParent(CrestMap.Root.transform,false);
+            o.transform.position=at;o.transform.localScale=size;o.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(rgb);return o;
+        }
+        void Mark(Vector3 at,Vector3 size){Block(at,size,0x516474).GetComponent<Collider>().enabled=false;}
+        void ResetTarget()
+        {
+            if(!session)return;
+            if(target && target.IsSpawned)target.NetworkObject.Despawn(true);
+            CrestCorpsePhysics.ClearAll();CrestAnatomy.ClearPieces();
+            float h=CrestData.Enemy(kind)["height"].F(1.9f);
+            target=Instantiate(session.enemyPrefab,new Vector3(0,h*.5f,0),Quaternion.Euler(0,180,0)).GetComponent<CrestEnemy>();
+            target.Configure(kind,bench?20:1,false,false);target.Revealed.Value=true;
+            if(target.Id=="venom" && phaseTwo)target.Phase.Value=2;
+            target.NetworkObject.Spawn();lastAction=-1;started=Time.time;fireAt=-1;
+            status="Готов • "+target.Id;distance=Mathf.Clamp(h*2.15f,2.4f,10);
+        }
+        public void Drive(CrestEnemy enemy)
+        {
+            if(enemy!=target)return;
+            float age=Time.time-started;float t=age%2;
+            float x=mode==1?Mathf.Sin(age*1.35f)*.85f:mode==2?Mathf.Sin(age*2.75f)*1.1f:0;
+            float y=mode==4?Mathf.Sin(Mathf.PI*Mathf.Min(1,t))*1.15f:mode==5?t*.6f:enemy.Id=="biohead"?.85f:0;
+            enemy.transform.position=new Vector3(x,enemy.Height*.5f+y,0);
+            enemy.transform.rotation=Quaternion.Euler(0,mode==1 || mode==2?(Mathf.Cos(age*(mode==1?1.35f:2.75f))>0?90:270):180,0);
+            int action=mode==1?1:mode==2?21:mode==3?(t<.85f?2:0):mode==4?(t<1?6:0):mode==5?7:mode==6?(t<1.3f?(enemy.Id=="armor"?22:20):0):0;
+            if(action!=lastAction){lastAction=action;enemy.Action.Value=action;enemy.Sequence.Value++;}
+        }
+        void Update()
+        {
+            if(step){step=false;Time.timeScale=0;}
+            var kb=Keyboard.current;var mouse=Mouse.current;if(kb==null || mouse==null || !session)return;
+            if(kb.rKey.wasPressedThisFrame)ResetTarget();
+            if(kb.hKey.wasPressedThisFrame)overlay=!overlay;
+            if(kb.spaceKey.wasPressedThisFrame){paused=!paused;Rate();}
+            if(kb.periodKey.wasPressedThisFrame && paused)Step();
+            var pos=mouse.position.ReadValue();if(pos.x<Width+20)return;
+            if(mouse.rightButton.isPressed){var delta=mouse.delta.ReadValue();angle+=delta.x*.32f;elevation=Mathf.Clamp(elevation-delta.y*.25f,-8,80);}
+            distance=Mathf.Clamp(distance-mouse.scroll.ReadValue().y*.003f,1,14);
+        }
+        void LateUpdate()
+        {
+            if(!cam)return;float h=CrestData.Enemy(kind)["height"].F(1.9f);
+            Vector3 pivot=Vector3.up*(h*.48f+(CrestData.MobIds[kind]=="biohead"?.85f:0));
+            cam.transform.rotation=Quaternion.Euler(elevation,angle,0);
+            cam.transform.position=pivot-cam.transform.forward*distance-cam.transform.right*(distance*.39f*Width/Mathf.Max(1,Screen.height));
+            var mouse=Mouse.current;
+            if(mouse==null)return;
+            var pos=mouse.position.ReadValue();if(pos.x>Width+20)
+            {
+            if(mouse.leftButton.wasPressedThisFrame && target && target.Alive && target.Anatomy && (paused || Time.time>=fireAt))
+            {
+                var gun=CrestData.Weapon(weapon);var ray=cam.ScreenPointToRay(pos);
+                fireAt=Time.time+gun["shotInterval"].F(.2f);status="Промах";
+                int pellets=gun["pellets"].I(1);int strikes=0;float hp=target.HP.Value;int mask=target.LostParts.Value;
+                for(int i=0;i<pellets && target.Alive;i++)
+                {
+                    float a=i*2.399963f;float spread=pellets==1?0:Mathf.Sqrt(i/(float)pellets)*gun["scatter"].F();
+                    Vector3 d=(ray.direction+spread*(cam.transform.right*Mathf.Cos(a)+cam.transform.up*Mathf.Sin(a))).normalized;
+                    var hits=CrestAnatomy.Cast(ray.origin,d,gun["range"].F(90),null);
+                    if(hits.Count==0 || !hits[0].enemy)continue;
+                    var hit=hits[0];target.Strike(hit.zone,gun["damage"].F(39),d,hit.point);strikes++;
+                    status=CrestAnatomy.Names[hit.zone]+"  /  "+strikes+"  /  −"+(hp-target.HP.Value).ToString("0.#")+" HP";
+                    if(mask!=target.LostParts.Value)status+=" • отрыв";
+                }
+            }
+            }
+            if(overlay && target && target.Alive && target.Anatomy)target.Anatomy.DrawZones(cam);
+        }
+        void Rate(){Time.timeScale=paused?0:slow?.2f:1;Time.fixedDeltaTime=oldFixed*(slow?.2f:1);}
+        void Step(){Time.timeScale=1;Time.fixedDeltaTime=oldFixed;step=true;}
+        void OnGUI()
+        {
+            GUILayout.BeginArea(new Rect(8,8,Width,Screen.height-16),GUI.skin.box);
+            scroll=GUILayout.BeginScrollView(scroll);
+            GUILayout.Label("SECTOR CREST   /   ПОЛИГОН");
+            int next=Choose(kind,CrestData.MobIds.Length,CrestData.Enemy(kind)["name"].S());
+            if(next!=kind){kind=next;phaseTwo=false;ResetTarget();}
+            if(CrestData.MobIds[kind]=="venom"){bool phase=GUILayout.Toggle(phaseTwo,"Вторая фаза");if(phase!=phaseTwo){phaseTwo=phase;ResetTarget();}}
+            GUILayout.Label("Профиль попадания");
+            weapon=Choose(weapon,CrestData.WeaponIds.Length,CrestData.Weapon(weapon)["name"].S());
+            GUILayout.Label("Прямой урон  "+CrestData.Weapon(weapon)["damage"].F().ToString("0.#")+" × "+CrestData.Weapon(weapon)["pellets"].I(1));
+            GUILayout.Label("Импульс при смерти  ×"+impulse.ToString("0.0"));
+            impulse=GUILayout.HorizontalSlider(impulse,0,3);
+            int m=GUILayout.SelectionGrid(mode,modes,2);if(m!=mode){mode=m;ResetTarget();}
+            bool x=GUILayout.Toggle(bench,"Живучая мишень ×20 HP");if(x!=bench){bench=x;ResetTarget();}
+            overlay=GUILayout.Toggle(overlay,"H   Цвета зон попадания");
+            if(overlay)GUILayout.Label("Красный — голова, голубой — корпус\nЖёлтый / зелёный — руки, крылья\nОранжевый / розовый — ноги");
+            if(target)GUILayout.Label("HP "+target.HP.Value.ToString("0")+"   |   Щит "+target.Shield.Value.ToString("0"));
+            if(GUILayout.Button("R    Новая мишень"))ResetTarget();
+            bool v=GUILayout.Toggle(slow,"Замедлить до 20%");if(v!=slow){slow=v;Rate();}
+            if(GUILayout.Button(paused?"Пробел    Продолжить":"Пробел    Пауза")){paused=!paused;Rate();}
+            if(paused && GUILayout.Button(".    На один кадр"))Step();
+            GUILayout.Label(status);
+            if(target && !target.Alive && target.TryGetComponent<CrestEnemyAppearance>(out var view))
+                GUILayout.Label(view.DeathStatus);
+            GUILayout.Label("ЛКМ — выстрел\nПКМ — вращение камеры\nКолесо — расстояние");
+            GUILayout.EndScrollView();GUILayout.EndArea();
+        }
+        int Choose(int value,int count,string title)
+        {
+            GUILayout.BeginHorizontal();if(GUILayout.Button("‹",GUILayout.Width(30)))value=(value+count-1)%count;
+            GUILayout.Label(title,GUILayout.ExpandWidth(true));if(GUILayout.Button("›",GUILayout.Width(30)))value=(value+1)%count;
+            GUILayout.EndHorizontal();return value;
+        }
+        void OnDestroy(){if(Current==this){Current=null;Time.timeScale=oldScale;Time.fixedDeltaTime=oldFixed;CrestAnatomy.ClearPieces();CrestCorpsePhysics.ClearAll();}}
+    }
+}

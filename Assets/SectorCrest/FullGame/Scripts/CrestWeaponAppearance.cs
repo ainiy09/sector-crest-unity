@@ -1,0 +1,278 @@
+using UnityEngine;
+namespace SectorCrest.FullGame
+{
+    public class CrestWeaponAppearance : MonoBehaviour
+    {
+        CrestPlayer actor;Transform mount;GameObject model;CrestModelAnimation animationPlayer;int selected=-1;bool wasReloading;float shotAt=-10,reloadAt,drawAt;bool emptyReload;Vector3 at;Light flash;
+        // Meshy rig. One instance per side, mirrored outside the skeleton.
+        sealed class Arm
+        {
+            public Transform holder,root;
+            readonly Transform[] bones=new Transform[23];
+            readonly Quaternion[] bind=new Quaternion[23];
+            readonly Vector3[] axes=new Vector3[23];
+            readonly Quaternion orientation;
+            readonly bool left;
+            public bool Valid=>bones[1] && bones[10] && bones[13] && bones[19] && bones[22];
+            public Arm(GameObject source,Transform parent,bool mirror)
+            {
+                left=mirror;
+                holder=CrestVisualFactory.Group(parent,mirror?"SupportArm":"TriggerArm",Vector3.zero);
+                root=Object.Instantiate(source,holder,false).transform;
+                root.gameObject.SetActive(true);
+                foreach(var a in root.GetComponentsInChildren<Animator>(true))a.enabled=false;
+                foreach(var a in root.GetComponentsInChildren<Animation>(true))a.enabled=false;
+                foreach(var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.gameObject.layer=parent.gameObject.layer;
+                    if(r is SkinnedMeshRenderer skin)skin.updateWhenOffscreen=true;
+                }
+                foreach(var t in root.GetComponentsInChildren<Transform>(true))
+                    if(t.name.StartsWith("Bone_") && int.TryParse(t.name.Substring(5),out int id) && id>=0 && id<23)bones[id]=t;
+                if(!Valid)return;
+                Vector3 up=(bones[10].position-bones[19].position).normalized;
+                Vector3 forward=(bones[13].position-bones[1].position).normalized;
+                var frame=Quaternion.LookRotation(forward,up);
+                orientation=Quaternion.Inverse(frame)*root.rotation;
+                for(int i=1;i<23;i++)if(bones[i])
+                {
+                    bind[i]=bones[i].localRotation;
+                    axes[i]=bones[i].InverseTransformDirection(frame*(i>=20?Vector3.forward:Vector3.down));
+                }
+                holder.localScale=new Vector3(mirror?-1:1,1,1);
+            }
+            // Work in the unmirrored holder frame. The support arm has a negative X scale.
+            Vector3 P(Transform t)=>holder.InverseTransformPoint(t.position);
+            void Turn(Transform t,Quaternion q)
+            {
+                var h=holder.rotation;
+                t.rotation=h*q*Quaternion.Inverse(h)*t.rotation;
+            }
+            void Touch(int id,Vector3 point,Vector3 pole,float weight)
+            {
+                Transform a=bones[id],b=bones[id-1],c=bones[id-2];
+                if(!a || !b || !c || weight<=0)return;
+                Vector3 start=P(a), delta=holder.InverseTransformPoint(holder.parent.TransformPoint(point))-start;
+                float l=(P(b)-start).magnitude,r=(P(c)-P(b)).magnitude;
+                if(l<.0001f || r<.0001f || delta.sqrMagnitude<1e-8f)return;
+                float d=Mathf.Clamp(delta.magnitude,Mathf.Abs(l-r)+.00001f,(l+r)*.997f);
+                Vector3 dir=delta.normalized, bend=Vector3.ProjectOnPlane(pole,dir).normalized;
+                if(bend.sqrMagnitude<.1f)return;
+                float along=(d*d+l*l-r*r)/(2*d);
+                Vector3 knuckle=dir*along+bend*Mathf.Sqrt(Mathf.Max(0,l*l-along*along));
+                Turn(a,Quaternion.Slerp(Quaternion.identity,Quaternion.FromToRotation(P(b)-start,knuckle),weight));
+                Turn(b,Quaternion.Slerp(Quaternion.identity,Quaternion.FromToRotation(P(c)-P(b),start+dir*d-P(b)),weight));
+            }
+            public void Pose(Vector3 anchor,float grip,float trigger,float roll,bool pistol,Vector3 rotation,float[] fingers,Fit fit)
+            {
+                holder.localPosition=anchor;
+                holder.localRotation=Quaternion.Euler(rotation);
+                holder.localScale=new Vector3(left?-1:1,1,1)*fit.hand;
+                root.localRotation=Quaternion.Euler(left?-29:-24,left?-36:-16,roll)*orientation;
+                root.localPosition=Vector3.zero;
+                bones[1].localRotation=bind[1];
+                for(int i=8;i<=22;i++)if(bones[i])
+                {
+                    int segment=(i-8)%3;
+                    float curl=segment==2?38:segment==1?56:33;
+                    if(i>=20)curl=segment==2?27:16;
+                    bones[i].localRotation=bind[i]*Quaternion.AngleAxis(curl*grip*fingers[(i-8)/3],axes[i]);
+                }
+                var palm=Quaternion.LookRotation(P(bones[13])-P(bones[1]),P(bones[10])-P(bones[19]));
+                var desired=left?(pistol?Quaternion.Euler(12,-10,-14):Quaternion.Euler(-5,-8,-83)):Quaternion.Euler(2,-11,-13);
+                Turn(bones[1],desired*Quaternion.Inverse(palm));
+                root.localPosition-=P(bones[13]);
+                if(left)return;
+                Vector3 button=fit.trigger-Vector3.forward*(trigger*.008f);
+                Vector3 proximal=holder.parent.InverseTransformPoint(bones[10].position);
+                Vector3 pad=button+(proximal-button).normalized*(fit.hand*.015f);
+                Touch(10,pad,new Vector3(1,.1f,1),Mathf.Clamp01(fingers[0]));
+                for(int i=0;i<3;i++)
+                {
+                    int id=13+3*i;
+                    if(!bones[id])continue;
+                    Vector3 target=holder.parent.InverseTransformPoint(bones[id].position);
+                    target.x=fit.radius*.22f;
+                    target.z=fit.front+.009f-(target.y<anchor.y?(anchor.y-target.y)*.28f:0);
+                    Touch(id,target,new Vector3(1,0,1),Mathf.Clamp01(fingers[i+1])*.92f);
+                }
+            }
+        }
+        Arm right,left;
+        Transform supportAnchor,triggerAnchor;
+        Vector3 supportRest,triggerRest;
+        // Grip sections measured in mount coordinates after ModelFit. +Z points down the barrel.
+        sealed class Fit
+        {
+            public float radius,front,hand;
+            public Vector3 trigger;
+            public Tuning pose;
+            public Fit(float width,float z,float y,float size,Vector3 button,Vector3 support,float scale,Vector3 offset)
+            {
+                radius=width;front=z;hand=size;trigger=button;
+                pose=new Tuning{scale=scale,offset=offset,angles=new Vector3(2,-7,-2),
+                    gripRight=new Vector3(width+.014f*size,y,z-.008f*size),gripLeft=support};
+            }
+            public static Fit For(int id)
+            {
+                switch(CrestData.WeaponIds[id])
+                {
+                    case "iskra":return new Fit(.033f,.045f,.017f,1.54f,new Vector3(.009f,.056f,.092f),new Vector3(-.052f,-.008f,.048f),.78f,new Vector3(.275f,-.236f,.63f));
+                    case "shmel":return new Fit(.038f,-.109f,-.050f,1.48f,new Vector3(.009f,-.024f,-.073f),new Vector3(.006f,-.174f,.106f),.74f,new Vector3(.254f,-.219f,.643f));
+                    case "grom":return new Fit(.043f,-.114f,-.055f,1.54f,new Vector3(.011f,-.026f,-.082f),new Vector3(.008f,-.198f,.15f),.70f,new Vector3(.267f,-.227f,.675f));
+                    case "impuls":return new Fit(.014f,-.107f,-.031f,1.02f,new Vector3(.006f,-.016f,-.082f),new Vector3(.006f,-.049f,.089f),1.02f,new Vector3(.245f,-.176f,.687f));
+                    case "razlom":return new Fit(.030f,-.032f,-.074f,1.40f,new Vector3(.009f,-.042f,.012f),new Vector3(.005f,-.014f,.157f),.81f,new Vector3(.248f,-.21f,.69f));
+                    case "relsa":return new Fit(.017f,-.162f,-.045f,1.07f,new Vector3(.007f,-.02f,-.136f),new Vector3(.005f,-.038f,.077f),.97f,new Vector3(.252f,-.191f,.727f));
+                    case "vihr":return new Fit(.026f,-.166f,-.05f,1.23f,new Vector3(.009f,-.023f,-.136f),new Vector3(.008f,-.10f,.106f),.83f,new Vector3(.247f,-.201f,.698f));
+                    default:
+                        bool heavy=id==7 || id==8;
+                        return new Fit(.05f,-.07f,-.122f,1.56f,new Vector3(.024f,-.089f,-.039f),new Vector3(.008f,heavy?-.128f:-.111f,heavy?.205f:.165f),heavy?.75f:.81f,new Vector3(.255f,-.182f,.664f));
+                }
+            }
+        }
+        Fit activeFit;
+        [System.Serializable]
+        public class Tuning
+        {
+            [Range(.25f,1.8f)] public float scale=.78f;
+            public Vector3 offset=new Vector3(.275f,-.236f,.63f),angles=new Vector3(3,-7,-3);
+            public Vector3 gripRight=new Vector3(.054f,.011f,.023f),gripLeft=new Vector3(-.059f,-.008f,.035f);
+            public Vector3 rotateRight,rotateLeft;
+            public float[] fingersRight={1,1,1,1,1},fingersLeft={1,1,1,1,1};
+            [Range(0,3)] public float recoil=1;
+            [Range(0,3)] public float rise=1;
+            [Range(0,3)] public float reloadDrop=1;
+            [Range(0,3)] public float reloadRoll=1;
+            [Range(0,2)] public float releaseGrip=1;
+            [Range(0,2)] public float sway=1;
+            public static Tuning Defaults(int id)=>Fit.For(id).pose;
+            public static string Key(int id)=>"SectorCrest/FullGame/WeaponLab/AutoGrip/"+CrestData.WeaponIds[id];
+            public static Tuning Read(int id)
+            {
+                var defaults=Defaults(id);
+                var json=Resources.Load<TextAsset>(Key(id));
+                if(!json)return defaults;
+                try
+                {
+                    JsonUtility.FromJsonOverwrite(json.text,defaults);
+                    if(defaults.fingersLeft?.Length!=5 || defaults.fingersRight?.Length!=5 || defaults.scale<=0)throw new System.FormatException();
+                    return defaults;
+                }
+                catch(System.Exception){Debug.LogWarning("Invalid Weapon Lab profile "+Key(id));return Defaults(id);}
+            }
+        }
+        public Tuning profile=new Tuning();
+        [System.NonSerialized] public CrestWeaponLab lab;
+        Camera View=>lab?lab.cam:actor.view;
+        bool Owner=>lab || actor.IsOwner;
+        bool Live=>lab || actor.Alive;
+        bool Loaded=>lab || (actor && actor.IsSpawned);
+        bool Reload=>lab?lab.Reloading:actor.Reloading.Value;
+        bool Empty=>lab?lab.empty:actor.Magazines.Count>selected && actor.Magazines[selected]==0;
+        float Seconds=>lab?lab.Duration:actor.ReloadSeconds;
+        int Choice=>lab?lab.index:actor.Selected.Value;
+        J Gun=>CrestData.Weapon(selected);
+        public bool HasHands=>right!=null;
+        Vector3 baseScale;
+        void FrameWeapon()
+        {
+            float ratio=Mathf.Clamp(View.aspect/(16f/9f),.68f,1.26f);
+            float vertical=Mathf.Clamp(Mathf.Tan(View.fieldOfView*Mathf.Deg2Rad*.5f)/.57735f,.55f,2.4f);
+            Vector3 offset=profile.offset;
+            offset.x*=ratio*vertical;
+            offset.y*=vertical;
+            at=offset;
+            mount.localScale=baseScale*((profile.scale)*vertical);
+        }
+        Vector3 lastPos;
+        float stride,move;
+        bool BuildHands()
+        {
+            right=left=null;supportAnchor=triggerAnchor=null;
+            var source=Resources.Load<GameObject>("SectorCrest/FullGame/Hands/hands_model1");
+            if(!source){Debug.LogWarning("Sector Crest: hands_model1.glb missing in Resources/SectorCrest/FullGame/Hands");return false;}
+            right=new Arm(source,mount,false);left=new Arm(source,mount,true);
+            if(!right.Valid || !left.Valid)
+            {
+                Destroy(right.holder.gameObject);Destroy(left.holder.gameObject);left=right=null;
+                Debug.LogWarning("Sector Crest: unexpected hand skeleton");return false;
+            }
+            foreach(var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if(t.name=="IskraRightHand wrist")triggerAnchor=t;
+                if(t.name=="IskraSupportHand wrist")supportAnchor=t;
+                if(t.name=="IskraHands")foreach(var r in t.GetComponentsInChildren<Renderer>(true))r.enabled=false;
+            }
+            supportRest=supportAnchor?mount.InverseTransformPoint(supportAnchor.position):Vector3.zero;
+            triggerRest=triggerAnchor?mount.InverseTransformPoint(triggerAnchor.position):Vector3.zero;
+            lastPos=transform.position;
+            return true;
+        }
+        void LateUpdate()
+        {
+            if(right==null || !Loaded || !Owner || !mount)return;
+            right.holder.gameObject.SetActive(Live);left.holder.gameObject.SetActive(Live);
+            if(!Live)return;
+            float dt=Time.deltaTime;
+            float v=lab?lab.speed:Vector3.ProjectOnPlane(transform.position-lastPos,Vector3.up).magnitude/Mathf.Max(.001f,dt);
+            lastPos=transform.position;
+            move=Mathf.MoveTowards(move,Mathf.Clamp01(v/6),dt*6);
+            stride+=dt*(6+move*7);
+            float draw=1-Mathf.SmoothStep(0,1,(Time.time-drawAt)/.32f);
+            float t=Reload?Mathf.Clamp01((Time.time-reloadAt)/Mathf.Max(.01f,Seconds)):0;
+            float release=Mathf.Sin(t*Mathf.PI);
+            float trigger=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*17);
+            mount.localPosition+=new Vector3(Mathf.Sin(stride)*move*.011f*profile.sway,(Mathf.Sin(Time.time*1.9f)*.002f+Mathf.Sin(2*stride)*move*.006f)*profile.sway-draw*.19f,-draw*.05f);
+            mount.localRotation*=Quaternion.Euler(draw*32,0,-draw*14);
+            bool pistol=selected==0;
+            Vector3 a=profile.gripRight,b=profile.gripLeft;
+            if(pistol && triggerAnchor)a+=mount.InverseTransformPoint(triggerAnchor.position)-triggerRest;
+            if(pistol && supportAnchor)b+=mount.InverseTransformPoint(supportAnchor.position)-supportRest;
+            else
+            {
+                Vector3 magazine=new Vector3(-.045f,profile.gripRight.y-.085f,profile.gripRight.z+.105f);
+                b=Vector3.Lerp(b,magazine,release)+Vector3.down*(.115f*Mathf.Sin(t*Mathf.PI*2)*release);
+            }
+            right.Pose(a,1,trigger,trigger*3,pistol,profile.rotateRight,profile.fingersRight,activeFit);
+            left.Pose(b,Mathf.Max(0,1-.58f*release*profile.releaseGrip),0,release*26,pistol,profile.rotateLeft,profile.fingersLeft,activeFit);
+        }
+        void Awake(){actor=GetComponent<CrestPlayer>();}
+        public bool Ready=>model;
+        void Update()
+        {
+            if(!Loaded || !View || !CrestVisualLibrary.Current)return;
+            if(selected!=Choice)
+            {
+                selected=Choice;activeFit=Fit.For(selected);profile=lab?lab.Draft:Tuning.Read(selected);shotAt=-10;if(mount){mount.gameObject.SetActive(false);Destroy(mount.gameObject);}if(actor && actor.weapon)actor.weapon.gameObject.SetActive(false);if(actor && actor.iskraClips)actor.iskraClips.enabled=false;
+                mount=CrestVisualFactory.Group(Owner?View.transform:transform,"WeaponAppearance",Vector3.zero);
+                model=CrestVisualFactory.Weapon(selected,mount,Owner);animationPlayer=model.GetComponentInChildren<CrestModelAnimation>();
+                if(selected>=2 && selected<=4 && CrestVisualLibrary.Current.Find("weapon/"+CrestData.WeaponIds[selected])?.prefab)
+                    model.transform.localRotation=Quaternion.Euler(0,180,0)*model.transform.localRotation;
+                if(Owner)
+                {
+                    baseScale=Vector3.one*Gun["unityViewScale"].F(1);
+                    mount.localScale=baseScale;
+                    flash=new GameObject("MuzzleFlash").AddComponent<Light>();flash.transform.SetParent(mount,false);flash.transform.localPosition=selected==0?new Vector3(0,.127f,.315f):new Vector3(0,.02f,.35f);flash.range=3;flash.intensity=1.5f;flash.color=CrestData.Color(Gun["color"].I(0xffcc88));flash.shadows=LightShadows.None;flash.enabled=false;
+                    if(!BuildHands() && selected!=0){var hand=CrestVisualFactory.Box(mount,new Vector3(.062f,-.105f,-.10f),new Vector3(.126f,.13f,.24f),0x536064,"Glove");hand.transform.localRotation=Quaternion.Euler(-19.5f,0,0);var sleeve=CrestVisualFactory.Box(mount,new Vector3(.065f,-.145f,-.25f),new Vector3(.14f,.12f,.19f),0x242b2c,"Sleeve");sleeve.transform.localRotation=Quaternion.Euler(-27.5f,0,0);}
+                    if(animationPlayer)animationPlayer.Play(animationPlayer.Match("Draw"),false,.32f,true);drawAt=Time.time;
+                }
+                else{at=new Vector3(.30f,.25f,.40f);mount.localScale=Vector3.one*.85f;}
+                wasReloading=false;
+            }
+            model.SetActive(Live);if(flash)flash.enabled=Live && Time.time-shotAt<.05f && Gun["type"].S()!="flame";
+            if(!Owner){mount.localPosition=at;return;}
+            if(Reload && !wasReloading)
+            {reloadAt=Time.time;emptyReload=Empty;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(emptyReload?"ReloadEmpty":"Reload","Reload"),false,Seconds,true);}
+            if(!Reload && (wasReloading || Time.time-shotAt>.15f && Time.time-drawAt>.34f))
+            {if(animationPlayer){bool empty=Empty;animationPlayer.Play(animationPlayer.Match(empty?"FireEmpty":"Idle","Idle"),false);animationPlayer.Hold(empty);}}
+            wasReloading=Reload;
+            float kick=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*25)*.025f;float reload=Reload?Mathf.Sin(Mathf.Clamp01((Time.time-reloadAt)/Mathf.Max(.01f,Seconds))*Mathf.PI):0;
+            FrameWeapon();
+            mount.localPosition=at+new Vector3(0,-reload*.072f*profile.reloadDrop,-kick*profile.recoil);
+            mount.localRotation=Quaternion.Euler(profile.angles)*Quaternion.Euler(-kick*180*profile.rise+reload*12*profile.reloadRoll,0,reload*15*profile.reloadRoll);
+        }
+        public void Fire(bool lastRound)
+        {shotAt=Time.time;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(lastRound?"FireEmpty":"Fire","Fire"),false,.14f,true);}
+    }
+}

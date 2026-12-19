@@ -6,7 +6,7 @@ namespace SectorCrest.FullGame
     {
         public static bool Visible(Vector3 from,Vector3 to,Transform ignore=null)
         {
-            Vector3 delta=to-from;var hits=Physics.RaycastAll(from,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore);
+            Vector3 delta=to-from;var hits=Physics.RaycastAll(from,delta.normalized,delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             foreach(var h in hits)
             {
                 if(ignore && h.transform.IsChildOf(ignore))continue;
@@ -36,17 +36,17 @@ namespace SectorCrest.FullGame
             for(int i=0;i<pellets;i++)
             {
                 Vector2 spread=Random.insideUnitCircle*scatter;var axis=Quaternion.LookRotation(direction);Vector3 ray=(direction+axis*new Vector3(spread.x,spread.y,0)).normalized;
-                float range=gun["range"].F(90);var hits=Physics.RaycastAll(from,ray,range,~0,QueryTriggerInteraction.Ignore);System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));Vector3 end=from+ray*range;
+                float range=gun["range"].F(90);var hits=CrestAnatomy.Cast(from,ray,range,p.transform);Vector3 end=from+ray*range;
                 var hitEnemies=new HashSet<CrestEnemy>();int penetration=gun["penetration"].I(1);
                 foreach(var hit in hits)
                 {
-                    if(hit.transform.IsChildOf(p.transform))continue;
-                    end=hit.point;var enemy=hit.collider.GetComponentInParent<CrestEnemy>();
+                    
+                    end=hit.point;var enemy=hit.enemy;
                     if(enemy && enemy.Alive)
                     {
                         if(!hitEnemies.Add(enemy))continue;
-                        bool head=hit.point.y>enemy.transform.position.y+enemy.Height*0.25f;
-                        enemy.Hurt(damage*(head?1.8f:1),ray,false,head);
+                        
+                        enemy.Strike(hit.zone,damage,ray,hit.point);
                         if(charges==1)enemy.Push(ray*6*CrestData.Load("config/ammo/push.json")["force"].F(1.34f));
                         string effect=gun["effect"].S();
                         if(effect=="ice")enemy.Freeze(enemy.Boss?gun["bossFreezeDuration"].F(1.45f):gun["freezeDuration"].F(3.25f));
@@ -55,7 +55,7 @@ namespace SectorCrest.FullGame
                         if(charges==2 && !blastDone){blastDone=true;Explosion(hit.point,2.4f,48,false,p.transform,0xff7844);}
                         if(--penetration<=0)break;
                     }
-                    else {var other=hit.collider.GetComponentInParent<CrestPlayer>();if(other && other!=p && CrestData.Load("config/network.json")["friendlyFire"].B())other.Hurt(damage,false);break;}
+                    else {var other=hit.other?hit.other.GetComponentInParent<CrestPlayer>():null;if(other && other!=p && CrestData.Load("config/network.json")["friendlyFire"].B())other.Hurt(damage,false);break;}
                 }
                 CrestSession.Instance.Line(from,end,color);
             }

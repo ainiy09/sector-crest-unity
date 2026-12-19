@@ -13,7 +13,7 @@ public class CrestProjectile:MonoBehaviour
         void Update()
         {
             if(gravity)velocity+=Vector3.down*9.81f*Time.deltaTime;Vector3 step=velocity*Time.deltaTime;
-            var hits=Physics.RaycastAll(transform.position,step.normalized,step.magnitude,~0,QueryTriggerInteraction.Ignore);System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+            var hits=Physics.RaycastAll(transform.position,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
             foreach(var hit in hits)
             {
                 if(owner && hit.transform.IsChildOf(owner))continue;
@@ -23,6 +23,6 @@ public class CrestProjectile:MonoBehaviour
             transform.position+=step;if(Time.time>=end)Impact(transform.position);
         }
         void Impact(Vector3 at)
-        {if(acid){foreach(var p in CrestPlayer.All)if(p.Alive && Vector3.Distance(at,p.transform.position)<Mathf.Max(radius,1.2f))p.Hurt(damage);Vector3 ground=new Vector3(at.x,Mathf.Max(0.03f,at.y-0.8f),at.z);var surfaces=Physics.RaycastAll(at+Vector3.up*0.2f,Vector3.down,20,~0,QueryTriggerInteraction.Ignore);System.Array.Sort(surfaces,(a,b)=>a.distance.CompareTo(b.distance));foreach(var surface in surfaces)if(!surface.collider.GetComponentInParent<CrestEnemy>() && !surface.collider.GetComponentInParent<CrestPlayer>()){ground=surface.point+Vector3.up*0.03f;break;}CrestCombat.Cloud(ground,Mathf.Max(radius,1.3f),3,damage*0.25f);}else CrestCombat.Explosion(at,radius,damage,CrestData.Load("config/network.json")["friendlyFire"].B(),owner);Destroy(gameObject);}
+        {if(acid){foreach(var p in CrestPlayer.All)if(p.Alive && Vector3.Distance(at,p.transform.position)<Mathf.Max(radius,1.2f))p.Hurt(damage);Vector3 ground=new Vector3(at.x,Mathf.Max(0.03f,at.y-0.8f),at.z);var surfaces=Physics.RaycastAll(at+Vector3.up*0.2f,Vector3.down,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);System.Array.Sort(surfaces,(a,b)=>a.distance.CompareTo(b.distance));foreach(var surface in surfaces)if(!surface.collider.GetComponentInParent<CrestEnemy>() && !surface.collider.GetComponentInParent<CrestPlayer>()){ground=surface.point+Vector3.up*0.03f;break;}CrestCombat.Cloud(ground,Mathf.Max(radius,1.3f),3,damage*0.25f);}else CrestCombat.Explosion(at,radius,damage,CrestData.Load("config/network.json")["friendlyFire"].B(),owner);Destroy(gameObject);}
     }
 }

@@ -49,6 +49,7 @@ namespace SectorCrest.FullGame.Editor
             player.iskraClips=root.GetComponentInChildren<SectorCrest.ClipPlayer>(true);
             foreach(var presentation in root.GetComponentsInChildren<SectorCrest.IskraView>(true)){player.muzzle=presentation.muzzle;UnityEngine.Object.DestroyImmediate(presentation);}
             UnityEngine.Object.DestroyImmediate(old);
+            root.AddComponent<CrestWeaponAppearance>();
             var prefab=PrefabUtility.SaveAsPrefabAsset(root,Output+"Player.prefab");UnityEngine.Object.DestroyImmediate(root);return prefab;
         }
         static GameObject MakeEnemy(GameObject source)
@@ -58,6 +59,7 @@ namespace SectorCrest.FullGame.Editor
             var enemy=root.AddComponent<CrestEnemy>();enemy.detailed=root.transform.Find("GruntVisual");enemy.clips=root.GetComponentInChildren<SectorCrest.ClipPlayer>(true);
             var capsule=GameObject.CreatePrimitive(PrimitiveType.Capsule);capsule.name="FallbackBody";capsule.transform.SetParent(root.transform,false);UnityEngine.Object.DestroyImmediate(capsule.GetComponent<Collider>());enemy.fallbackBody=capsule.transform;
             var original=root.GetComponent<Renderer>();if(original)original.enabled=false;
+            root.AddComponent<CrestEnemyAppearance>();
             var prefab=PrefabUtility.SaveAsPrefabAsset(root,Output+"Enemy.prefab");UnityEngine.Object.DestroyImmediate(root);return prefab;
         }
         static void ValidateHashes(GameObject[] prefabs)

@@ -26,7 +26,7 @@ namespace SectorCrest.FullGame
         public float ReloadSeconds=>Gun["reloadTime"].F(1)*(1-Level(3)*CrestData.Upgrade(3)["perLevel"].F());
         public override void OnNetworkSpawn()
         {
-            All.Add(this);flash=weapon?weapon.GetComponentInChildren<Light>(true):null;cc=GetComponent<CharacterController>();cc.enabled=IsOwner;view.gameObject.SetActive(IsOwner);listener.enabled=IsOwner;
+            All.Add(this);CrestCorpsePhysics.IgnoreNewActor(gameObject);flash=weapon?weapon.GetComponentInChildren<Light>(true):null;cc=GetComponent<CharacterController>();cc.enabled=IsOwner;view.gameObject.SetActive(IsOwner);listener.enabled=IsOwner;
             if(body){body.enabled=!IsOwner;var col=body.GetComponent<Collider>();if(col)col.enabled=!IsOwner;}
             sound=gameObject.AddComponent<AudioSource>();sound.playOnAwake=false;sound.spatialBlend=IsOwner?0:1;sound.maxDistance=60;
             if(IsServer)
@@ -84,19 +84,20 @@ namespace SectorCrest.FullGame
         }
         void Presentation()
         {
-            if(!weapon || !iskraClips)return;
+            var appearance=GetComponent<CrestWeaponAppearance>();bool restored=appearance && appearance.Ready;
+            if(!restored && (!weapon || !iskraClips))return;
             int selected=Selected.Value;bool iskra=selected==0;
-            // Detailed models are intentionally deferred; the imported Iskra remains the temporary view model.
-            if(visualWeapon!=selected){visualWeapon=selected;iskraClips.Sample("Idle",0);}
-            if(Reloading.Value && !previousReload){reloadVisualAt=Time.time;emptyReload=Magazines[selected]==0;reloadCues=0;iskraClips.Play(Magazines[selected]==0?"ReloadEmpty":"Reload",false,ReloadSeconds,true);}
+            // Keep the old 0.3 view only until the explicit visual-library setup has completed.
+            if(!restored && visualWeapon!=selected){visualWeapon=selected;iskraClips.Sample("Idle",0);}
+            if(Reloading.Value && !previousReload){reloadVisualAt=Time.time;emptyReload=Magazines[selected]==0;reloadCues=0;if(!restored)iskraClips.Play(Magazines[selected]==0?"ReloadEmpty":"Reload",false,ReloadSeconds,true);}
             if(Reloading.Value && selected==0)
             {
                 float phase=(Time.time-reloadVisualAt)/Mathf.Max(0.01f,ReloadSeconds);float[] times={0.13f,0.76f,0.82f,0.9f};string[] clips={"v611-mag-out","v611-mag-in","v611-bolt-back","v611-bolt-release"};
                 for(int i=0;i<4;i++)if((reloadCues&(1<<i))==0 && phase>=times[i]){reloadCues|=1<<i;if(i<2 || emptyReload){var clip=Resources.Load<AudioClip>("SectorCrest/FullGame/Audio/weapons/iskra/"+clips[i]);if(clip)sound.PlayOneShot(clip,0.6f);}}
             }
-            if(previousReload && !Reloading.Value)iskraClips.Sample("Idle",0);
+            if(!restored && previousReload && !Reloading.Value)iskraClips.Sample("Idle",0);
             previousReload=Reloading.Value;
-            if(!Reloading.Value && Time.time>shotUntil){if(Magazines.Count>selected && Magazines[selected]==0)iskraClips.Sample("FireEmpty",1);else iskraClips.Sample("Idle",0);}
+            if(!restored && !Reloading.Value && Time.time>shotUntil){if(Magazines.Count>selected && Magazines[selected]==0)iskraClips.Sample("FireEmpty",1);else iskraClips.Sample("Idle",0);}
         }
         public void Hurt(float damage,bool enemyDamage=true)
         {
@@ -124,7 +125,8 @@ namespace SectorCrest.FullGame
         float serverFireAt;
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound)
         {
-            if(IsOwner && iskraClips){iskraClips.Play(lastRound?"FireEmpty":"Fire",false,0.14f,true);shotUntil=Time.time+0.14f;}
+            var appearance=GetComponent<CrestWeaponAppearance>();if(appearance && appearance.Ready)appearance.Fire(lastRound);
+            if(IsOwner && (!appearance || !appearance.Ready) && iskraClips){iskraClips.Play(lastRound?"FireEmpty":"Fire",false,0.14f,true);shotUntil=Time.time+0.14f;}
             var clip=CrestAudio.Shot(index);
             if(clip)sound.PlayOneShot(clip,0.6f);
         }

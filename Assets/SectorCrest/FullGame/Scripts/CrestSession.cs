@@ -22,7 +22,7 @@ namespace SectorCrest.FullGame
         readonly Dictionary<int,GameObject> visuals=new Dictionary<int,GameObject>();readonly Dictionary<int,int> visualStates=new Dictionary<int,int>();
         public override void OnNetworkSpawn()
         {
-            Instance=this;Mission.OnValueChanged+=MissionChanged;BuildLevel();startTime=Time.time;nextLoot=Time.time+30;nextUpgrade=Time.time+65;
+            Instance=this;if(CrestPhysicsLab.Current){Ready=true;return;}Mission.OnValueChanged+=MissionChanged;BuildLevel();startTime=Time.time;nextLoot=Time.time+30;nextUpgrade=Time.time+65;
             if(IsServer)
             {
                 Begin();
@@ -52,7 +52,7 @@ namespace SectorCrest.FullGame
         int AliveCount(){int n=0;foreach(var e in CrestEnemy.All)if(e && e.Alive)n++;return n;}
         void Update()
         {
-            if(!IsSpawned || !Ready)return;ShowLoot();if(!IsServer)return;
+            if(CrestPhysicsLab.Current || !IsSpawned || !Ready)return;ShowLoot();if(!IsServer)return;
             if(Time.time>=clockAt){Clock.Value=Time.time-startTime;clockAt=Time.time+0.2f;}
             if(Phase.Value==4)return;
             if(Time.time>=nextLoot){FillLoot();nextLoot=Time.time+30;}
@@ -184,9 +184,7 @@ namespace SectorCrest.FullGame
             {
                 int value=MimicBlocks(i)?0:Pickups[i];if(visualStates.TryGetValue(i,out var old) && old==value)continue;visualStates[i]=value;
                 if(visuals.TryGetValue(i,out var previous) && previous)Destroy(previous);if(value==0)continue;
-                var go=GameObject.CreatePrimitive(value/100==5?PrimitiveType.Sphere:PrimitiveType.Cube);go.name="Loot";Destroy(go.GetComponent<Collider>());go.transform.SetParent(CrestMap.Root.transform);go.transform.position=CrestMap.Loot[i];go.transform.localScale=value/100==5?Vector3.one*0.5f:new Vector3(0.65f,0.35f,0.45f);
-                int color=value/100==1?0xeeeee0:value/100==2?0x478bd9:value/100==3?0xffcd6a:value/100==4?CrestData.Weapon(value%100)["color"].I(0xffffff):value/100==5?0xc477ff:value/100==6?0x66ccff:0xff7744;
-                go.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(color);visuals[i]=go;
+                var go=CrestVisualFactory.Pickup(value/100,value%100,CrestMap.Root.transform);go.name="Loot";go.transform.position=CrestMap.Loot[i];visuals[i]=go;
             }
         }
         public void Line(Vector3 a,Vector3 b,int color){EffectRpc(0,a,b,color,0.065f,0.03f);}
