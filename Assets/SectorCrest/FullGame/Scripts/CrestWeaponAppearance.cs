@@ -116,6 +116,22 @@ namespace SectorCrest.FullGame
             }
             public static Fit For(int id)
             {
+                if(CrestVisualFactory.CustomGun(id))
+                switch(CrestData.WeaponIds[id])
+                {
+                    case "vihr":return new Fit(0.0166f,-0.1604f,-0.0608f,1.1600f,new Vector3(0.0080f,-0.0338f,-0.1364f),new Vector3(0.0020f,-0.1284f,0.1462f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "granit":return new Fit(0.0166f,-0.0883f,-0.0614f,1.0600f,new Vector3(0.0080f,-0.0344f,-0.0643f),new Vector3(0.0020f,-0.1004f,0.1276f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "grozovoy-kontur":return new Fit(0.0175f,-0.1555f,-0.0518f,1.1600f,new Vector3(0.0080f,-0.0248f,-0.1315f),new Vector3(0.0020f,-0.0560f,0.1168f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "grom":return new Fit(0.0205f,-0.1338f,-0.0608f,1.1600f,new Vector3(0.0080f,-0.0338f,-0.1098f),new Vector3(0.0020f,-0.0488f,0.1330f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "impuls":return new Fit(0.0158f,-0.0885f,-0.0562f,1.1600f,new Vector3(0.0080f,-0.0292f,-0.0645f),new Vector3(0.0020f,-0.0144f,0.1275f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "iskra":return new Fit(0.0266f,-0.0373f,-0.0476f,1.3800f,new Vector3(0.0080f,-0.0206f,0.0017f),new Vector3(-0.0490f,-0.0520f,-0.0140f),0.8700f,new Vector3(0.2540f,-0.1940f,0.5910f));
+                    case "kriostaz":return new Fit(0.0173f,-0.1202f,-0.0576f,1.1600f,new Vector3(0.0080f,-0.0306f,-0.0962f),new Vector3(0.0020f,-0.0551f,0.1008f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "peklo":return new Fit(0.0196f,-0.1510f,-0.0521f,1.1600f,new Vector3(0.0080f,-0.0251f,-0.1270f),new Vector3(0.0020f,-0.0592f,0.1419f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "plazmator":return new Fit(0.0167f,-0.1493f,-0.0558f,1.1600f,new Vector3(0.0080f,-0.0288f,-0.1253f),new Vector3(0.0020f,-0.0670f,0.1305f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "razlom":return new Fit(0.0175f,-0.0978f,-0.0644f,1.1600f,new Vector3(0.0080f,-0.0374f,-0.0738f),new Vector3(0.0020f,-0.0570f,0.1272f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                    case "relsa":return new Fit(0.0173f,-0.1038f,-0.0597f,1.1600f,new Vector3(0.0080f,-0.0327f,-0.0798f),new Vector3(0.0020f,-0.0393f,0.1600f),0.8300f,new Vector3(0.2500f,-0.1920f,0.7400f));
+                    case "shmel":return new Fit(0.0142f,-0.0752f,-0.0541f,1.0600f,new Vector3(0.0080f,-0.0271f,-0.0512f),new Vector3(0.0020f,-0.0858f,0.0940f),0.8300f,new Vector3(0.2500f,-0.1920f,0.6950f));
+                }
                 switch(CrestData.WeaponIds[id])
                 {
                     case "iskra":return new Fit(.033f,.045f,.017f,1.54f,new Vector3(.009f,.056f,.092f),new Vector3(-.052f,-.008f,.048f),.78f,new Vector3(.275f,-.236f,.63f));
@@ -147,7 +163,7 @@ namespace SectorCrest.FullGame
             [Range(0,2)] public float releaseGrip=1;
             [Range(0,2)] public float sway=1;
             public static Tuning Defaults(int id)=>Fit.For(id).pose;
-            public static string Key(int id)=>"SectorCrest/FullGame/WeaponLab/AutoGrip/"+CrestData.WeaponIds[id];
+            public static string Key(int id)=>"SectorCrest/FullGame/WeaponLab/"+(CrestVisualFactory.CustomGun(id)?"Arsenal/":"AutoGrip/")+CrestData.WeaponIds[id];
             public static Tuning Read(int id)
             {
                 var defaults=Defaults(id);
@@ -247,13 +263,13 @@ namespace SectorCrest.FullGame
                 selected=Choice;activeFit=Fit.For(selected);profile=lab?lab.Draft:Tuning.Read(selected);shotAt=-10;if(mount){mount.gameObject.SetActive(false);Destroy(mount.gameObject);}if(actor && actor.weapon)actor.weapon.gameObject.SetActive(false);if(actor && actor.iskraClips)actor.iskraClips.enabled=false;
                 mount=CrestVisualFactory.Group(Owner?View.transform:transform,"WeaponAppearance",Vector3.zero);
                 model=CrestVisualFactory.Weapon(selected,mount,Owner);animationPlayer=model.GetComponentInChildren<CrestModelAnimation>();
-                if(selected>=2 && selected<=4 && CrestVisualLibrary.Current.Find("weapon/"+CrestData.WeaponIds[selected])?.prefab)
+                if(!CrestVisualFactory.CustomGun(selected) && selected>=2 && selected<=4 && CrestVisualLibrary.Current.Find("weapon/"+CrestData.WeaponIds[selected])?.prefab)
                     model.transform.localRotation=Quaternion.Euler(0,180,0)*model.transform.localRotation;
                 if(Owner)
                 {
                     baseScale=Vector3.one*Gun["unityViewScale"].F(1);
                     mount.localScale=baseScale;
-                    flash=new GameObject("MuzzleFlash").AddComponent<Light>();flash.transform.SetParent(mount,false);flash.transform.localPosition=selected==0?new Vector3(0,.127f,.315f):new Vector3(0,.02f,.35f);flash.range=3;flash.intensity=1.5f;flash.color=CrestData.Color(Gun["color"].I(0xffcc88));flash.shadows=LightShadows.None;flash.enabled=false;
+                    flash=new GameObject("MuzzleFlash").AddComponent<Light>();flash.transform.SetParent(mount,false);flash.transform.localPosition=selected==0?new Vector3(0,.127f,.315f):new Vector3(0,.02f,.35f);var muzzle=CrestVisualLibrary.Bone(model.transform,"Muzzle");if(muzzle)flash.transform.position=muzzle.position;flash.range=3;flash.intensity=1.5f;flash.color=CrestData.Color(Gun["color"].I(0xffcc88));flash.shadows=LightShadows.None;flash.enabled=false;
                     if(!BuildHands() && selected!=0){var hand=CrestVisualFactory.Box(mount,new Vector3(.062f,-.105f,-.10f),new Vector3(.126f,.13f,.24f),0x536064,"Glove");hand.transform.localRotation=Quaternion.Euler(-19.5f,0,0);var sleeve=CrestVisualFactory.Box(mount,new Vector3(.065f,-.145f,-.25f),new Vector3(.14f,.12f,.19f),0x242b2c,"Sleeve");sleeve.transform.localRotation=Quaternion.Euler(-27.5f,0,0);}
                     if(animationPlayer)animationPlayer.Play(animationPlayer.Match("Draw"),false,.32f,true);drawAt=Time.time;
                 }

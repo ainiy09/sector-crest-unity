@@ -23,9 +23,16 @@ namespace SectorCrest.FullGame
         {var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);go.name="Cylinder";go.transform.SetParent(parent,false);go.transform.localPosition=at;go.transform.localScale=new Vector3(radius*2,length/2,radius*2);if(forward)go.transform.localRotation=Quaternion.Euler(90,0,0);go.GetComponent<Collider>().enabled=false;Object.Destroy(go.GetComponent<Collider>());go.GetComponent<Renderer>().sharedMaterial=Paint(color);return go;}
         public static void Bone(Transform parent,Vector3 a,Vector3 b,float radius,int color)
         {var go=Tube(parent,(a+b)*.5f,radius,(b-a).magnitude,color);go.transform.localRotation=Quaternion.FromToRotation(Vector3.up,(b-a).normalized);}
+        public static GameObject CustomGun(int index)=>Resources.Load<GameObject>("SectorCrest/FullGame/Arsenal/"+CrestData.WeaponIds[index]);
         public static GameObject Weapon(int index,Transform parent,bool view=false)
         {
-            var root=Group(parent,"Weapon_"+CrestData.WeaponIds[index],Vector3.zero);var imported=CrestVisualLibrary.Spawn("weapon/"+CrestData.WeaponIds[index],root,out var entry);
+            var root=Group(parent,"Weapon_"+CrestData.WeaponIds[index],Vector3.zero);var custom=CustomGun(index);
+            if(custom)
+            {
+                Object.Instantiate(custom,root,false);
+                return root.gameObject;
+            }
+            var imported=CrestVisualLibrary.Spawn("weapon/"+CrestData.WeaponIds[index],root,out var entry);
             if(imported)
             {
                 if(!view || index!=0)foreach(var t in imported.GetComponentsInChildren<Transform>(true))if(t.name=="IskraHands" || t.name=="IskraSpareMagazine")t.gameObject.SetActive(false);
