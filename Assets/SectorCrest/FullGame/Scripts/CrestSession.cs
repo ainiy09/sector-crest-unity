@@ -9,7 +9,7 @@ namespace SectorCrest.FullGame
         public GameObject enemyPrefab;
         public NetworkVariable<int> Mode=new NetworkVariable<int>(0),Mission=new NetworkVariable<int>(0),Wave=new NetworkVariable<int>(0),Phase=new NetworkVariable<int>(1),Task=new NetworkVariable<int>(0),Spawned=new NetworkVariable<int>(0),Total=new NetworkVariable<int>(36),Kills=new NetworkVariable<int>(0),DifficultyIndex=new NetworkVariable<int>(1);
         public NetworkVariable<float> Clock=new NetworkVariable<float>(0),Hold=new NetworkVariable<float>(0),SirenUntil=new NetworkVariable<float>(0),SirenCooldown=new NetworkVariable<float>(0);
-        public static Vector3 Siren=>new Vector3(24,8.25f,-20);
+        public static Vector3 Siren=>CrestMap.Beacon;
         public bool SirenActive=>!Campaign && SirenUntil.Value>Clock.Value;
         public NetworkList<int> Pickups;
         void Awake(){Pickups=new NetworkList<int>();}
@@ -134,9 +134,18 @@ namespace SectorCrest.FullGame
         }
         Vector3 SpawnPoint()
         {
-            int chosen=0;float best=-1;
+            int chosen=0;float best=float.NegativeInfinity;
             for(int k=0;k<CrestMap.Spawns.Count;k++)
-            {int index=Random.Range(0,CrestMap.Spawns.Count);float nearest=float.MaxValue;foreach(var p in CrestPlayer.All)if(p.Alive)nearest=Mathf.Min(nearest,Vector3.Distance(p.transform.position,CrestMap.Spawns[index]));if(nearest>best){best=nearest;chosen=index;}}
+            {int index=k;float nearest=float.MaxValue;foreach(var p in CrestPlayer.All)if(p.Alive)nearest=Mathf.Min(nearest,Vector3.Distance(p.transform.position,CrestMap.Spawns[index]));if(!Campaign)
+                {
+                    nearest=Mathf.Min(nearest,22)+Random.value*3;
+                    foreach(var enemy in CrestEnemy.All)if(enemy && enemy.Alive)
+                    {
+                        float gap=Vector3.Distance(enemy.transform.position,CrestMap.Spawns[index]);
+                        if(gap<2.1f)nearest-=32;else if(gap<4)nearest-=3;
+                    }
+                }
+                if(nearest>best){best=nearest;chosen=index;}}
             return CrestMap.Spawns[chosen];
         }
         void SpawnRegular()
@@ -147,7 +156,10 @@ namespace SectorCrest.FullGame
         void SpawnBoss(string id){int kind=System.Array.IndexOf(CrestData.MobIds,id);if(kind<CrestData.MobCount)return;activeBoss=Spawn(kind,Difficulty["hp"].F(1)*Difficulty["boss"].F(1),true);bossKind=kind;bossHP=activeBoss.MaxHP.Value;}
         CrestEnemy Spawn(int kind,float factor,bool boss)
         {
-            var from=SpawnPoint();float height=CrestData.Enemy(kind)["height"].F(1.9f);from.y=height/2+0.05f;
+            var from=SpawnPoint();float height=CrestData.Enemy(kind)["height"].F(1.9f);float floor=Campaign?0:from.y-1;
+            if(!Campaign && UnityEngine.AI.NavMesh.SamplePosition(new Vector3(from.x,floor,from.z),out var spawn,1,UnityEngine.AI.NavMesh.AllAreas))
+            {from=spawn.position;floor=from.y;}
+            from.y=floor+(CrestData.MobIds[kind]=="biohead"?2.45f:height/2+.05f);
             var go=Instantiate(enemyPrefab,from,Quaternion.identity);var enemy=go.GetComponent<CrestEnemy>();enemy.Configure(kind,factor,boss,Campaign);
             if(!boss && kind>=CrestData.MobCount)foreach(var old in defeated)if(old.Key==kind){enemy.MaxHP.Value=enemy.HP.Value=old.Value;break;}
             go.GetComponent<NetworkObject>().Spawn();return enemy;

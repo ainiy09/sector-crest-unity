@@ -37,7 +37,7 @@ namespace SectorCrest.FullGame
             All.Add(this);CrestCorpsePhysics.IgnoreNewActor(gameObject);audioSource=gameObject.AddComponent<AudioSource>();audioSource.playOnAwake=false;audioSource.spatialBlend=1;audioSource.minDistance=2;audioSource.maxDistance=30;ambientAt=Time.time+Random.Range(4,10);agent=GetComponent<NavMeshAgent>();hitbox=GetComponent<CapsuleCollider>();flight=Id=="biohead";
             agent.enabled=false;hitbox.center=Vector3.zero;hitbox.direction=1;hitbox.height=Mathf.Max(0.7f,Height);hitbox.radius=Mathf.Clamp(Height*0.2f,0.28f,0.7f);
             if(detailed)detailed.gameObject.SetActive(Kind.Value==0);if(fallbackBody){fallbackBody.gameObject.SetActive(Kind.Value!=0);fallbackBody.localScale=new Vector3(Height*0.38f,Height*0.5f,Height*0.38f);fallbackBody.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(Data["color"].I(0x668855));}
-            if(IsServer && !flight && !CrestPhysicsLab.Current){agent.height=Height;agent.radius=hitbox.radius;agent.baseOffset=Height*0.5f;agent.autoTraverseOffMeshLink=false;agent.stoppingDistance=1.15f;agent.enabled=true;}
+            if(IsServer && !flight && !CrestPhysicsLab.Current){agent.height=Height;agent.radius=hitbox.radius;agent.baseOffset=Height*0.5f;agent.autoTraverseOffMeshLink=false;agent.autoRepath=true;agent.avoidancePriority=Random.Range(20,80);agent.stoppingDistance=1.15f;agent.enabled=true;}
             if(Id.StartsWith("mimic") && fallbackBody)
             {var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);cube.SetActive(false);fallbackBody.GetComponent<MeshFilter>().sharedMesh=cube.GetComponent<MeshFilter>().sharedMesh;Destroy(cube);}
             if(!Revealed.Value && IsServer && !CrestPhysicsLab.Current)PlaceMimic();previousPosition=transform.position;initialized=true;
@@ -70,12 +70,27 @@ namespace SectorCrest.FullGame
             target=FindTarget();if(!target)return;
             if(Boss && Phase.Value==1 && HP.Value<=MaxHP.Value*Data["phase2HpFraction"].F(0.5f) && !phaseChanging)
             {Phase.Value=2;if(Id=="venom"){CrestCombat.Explosion(transform.position,Ability["transition"]["radius"].F(9),Ability["transition"]["blastDamage"].F(25),true,transform,0x9cff22);CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["transition"]["radius"].F(9),Ability["transition"]["duration"].F(10),Ability["transition"]["tickDamage"].F(7));}phaseChanging=true;}
-            if(push.sqrMagnitude>0.01f)
+            if(flight && push.sqrMagnitude>.01f)
+            {
+                Vector3 pushed=transform.position+push*Time.deltaTime;
+                if(ClearAir(transform.position,pushed))transform.position=pushed;
+                push=Vector3.MoveTowards(push,Vector3.zero,20*Time.deltaTime);airAt=0;
+            }
+            if(!flight && push.sqrMagnitude>0.01f)
             {Vector3 step=push*Time.deltaTime;if(!Physics.CapsuleCast(transform.position+Vector3.up*Height*0.2f,transform.position-Vector3.up*Height*0.2f,hitbox.radius*0.8f,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){if(agent.enabled && agent.isOnNavMesh)agent.Move(step);else transform.position+=step;}push=Vector3.MoveTowards(push,Vector3.zero,20*Time.deltaTime);}
             if(busy || Time.time<pauseUntil){if(agent.enabled && agent.isOnNavMesh)agent.isStopped=true;return;}
             Vector3 offset=target.transform.position-transform.position;float distance=offset.magnitude;bool distracted=CrestSession.Instance.SirenActive && !MainBoss.Value;
             if(!Revealed.Value)
             {if(distance<Ability["ambushRange"].F(5)){Revealed.Value=true;pauseUntil=Time.time+Ability["revealTime"].F(0.65f);SetAction(9);}else if(distance>Ability["relocateDistance"].F(17) && Time.time>abilityAt){PlaceMimic();abilityAt=Time.time+5;}return;}
+            if(!flight && (!agent.enabled || !agent.isOnNavMesh))
+            {
+                if(NavMesh.SamplePosition(transform.position-Vector3.up*Height*.5f,out var floorHit,2.2f,NavMesh.AllAreas))
+                {
+                    agent.enabled=false;transform.position=floorHit.position+Vector3.up*Height*.5f;
+                    agent.enabled=true;pathAt=0;
+                }
+                else return;
+            }
             if(agent.enabled && agent.isOnNavMesh)
             {
                 agent.isStopped=false;float speed=(Data["speed"].F(2)+Mathf.Min(0.45f,(CrestSession.Instance.Campaign?CrestSession.Instance.Mission.Value:CrestSession.Instance.Wave.Value)*0.07f))*CrestSession.Instance.Difficulty["speed"].F(1);
@@ -85,15 +100,21 @@ namespace SectorCrest.FullGame
                 agent.speed=speed*((LostParts.Value&48)!=0?.44f:(LostParts.Value&32256)!=0?.72f:1)*(Time.time<buffUntil?buffMultiplier:1)*(Time.time<freezeUntil?(Boss?0.7f:0.36f):1)*(Time.time<hasteUntil?1.42f:1);
                 
                 if(agent.isOnOffMeshLink){StartCoroutine(Traverse());return;}
-                if(Time.time>=pathAt){pathAt=Time.time+0.25f;Vector3 destination=target.transform.position;var ally=FindWounded();if(Id.StartsWith("healer") && ally){destination=ally.transform.position+(transform.position-ally.transform.position).normalized*Ability["followGap"].F(2.8f);if(distance<Ability["retreatRange"].F(7))destination=transform.position-offset.normalized*4;}
+                if(distance>2 && (checkpoint-transform.position).sqrMagnitude<.09f)stalled+=Time.deltaTime;
+                else {checkpoint=transform.position;stalled=0;}
+                if(stalled>1.3f && !agent.pathPending)
+                {
+                    agent.ResetPath();agent.avoidancePriority=Random.Range(20,80);
+                    stalled=0;pathAt=0;
+                }
+                if(Time.time>=pathAt){pathAt=Time.time+0.25f;Vector3 destination=target.transform.position-Vector3.up*.92f;var ally=FindWounded();if(Id.StartsWith("healer") && ally){destination=ally.transform.position+(transform.position-ally.transform.position).normalized*Ability["followGap"].F(2.8f);if(distance<Ability["retreatRange"].F(7))destination=transform.position-offset.normalized*4;}
                     if(distracted)destination=CrestSession.Siren-Vector3.up;
                     if(NavMesh.SamplePosition(destination,out var hit,2,NavMesh.AllAreas))agent.SetDestination(hit.position);}
             }
-            if(flight)
-            {float dive=distance<4?0.1f:3;Vector3 destination=(distracted?CrestSession.Siren:target.transform.position)+Vector3.up*(dive+Mathf.Sin(Time.time*2)*0.4f);Vector3 motion=(destination-transform.position).normalized*Data["speed"].F(3)*Ability["flightSpeedMultiplier"].F(1.32f)*((LostParts.Value&192)!=0?Ability["damagedWingSpeedMultiplier"].F(.84f):1)*Time.deltaTime;transform.position+=motion;if(motion.sqrMagnitude>0.00001f)transform.rotation=Quaternion.LookRotation(new Vector3(motion.x,0,motion.z));}
+            if(flight)Fly(distracted?CrestSession.Siren+Vector3.forward*1.35f:target.transform.position);
             if(!Crawling && !distracted && Time.time>=abilityAt && TryAbility(distance))return;
             float melee=Ability["meleeRange"].F(flight?1.8f:1.65f);
-            if(!distracted && distance<melee && Time.time>=attackAt){attackAt=Time.time+Ability["biteCooldown"].F(Id=="healer-bug"?1.15f:1.25f);StartCoroutine(Melee());return;}
+            if(!distracted && distance<melee && Time.time>=attackAt && CrestCombat.Visible(transform.position,target.transform.position,transform)){attackAt=Time.time+Ability["biteCooldown"].F(Id=="healer-bug"?1.15f:1.25f);StartCoroutine(Melee());return;}
             if(Action.Value!=1 && Action.Value!=0)SetAction(1);else Action.Value=distance>melee?1:0;
         }
         void SetAction(int action){Action.Value=action;Sequence.Value++;}
@@ -214,22 +235,139 @@ namespace SectorCrest.FullGame
         {
             int chosen=-1;float best=float.MaxValue;Vector3 point=target?target.transform.position:CrestMap.Start;
             for(int i=0;i<CrestMap.Loot.Count;i++){if(i>=CrestSession.Instance.Pickups.Count || CrestSession.Instance.Pickups[i]/100!=(Id=="mimic"?1:2))continue;bool occupied=false;foreach(var e in All)if(e!=this && e.Alive && !e.Revealed.Value && e.LootSlot.Value==i){occupied=true;break;}if(occupied)continue;float d=Vector3.Distance(point,CrestMap.Loot[i]);if(d<Ability["seekMinDistance"].F(7) || d>Ability["seekMaxDistance"].F(30))continue;if(d<best){best=d;chosen=i;}}
-            if(chosen>=0){LootSlot.Value=chosen;Vector3 at=CrestMap.Loot[chosen];if(agent.enabled && agent.isOnNavMesh)agent.Warp(at);else transform.position=at;}
+            if(chosen>=0){LootSlot.Value=chosen;Vector3 at=CrestMap.Loot[chosen]+Vector3.up*(Height*.5f-.6f);if(agent.enabled && agent.isOnNavMesh)agent.Warp(at);else transform.position=at;}
+        }
+        static readonly RaycastHit[] airHits=new RaycastHit[96];
+        static readonly List<Vector3> sky=new List<Vector3>();
+        static readonly List<int[]> routes=new List<int[]>();
+        static GameObject airMap;
+        const float Clearance=.61f;
+        Vector3 airGoal;
+        float airAt,stalled;
+        Vector3 checkpoint;
+        static bool ClearAir(Vector3 a,Vector3 b)
+        {
+            Vector3 delta=b-a;
+            if(delta.sqrMagnitude<.000001f)return true;
+            int n=Physics.SphereCastNonAlloc(a,Clearance,delta.normalized,airHits,delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if(n==airHits.Length)return false;
+            for(int i=0;i<n;i++)
+            {
+                var t=airHits[i].collider.transform;
+                if(t.parent==CrestMap.Root.transform)return false;
+            }
+            return true;
+        }
+        static void BuildAir()
+        {
+            airMap=CrestMap.Root;sky.Clear();routes.Clear();
+            if(CrestSession.Instance.Campaign)return;
+            foreach(float y in new[]{2.85f,7.55f})
+            foreach(float x in new[]{-17,-6,0,6,17})
+            foreach(float z in new[]{-14,-7,0,7,14})sky.Add(new Vector3(x,y,z));
+            for(int i=0;i<sky.Count;i++)
+            {
+                var edges=new List<int>();
+                for(int j=0;j<sky.Count;j++)if(i!=j && (sky[i]-sky[j]).sqrMagnitude<180 && ClearAir(sky[i],sky[j]))edges.Add(j);
+                routes.Add(edges.ToArray());
+            }
+        }
+        static readonly float[] costs=new float[50];
+        static readonly bool[] closed=new bool[50];
+        static Vector3 AirWaypoint(Vector3 from,Vector3 goal)
+        {
+            if(airMap!=CrestMap.Root)BuildAir();
+            if(ClearAir(from,goal))return goal;
+            if(sky.Count==0)return from+Vector3.up;
+            for(int i=0;i<sky.Count;i++)
+            {
+                closed[i]=false;costs[i]=ClearAir(goal,sky[i])?Vector3.Distance(goal,sky[i]):float.PositiveInfinity;
+            }
+            for(int pass=0;pass<sky.Count;pass++)
+            {
+                int best=-1;float min=float.PositiveInfinity;
+                for(int i=0;i<sky.Count;i++)if(!closed[i] && costs[i]<min){min=costs[i];best=i;}
+                if(best<0)break;
+                closed[best]=true;
+                foreach(int j in routes[best])costs[j]=Mathf.Min(costs[j],min+Vector3.Distance(sky[j],sky[best]));
+            }
+            float score=float.PositiveInfinity;Vector3 via=from;
+            for(int i=0;i<sky.Count;i++)
+            {
+                float d=Vector3.Distance(from,sky[i]);
+                if(d>.32f && costs[i]+d<score && ClearAir(from,sky[i])){score=costs[i]+d;via=sky[i];}
+            }
+            return via;
+        }
+        void Fly(Vector3 aim)
+        {
+            Vector3 here=transform.position;
+            if(Time.time>=airAt || (here-airGoal).sqrMagnitude<.05f)
+            {
+                airAt=Time.time+.22f;
+                Vector3 goal=aim+Vector3.up*.12f;
+                float distance=Vector3.Distance(here,goal);
+                float rise=Mathf.Clamp((distance-2)*.55f,0,2.1f);
+                Vector3 high=goal+Vector3.up*(rise*(1+.09f*Mathf.Sin(Time.time*2)));
+                if(ClearAir(goal,high) && ClearAir(here,high))airGoal=high;
+                else airGoal=AirWaypoint(here,goal);
+            }
+            float velocity=Data["speed"].F(3)*Ability["flightSpeedMultiplier"].F(1.32f)*((LostParts.Value&192)!=0?Ability["damagedWingSpeedMultiplier"].F(.84f):1);
+            Vector3 next=Vector3.MoveTowards(here,airGoal,velocity*Time.deltaTime);
+            if(ClearAir(here,next))transform.position=next;else airAt=0;
+            Vector3 flat=Vector3.ProjectOnPlane(aim-here,Vector3.up);
+            if(flat.sqrMagnitude>.001f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(flat),360*Time.deltaTime);
         }
         IEnumerator Traverse()
         {
-            busy=true;var link=agent.currentOffMeshLinkData;Vector3 from=transform.position,to=link.endPos+Vector3.up*Height/2;bool ladder=false;
-            foreach(var l in CrestMap.Ladders)if((Vector3.Distance(link.startPos,l.bottom)<2 && Vector3.Distance(link.endPos,l.exit)<2) || (Vector3.Distance(link.endPos,l.bottom)<2 && Vector3.Distance(link.startPos,l.exit)<2)){ladder=true;break;}
-            if(!ladder && to.y-from.y>Data["jumpHeight"].F(1.82f)+0.2f){agent.ResetPath();busy=false;yield break;}
-            SetAction(Crawling?1:ladder?7:6);bool drop=!ladder && to.y<from.y-1;float time=0,duration=ladder?Mathf.Abs(to.y-from.y)/3:drop?1.2f:0.85f;
-            if(Crawling)duration*=1.8f;
-            while(time<duration && Alive){time+=Time.deltaTime;float t=Mathf.Clamp01(time/duration);Vector3 next;
-                if(drop){if(t<0.3f)next=Vector3.Lerp(from,new Vector3(to.x,from.y+0.25f,to.z),t/0.3f);else next=Vector3.Lerp(new Vector3(to.x,from.y+0.25f,to.z),to,Mathf.Pow((t-0.3f)/0.7f,2));}
-                else next=Vector3.Lerp(from,to,t)+(ladder?Vector3.zero:Vector3.up*Mathf.Sin(t*Mathf.PI)*(Crawling?.05f:.6f));
-                Vector3 move=next-transform.position;bool blocked=false;
-                if(!ladder && move.sqrMagnitude>0.000001f)foreach(var h in Physics.CapsuleCastAll(transform.position+Vector3.up*Mathf.Max(0.01f,Height/2-hitbox.radius),transform.position-Vector3.up*Mathf.Max(0.01f,Height/2-hitbox.radius),hitbox.radius*0.85f,move.normalized,move.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))if(h.collider!=hitbox && !h.collider.GetComponentInParent<CrestEnemy>() && !h.collider.GetComponentInParent<CrestPlayer>()){blocked=true;break;}
-                if(blocked)break;transform.position=next;yield return null;}
-            if(Alive){Vector3 position=transform.position-Vector3.up*Height/2;bool found=NavMesh.SamplePosition(position,out var landing,1.3f,NavMesh.AllAreas);agent.CompleteOffMeshLink();agent.Warp(found?landing.position+Vector3.up*Height/2:from);}busy=false;
+            busy=true;
+            var link=agent.currentOffMeshLinkData;
+            Vector3 from=transform.position;
+            Vector3 to=link.endPos+Vector3.up*Height*.5f;
+            bool up=to.y>from.y;
+            bool ladder=false;LadderInfo rail=default;
+            foreach(var l in CrestMap.Ladders)
+            {
+                if(Vector3.Distance(up?link.startPos:link.endPos,l.bottom)<1.6f &&
+                   Vector3.Distance(up?link.endPos:link.startPos,l.exit)<1.6f)
+                {rail=l;ladder=true;break;}
+            }
+            agent.updatePosition=false;agent.updateRotation=false;
+            SetAction(Crawling?1:ladder?7:6);
+            Vector3 axis=ladder?rail.exit-rail.top:Vector3.ProjectOnPlane(to-from,Vector3.up);
+            if(axis.sqrMagnitude>.001f)transform.rotation=Quaternion.LookRotation(axis);
+            Vector3 bottom=rail.bottom+Vector3.up*(Height*.5f+.06f);
+            Vector3 top=rail.top+Vector3.up*(Height*.5f+.13f);
+            float duration=(ladder?2.22f:.87f)*(Crawling?1.55f:1);
+            float elapsed=0;
+            while(Alive && elapsed<duration)
+            {
+                elapsed+=Time.deltaTime;float t=Mathf.Clamp01(elapsed/duration);
+                if(ladder)
+                {
+                    float q=up?t:1-t;
+                    transform.position=q<.12f?Vector3.Lerp(up?from:to,bottom,q/.12f):
+                        q<.76f?Vector3.Lerp(bottom,top,(q-.12f)/.64f):
+                        Vector3.Lerp(top,up?to:from,Mathf.SmoothStep(0,1,(q-.76f)/.24f));
+                }
+                else
+                {
+                    // Clear the near lip before travelling over a crate. Reverse for descent.
+                    float q=up?t:1-t;Vector3 low=up?from:to,high=up?to:from;
+                    Vector3 pos=Vector3.Lerp(low,high,Mathf.SmoothStep(0,1,(q-.32f)/.68f));
+                    pos.y=Mathf.Lerp(low.y,high.y,Mathf.SmoothStep(0,1,q/.42f))+.27f*Mathf.Sin(q*Mathf.PI);
+                    transform.position=pos;
+                }
+                yield return null;
+            }
+            if(Alive && agent.enabled)
+            {
+                if(agent.isOnNavMesh && agent.isOnOffMeshLink)agent.CompleteOffMeshLink();
+                agent.updatePosition=true;agent.updateRotation=true;
+                if(agent.isOnNavMesh)transform.position=agent.nextPosition;
+                pathAt=0;SetAction(1);
+            }
+            busy=false;
         }
         public void Heal(float amount){if(IsServer && Alive)HP.Value=Mathf.Min(MaxHP.Value,HP.Value+amount);}
         public void Push(Vector3 impulse){if(IsServer && Id!="brute" && !Boss)push+=impulse*(Id=="runner"?1.7f:1);}

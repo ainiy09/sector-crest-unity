@@ -57,19 +57,11 @@ namespace SectorCrest.FullGame
             if(!Alive)return;
             var look=m.delta.ReadValue()*0.10f;transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
             Vector2 move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));move=Vector2.ClampMagnitude(move,1);
-            bool ladder=false;
-            foreach(var l in CrestMap.Ladders)
-            {
-                var p=transform.position;float distance=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(l.bottom.x,l.bottom.z));
-                if(distance>0.85f || p.y<l.bottom.y-0.1f || p.y>l.top.y+1.6f)continue;
-                if(k.spaceKey.wasPressedThisFrame){externalVelocity=(l.exit-l.top).normalized*CrestData.Player["ladderPushSpeed"].F(4.65f);vertical=2.15f;break;}
-                float direction=move.y*(pitch>35?-1:1);cc.Move((Vector3.up*direction*CrestData.Player["ladderSpeed"].F(5.2f)+new Vector3(l.bottom.x-p.x,0,l.bottom.z-p.z)*4)*Time.deltaTime);vertical=0;ladder=true;
-                if(transform.position.y>=l.top.y+0.9f && direction>0)SetPosition(l.exit+Vector3.up);if(transform.position.y<=1 && direction<0)ladder=false;break;
-            }
+            bool ladder=OnLadder(move,k.spaceKey.wasPressedThisFrame,k.eKey.wasPressedThisFrame);
             if(!ladder)
             {
                 if(cc.isGrounded && vertical<0)vertical=-2;
-                if(cc.isGrounded && k.spaceKey.wasPressedThisFrame)vertical=Mathf.Sqrt(2*CrestData.Player["gravity"].F(11.5f)*CrestData.Player["jumpHeight"].F(1.89f));
+                if(cc.isGrounded && Time.time>=retryAt && k.spaceKey.wasPressedThisFrame)vertical=Mathf.Sqrt(2*CrestData.Player["gravity"].F(11.5f)*CrestData.Player["jumpHeight"].F(1.89f));
                 vertical-=CrestData.Player["gravity"].F(11.5f)*Time.deltaTime;
                 float speed=CrestData.Player[k.leftShiftKey.isPressed?"runSpeed":"walkSpeed"].F(5.2f)*(1+Level(6)*CrestData.Upgrade(6)["perLevel"].F());if(Time.time<stumbleUntil)speed*=0.35f;
                 cc.Move((transform.right*move.x*speed+transform.forward*move.y*speed+Vector3.up*vertical+externalVelocity)*Time.deltaTime);
@@ -79,7 +71,7 @@ namespace SectorCrest.FullGame
             if(k.rKey.wasPressedThisFrame)ReloadRpc();if(k.qKey.wasPressedThisFrame)AmmoModeRpc();
             float wheel=m.scroll.ReadValue().y;if(wheel!=0)CycleRpc(wheel>0?1:-1);
             Key[] numberKeys={Key.Digit1,Key.Digit2,Key.Digit3,Key.Digit4,Key.Digit5,Key.Digit6,Key.Digit7,Key.Digit8,Key.Digit9,Key.Digit0};for(int i=0;i<numberKeys.Length;i++)if(k[numberKeys[i]].wasPressedThisFrame)SelectRpc(i);
-            if(k.eKey.wasPressedThisFrame)InteractRpc();
+            if(!ladder && k.eKey.wasPressedThisFrame)InteractRpc();
             if(m.leftButton.isPressed && Time.time>=fireAt && !Reloading.Value && Magazines.Count>Selected.Value && Magazines[Selected.Value]>0){fireAt=Time.time+Gun["shotInterval"].F(0.2f);FireRpc(view.transform.forward);}
         }
         void Presentation()
@@ -132,7 +124,83 @@ namespace SectorCrest.FullGame
         }
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]public void ImpulseRpc(Vector3 impulse,float slow=0){externalVelocity+=impulse;stumbleUntil=Mathf.Max(stumbleUntil,Time.time+slow);}
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]public void TeleportRpc(Vector3 position){SetPosition(position);pitch=0;vertical=0;}
-        void SetPosition(Vector3 position){cc.enabled=false;transform.position=position;cc.enabled=true;GetComponent<SectorCrest.OwnerNetworkTransform>().Teleport(position,transform.rotation,transform.localScale);}
+        public string LadderHint {get;private set;}
+        int rung=-1;
+        float holdTime;
+        float retryAt;
+        // +1 stepping onto the deck, -1 backing out over its edge, 0 climbing.
+        int transfer;
+        bool OnLadder(Vector2 move,bool jump,bool interact)
+        {
+            LadderHint=null;
+            if(rung>=CrestMap.Ladders.Count){rung=-1;transfer=0;}
+            if(Time.time<retryAt)return false;
+            float half=cc.height*.5f-cc.center.y;
+            Vector3 feet=transform.position-Vector3.up*half;
+            Vector3 wish=transform.forward*move.y+transform.right*move.x;
+            if(rung<0)
+            {
+                for(int i=0;i<CrestMap.Ladders.Count;i++)
+                {
+                    var l=CrestMap.Ladders[i];Vector3 inward=(l.exit-l.top).normalized;
+                    Vector3 delta=feet-l.bottom;
+                    float gap=Vector3.Dot(delta,inward);
+                    if(Mathf.Abs(Vector3.Dot(delta,Vector3.Cross(Vector3.up,inward)))>.68f)continue;
+                    bool above=feet.y>=l.top.y-.12f && feet.y<=l.top.y+.32f;
+                    if(above)
+                    {
+                        if(gap<-.25f || gap>2.65f)continue;
+                        LadderHint="E  ·  Спуститься по лестнице";
+                        if(!interact && !(pitch>32 && Vector3.Dot(wish,inward)<-.45f))continue;
+                        transfer=-1;
+                    }
+                    else
+                    {
+                        if(feet.y<-.3f || feet.y>=l.top.y || gap<-.8f || gap>.86f)continue;
+                        LadderHint="W / E  ·  Взяться за лестницу";
+                        if(!interact && (Vector3.Dot(wish,inward)<.35f || Vector3.Dot(transform.forward,inward)<.4f))continue;
+                        transfer=0;
+                    }
+                    rung=i;holdTime=0;vertical=0;externalVelocity=Vector3.zero;jump=false;break;
+                }
+            }
+            if(rung<0)return false;
+            var rail=CrestMap.Ladders[rung];Vector3 into=(rail.exit-rail.top).normalized;
+            LadderHint="W / S  ·  Подъём и спуск       Space  ·  Оттолкнуться";
+            if(jump || (interact && holdTime>.2f))
+            {
+                rung=-1;transfer=0;retryAt=Time.time+.38f;
+                externalVelocity=-into*CrestData.Player["ladderPushSpeed"].F(4.65f)+transform.right*move.x*1.6f;
+                vertical=jump?3.6f:0;return false;
+            }
+            holdTime+=Time.deltaTime;
+            float step=CrestData.Player["ladderSpeed"].F(5.2f)*Time.deltaTime;
+            vertical=0;externalVelocity=Vector3.zero;
+            if(transfer!=0)
+            {
+                Vector3 goal=transfer>0?rail.exit:rail.top;
+                if(transfer<0 && Vector3.ProjectOnPlane(rail.top-feet,Vector3.up).sqrMagnitude<.025f)
+                    goal.y-=.64f;
+                goal.y+=.08f;
+                cc.Move(Vector3.ClampMagnitude(goal-feet,step));
+                if((transfer>0 || goal.y<rail.top.y) && Vector3.Distance(transform.position-Vector3.up*half,goal)<.14f)
+                {
+                    if(transfer>0){rung=-1;retryAt=Time.time+.3f;}
+                    transfer=0;
+                }
+                return true;
+            }
+            float axis=pitch>32 && move.y>0?-move.y:move.y;
+            var align=Vector3.ProjectOnPlane(rail.bottom-feet,Vector3.up);
+            var shift=Vector3.ClampMagnitude(align,step*1.35f);
+            if(align.magnitude<.24f)shift.y=Mathf.Clamp(axis*step,-feet.y,rail.top.y+.08f-feet.y);
+            cc.Move(shift);
+            float level=transform.position.y-half;
+            if(axis>0 && level>=rail.top.y+.024f)transfer=1;
+            if(axis<0 && level<.14f){rung=-1;retryAt=Time.time+.32f;}
+            return true;
+        }
+        void SetPosition(Vector3 position){rung=-1;transfer=0;retryAt=0;cc.enabled=false;transform.position=position;cc.enabled=true;GetComponent<SectorCrest.OwnerNetworkTransform>().Teleport(position,transform.rotation,transform.localScale);}
         public bool Collect(int kind,int index)
         {
             if(!IsServer || !Alive)return false;

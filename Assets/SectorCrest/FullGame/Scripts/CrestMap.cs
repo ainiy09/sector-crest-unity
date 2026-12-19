@@ -22,7 +22,7 @@ namespace SectorCrest.FullGame
         static GameObject Box(string name,Vector3 position,Vector3 size,int color=0x53616b,bool collision=true)
         {
             var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.transform.SetParent(geo,false);go.transform.position=position;go.transform.localScale=size;go.GetComponent<Renderer>().sharedMaterial=Material(color);
-            if(!collision)Object.Destroy(go.GetComponent<Collider>());return go;
+            if(!collision){var c=go.GetComponent<Collider>();c.enabled=false;Object.Destroy(c);}return go;
         }
         static void Tile(float x,float z,float y=0,float w=4,float d=4)=>Box("Floor",new Vector3(x,y-0.15f,z),new Vector3(w,0.3f,d),y>1?0x3c505e:0x566162);
         public static void Build(bool campaign,int mission,bool bake)
@@ -32,14 +32,26 @@ namespace SectorCrest.FullGame
             if(campaign)Campaign(mission);else Survival();
             if(bake)
             {
-                Physics.SyncTransforms();var surface=Root.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;surface.BuildNavMesh();
+                Physics.SyncTransforms();var surface=Root.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;surface.overrideVoxelSize=true;surface.voxelSize=.11f;surface.BuildNavMesh();
                 // Shared geometry is deterministic; only the host requires navigation data.
                 foreach(var ladder in Ladders)Link(ladder.bottom,ladder.exit,true);
-                if(!campaign)foreach(int sx in new[]{-1,1})foreach(int sz in new[]{-1,1}){Link(new Vector3(31.3f*sx,7.3f,24*sz),new Vector3(33*sx,0.05f,24*sz),false);Link(new Vector3(24*sx,7.3f,31.3f*sz),new Vector3(24*sx,0.05f,33*sz),false);}
                 foreach(var box in coverLinks)
                     for(int i=0;i<4;i++){Vector3 dir=Quaternion.Euler(0,i*90,0)*Vector3.forward;Vector3 edge=box.center+Vector3.Scale(dir,box.extents+Vector3.one*0.7f);Vector3 from=new Vector3(edge.x,0.05f,edge.z);if(Physics.Raycast(new Vector3(edge.x,box.max.y+0.5f,edge.z),Vector3.down,out var source,box.max.y+1))from.y=source.point.y+0.05f;Vector3 to=new Vector3(box.center.x,box.max.y+0.05f,box.center.z);if(Mathf.Abs(to.y-from.y)<=1.84f)Link(from,to,true);}
             }
             coverLinks.Clear();
+            if(bake && !campaign)
+            {
+                var route=new NavMeshPath();
+                int failed=0;
+                foreach(var point in Spawns)
+                {
+                    if(!NavMesh.SamplePosition(point-Vector3.up,out var start,.7f,NavMesh.AllAreas) ||
+                       !NavMesh.CalculatePath(start.position,Start-Vector3.up,NavMesh.AllAreas,route) ||
+                       route.status!=NavMeshPathStatus.PathComplete)
+                    {failed++;Debug.LogWarning("Arena route missing at "+point);}
+                }
+                Debug.Log($"Sector Crest arena • reachable spawns {Spawns.Count-failed}/{Spawns.Count}");
+            }
         }
         static readonly List<Bounds> coverLinks=new List<Bounds>();
         static void Cover(float x,float z,float w,float d,float height,float baseY=0)
@@ -51,64 +63,83 @@ namespace SectorCrest.FullGame
         {
             if(!NavMesh.SamplePosition(from,out var a,1.3f,NavMesh.AllAreas) || !NavMesh.SamplePosition(to,out var b,1.0f,NavMesh.AllAreas))return;
             if(Mathf.Abs(a.position.y-b.position.y)<0.2f)return;
-            var go=new GameObject("Traversal");go.transform.SetParent(geo,false);var link=go.AddComponent<NavMeshLink>();link.startPoint=a.position;link.endPoint=b.position;link.bidirectional=bidirectional;link.width=0.7f;link.costModifier=1.5f;
+            var go=new GameObject("Traversal");go.transform.SetParent(geo,false);var link=go.AddComponent<NavMeshLink>();link.startPoint=a.position;link.endPoint=b.position;link.bidirectional=bidirectional;link.width=0.22f;link.costModifier=1.5f;
         }
+        public const float Deck=5f;
+        public static readonly Vector3 Beacon=new Vector3(0,Deck+1,-15.8f);
         static void Survival()
         {
-            var data=CrestData.Load("survival-map.json");
-            foreach(var cell in data["floor"].Items)Tile(cell["x"].F(),cell["z"].F());
-            foreach(var wall in data["walls"].Items)
+            // Ground, two galleries and a continuous central crossing.
+            Tile(0,0,0,40,34);
+            Tile(0,0,Deck,4.8f,22);
+            for(int s=-1;s<=1;s+=2)
             {
-                float x=wall["x"].F(),z=wall["z"].F();bool side=wall["dx"].I()!=0;float h=Mathf.Max(Mathf.Abs(x),Mathf.Abs(z))>=56?1:5.36f;
-                Box("Boundary",new Vector3(x,h/2,z),new Vector3(side?0.25f:4.05f,h,side?4.05f:0.25f),0x3b4b55);
-            }
-            var holes=data["ladders"].Items;
-            foreach(var cell in data["upper"].Items)
-            {
-                float x=cell["x"].F(),z=cell["z"].F();var rectangles=new List<Vector4>{new Vector4(x-2,z-2,x+2,z+2)};
-                foreach(var hole in holes)
+                int accent=s>0?0x18b6bf:0xf28a34;
+                Tile(0,14*s,Deck,40,6);
+                for(int bay=-2;bay<=2;bay++)
                 {
-                    var next=new List<Vector4>();float hx=hole["x"].F(),hz=hole["z"].F();
-                    foreach(var r in rectangles)
-                    {
-                        float l=Mathf.Max(r.x,hx-0.91f),rr=Mathf.Min(r.z,hx+0.91f),b=Mathf.Max(r.y,hz-0.91f),t=Mathf.Min(r.w,hz+0.91f);
-                        if(l>=rr || b>=t){next.Add(r);continue;}
-                        if(r.x<l)next.Add(new Vector4(r.x,r.y,l,r.w));if(rr<r.z)next.Add(new Vector4(rr,r.y,r.z,r.w));
-                        if(r.y<b)next.Add(new Vector4(l,r.y,rr,b));if(t<r.w)next.Add(new Vector4(l,t,rr,r.w));
-                    }rectangles=next;
+                    Box("Wall rib",new Vector3(19.94f*s,5,bay*6.5f),new Vector3(.1f,10,.5f),0x1d303b,false);
+                    Box("Wall light",new Vector3(19.86f*s,6.6f,bay*6.5f),new Vector3(.07f,2.4f,.16f),accent,false);
                 }
-                foreach(var r in rectangles)Tile((r.x+r.z)/2,(r.y+r.w)/2,7.25f,r.z-r.x,r.w-r.y);
+                Box("Lane",new Vector3(s*8,.009f,0),new Vector3(.1f,.018f,21),accent,false);
+                Box("Track",new Vector3(s*1.9f,Deck+.009f,0),new Vector3(.085f,.018f,22),0xe5b753,false);
+                Box("End wall",new Vector3(0,5,17.3f*s),new Vector3(41.2f,10,.6f),0x293943);
+                Box("Side wall",new Vector3(20.3f*s,5,0),new Vector3(.6f,10,34),0x354858);
+                Box("Gallery band",new Vector3(0,4.86f,10.98f*s),new Vector3(40,.19f,.04f),accent,false);
+                Box("End band",new Vector3(0,6.45f,16.98f*s),new Vector3(40,.32f,.04f),accent,false);
+                Box("Side band",new Vector3(19.98f*s,2.1f,0),new Vector3(.04f,.3f,34),accent,false);
+                Box("Bridge trim",new Vector3(2.4f*s,Deck-.11f,0),new Vector3(.04f,.2f,22),0xe5b753,false);
+                for(int j=-1;j<=1;j+=2)
+                {
+                    Box("Pier",new Vector3(2*j,2.35f,7*s),new Vector3(.7f,4.7f,.8f),0x293946);
+                    Box("Buttress",new Vector3(8.5f*j,2.35f,14*s),new Vector3(.9f,4.7f,1.3f),0x34434f);
+                    Ladder(j*6,s);
+                    Cover(5*j,4*s,2.4f,2.1f,1.18f);
+                    Cover(16.6f*j,8*s,2.3f,2.3f,1.32f);
+                    Box("Deck crate",new Vector3(j*3.4f,Deck+.52f,14.6f*s),new Vector3(2.1f,1.04f,2.2f),0x667783);
+                    Spawns.Add(new Vector3(17.6f*j,1,14.8f*s));
+                    Spawns.Add(new Vector3(18*j,1,4.5f*s));
+                }
+                // Top plane runs from z=-2 to z=11, mirrored on the opposite side.
+                // Solid depth prevents both agents and players entering the low underside.
+                var rot=Quaternion.Euler(-s*Mathf.Atan2(Deck,13)*Mathf.Rad2Deg,0,0);
+                var center=new Vector3(s*12,Deck/2,4.5f*s);
+                float run=Mathf.Sqrt(169+Deck*Deck);
+                var ramp=Box("Ramp",center+rot*Vector3.down*3,new Vector3(5,6,run),0x4b616d);
+                ramp.transform.rotation=rot;
+                for(int i=1;i<17;i++)
+                {
+                    var mark=Box("Tread",center+rot*new Vector3(0,.006f,run*(i/17f-.5f)),new Vector3(4.85f,.012f,.064f),accent,false);
+                    mark.transform.rotation=rot;
+                }
+                foreach(int side in new[]{-1,1})
+                {
+                    Spawns.Add(new Vector3(side*16,Deck+1,14*s));
+                    var door=new Vector3(side*17.6f,2,16.96f*s);
+                    Box("Spawn shutter",door,new Vector3(3.9f,4,.06f),0x172630,false);
+                    Box("Spawn light",door+new Vector3(0,1.85f,-.05f*s),new Vector3(3.8f,.14f,.05f),accent,false);
+                }
             }
-            foreach(var ramp in data["ramps"].Items)
+            Start=new Vector3(-1.65f,1,-3);Exit=Vector3.zero;
+            Box("Siren",Beacon-Vector3.up*.35f,new Vector3(.65f,1.3f,.65f),0xf3aa38);
+            foreach(var pos in new[]{new Vector3(0,.6f,3),new Vector3(-7.6f,.6f,0),new Vector3(7.6f,.6f,0),
+                new Vector3(0,Deck+.6f,0),new Vector3(-12,Deck+.6f,14),new Vector3(12,Deck+.6f,-14),
+                new Vector3(-16,.6f,0),new Vector3(0,.6f,-12),new Vector3(0,.6f,12),
+                new Vector3(16,.6f,0),new Vector3(0,Deck+.6f,12.7f),new Vector3(0,Deck+.6f,-12.7f)})
+                Loot.Add(pos);
+        }
+        static void Ladder(float x,int s)
+        {
+            Vector3 foot=new Vector3(x,0,10*s);
+            Ladders.Add(new LadderInfo{bottom=foot,top=foot+Vector3.up*Deck,exit=new Vector3(x,Deck,12.35f*s)});
+            var face=new Vector3(x,0,10.83f*s);
+            Box("Ladder backing",new Vector3(x,2.38f,11.02f*s),new Vector3(1.34f,4.76f,.24f),0x1e333d);
+            for(int j=-1;j<=1;j+=2)
             {
-                bool alongZ=ramp["axis"].S()=="z";int sign=ramp["sign"].I();
-                var slope=Box("Ramp",alongZ?new Vector3(0,3.485f,46*sign):new Vector3(46*sign,3.485f,0),new Vector3(5.2f,0.28f,21.28f),0x5c6e7c);
-                slope.transform.rotation=alongZ?Quaternion.Euler(sign*19.93f,0,0):Quaternion.Euler(0,0,-sign*19.93f);
-                if(!alongZ)slope.transform.localScale=new Vector3(21.28f,0.28f,5.2f);
+                Box("Ladder rail",face+new Vector3(.56f*j,2.52f,0),new Vector3(.087f,5.04f,.09f),0xffb439,false);
+                Box("Landing mark",new Vector3(x+j*.66f,Deck+.008f,11.73f*s),new Vector3(.09f,.016f,1.46f),0xffb439,false);
             }
-            Tile(0,0,3.5f,20,4.6f);
-            for(int sign=-1;sign<=1;sign+=2)for(int step=0;step<14;step++)
-            {float y=(step+1)*0.25f;Box("BridgeStep",new Vector3(sign*(18-(step+0.5f)*8/14),y-0.12f,0),new Vector3(8/14f+0.025f,0.24f,4.6f),0x63717b);}
-            foreach(var hole in holes)
-            {
-                Vector3 bottom=new Vector3(hole["x"].F(),0.05f,hole["z"].F()),top=bottom+Vector3.up*7.25f,exit=new Vector3(hole["bx"].F(),7.25f,hole["bz"].F());
-                Ladders.Add(new LadderInfo{bottom=bottom,top=top,exit=exit});
-                bool xAxis=Mathf.Abs(bottom.x-exit.x)>0.1f;
-                for(int s=-1;s<=1;s+=2)Box("LadderRail",(bottom+top)/2+(xAxis?Vector3.forward:Vector3.right)*s*0.42f,new Vector3(0.07f,7.5f,0.07f),0x91b3ad,false);
-                for(float y=0.3f;y<7.6f;y+=0.33f)Box("LadderRung",bottom+Vector3.up*y,xAxis?new Vector3(0.08f,0.05f,0.85f):new Vector3(0.85f,0.05f,0.08f),0x91b3ad,false);
-            }
-            foreach(int sx in new[]{-1,1})foreach(int sz in new[]{-1,1})
-            {
-                float x=sx*14,z=sz*14;Cover(x+sx*3,z-sz*2,1.65f,1.55f,0.65f);Cover(x+sx*3,z,1.65f,1.55f,1.32f);Cover(x+sx*3,z+sz*2,2,1.95f,2.22f);Cover(x-sx*3,z+sz*3,1.8f,1,1.08f);
-                x=sx*34;z=sz*34;Cover(x+sx*2.1f,z,1.55f,1.55f,0.68f);Cover(x+sx*2.1f,z+sz*1.75f,1.65f,1.55f,1.38f);Cover(x+sx*2.1f,z+sz*3.5f,1.7f,1.55f,2.15f);
-            }
-            foreach(float z in new[]{-19f,19,-39,39}){float x=z<0?-2.45f:2.45f;Cover(x,z-1.7f,1.75f,1.18f,0.68f);Cover(x,z-0.35f,1.75f,1.22f,1.39f);Cover(x,z+1.25f,1.9f,1.8f,2.37f);}
-            foreach(var p in data["spawns"].Items)Spawns.Add(p.Point(1));foreach(var p in data["loot"].Items)Loot.Add(p.Point(0.6f));foreach(var p in data["upperLoot"].Items)Loot.Add(p.Point(7.85f));
-            foreach(float x in new[]{-14f,14})foreach(float z in new[]{-22f,22})Loot.Add(new Vector3(x,7.85f,z));
-            foreach(float x in new[]{-24f,24,-14,14})foreach(float z in new[]{-24f,24})Box("DeckSupport",new Vector3(x,3.5f,z),new Vector3(0.28f,7,0.28f),0x293d49);
-            foreach(float x in new[]{-7f,7})foreach(float z in new[]{-2f,2})Box("BridgeSupport",new Vector3(x,1.6f,z),new Vector3(0.3f,3.2f,0.3f),0x293d49);
-            Box("Siren",new Vector3(24,7.9f,-20),new Vector3(0.65f,1.3f,0.65f),0xe58a39);
-            Start=new Vector3(0,1,-7);Exit=Vector3.zero;
+            for(int i=1;i<=15;i++)Box("Rung",face+Vector3.up*(i*.32f),new Vector3(1.09f,.068f,.085f),0xd6e0e5,false);
         }
         static void Campaign(int index)
         {
