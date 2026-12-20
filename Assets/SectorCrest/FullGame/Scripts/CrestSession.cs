@@ -52,7 +52,7 @@ namespace SectorCrest.FullGame
         int AliveCount(){int n=0;foreach(var e in CrestEnemy.All)if(e && e.Alive)n++;return n;}
         void Update()
         {
-            if(CrestPhysicsLab.Current || !IsSpawned || !Ready)return;ShowLoot();if(!IsServer)return;
+            if(CrestPhysicsLab.Current || !IsSpawned || !Ready)return;ShowLoot();if(!IsServer || CrestAILab.Current)return;
             if(Time.time>=clockAt){Clock.Value=Time.time-startTime;clockAt=Time.time+0.2f;}
             if(Phase.Value==4)return;
             if(Time.time>=nextLoot){FillLoot();nextLoot=Time.time+30;}
@@ -154,6 +154,11 @@ namespace SectorCrest.FullGame
             Spawn(kind,factor,false);
         }
         void SpawnBoss(string id){int kind=System.Array.IndexOf(CrestData.MobIds,id);if(kind<CrestData.MobCount)return;activeBoss=Spawn(kind,Difficulty["hp"].F(1)*Difficulty["boss"].F(1),true);bossKind=kind;bossHP=activeBoss.MaxHP.Value;}
+        public void LabSpawn(int kind)
+        {
+            if(CrestAILab.Current && IsServer && Ready && kind>=0 && kind<CrestData.MobIds.Length)
+                Spawn(kind,1,kind>=CrestData.MobCount);
+        }
         CrestEnemy Spawn(int kind,float factor,bool boss)
         {
             var from=SpawnPoint();float height=CrestData.Enemy(kind)["height"].F(1.9f);float floor=Campaign?0:from.y-1;

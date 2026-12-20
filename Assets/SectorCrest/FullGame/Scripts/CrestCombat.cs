@@ -16,6 +16,7 @@ namespace SectorCrest.FullGame
         }
         public static void Fire(CrestPlayer p,Vector3 from,Vector3 direction,int charges)
         {
+            CrestEnemy.Noise(from-Vector3.up*.65f,20);
             var gun=p.Gun;float damage=gun["damage"].F()*(1+p.Level(5)*CrestData.Upgrade(5)["perLevel"].F());if(charges==2)damage+=CrestData.Load("config/ammo/blast.json")["extraDamage"].F(22);string type=gun["type"].S();int color=gun["color"].I(0xffcc66);
             if(type=="grenade")
             {
@@ -46,7 +47,7 @@ namespace SectorCrest.FullGame
                     {
                         if(!hitEnemies.Add(enemy))continue;
                         
-                        enemy.Strike(hit.zone,damage,ray,hit.point);
+                        enemy.Strike(hit.zone,damage,ray,hit.point,p);
                         if(charges==1)enemy.Push(ray*6*CrestData.Load("config/ammo/push.json")["force"].F(1.34f));
                         string effect=gun["effect"].S();
                         if(effect=="ice")enemy.Freeze(enemy.Boss?gun["bossFreezeDuration"].F(1.45f):gun["freezeDuration"].F(3.25f));
@@ -72,6 +73,7 @@ namespace SectorCrest.FullGame
         }
         public static void Explosion(Vector3 at,float radius,float damage,bool hurtPlayers,Transform ignore=null,int color=0xff7944)
         {
+            CrestEnemy.Noise(at,30);
             foreach(var e in new List<CrestEnemy>(CrestEnemy.All))if(e && e.Alive && e.transform!=ignore)
             {float dist=Vector3.Distance(at,e.transform.position);if(dist<radius && Visible(at+Vector3.up*0.15f,e.transform.position))e.Hurt(damage*(1-dist/radius*0.7f),(e.transform.position-at).normalized,true,false);}
             if(hurtPlayers)foreach(var p in CrestPlayer.All)if(p.Alive)

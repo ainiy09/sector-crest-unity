@@ -23,14 +23,14 @@ namespace SectorCrest.FullGame
         }
         byte[] Fingerprint()
         {
-            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.5.8");foreach(var f in files)text.Append(f.name).Append(f.text);
+            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.1");foreach(var f in files)text.Append(f.name).Append(f.text);
             using(var sha=SHA256.Create())return sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
         {
             bool same=request.Payload!=null && request.Payload.Length==fingerprint.Length;if(same)for(int i=0;i<fingerprint.Length;i++)if(request.Payload[i]!=fingerprint[i]){same=false;break;}
             bool room=admitted.Count<CrestData.Load("config/network.json")["maxPlayers"].I(4);
-            response.Approved=same && room;
+            response.Approved=same && room && (!CrestAILab.Current || admitted.Count==0);
             response.CreatePlayerObject=response.Approved;
             response.Pending=false;
             Vector3 spawnPosition=CrestMap.Start+Vector3.right*(request.ClientNetworkId%4)*1.1f;
@@ -43,7 +43,7 @@ namespace SectorCrest.FullGame
         void Host(bool campaign)
         {
             if(campaign && continueCampaign)CrestCampaignSave.Load();else CrestCampaignSave.Pending=null;
-            admitted.Clear();ushort port=(ushort)CrestData.Load("config/network.json")["port"].I(7777);manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1",port,"0.0.0.0");
+            admitted.Clear();ushort port=(ushort)CrestData.Load("config/network.json")["port"].I(7777);manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1",port,CrestAILab.Current?"127.0.0.1":"0.0.0.0");
             if(!manager.StartHost()){status="Не удалось запустить хост. Проверьте Console.";return;}
             var world=Instantiate(sessionPrefab).GetComponent<CrestSession>();world.Mode.Value=campaign?1:0;world.DifficultyIndex.Value=difficulty;world.Mission.Value=campaign && continueCampaign?Mathf.Clamp(CrestCampaignSave.Pending!=null?CrestCampaignSave.Pending.mission:PlayerPrefs.GetInt("SectorCrestFullCampaign",0),0,CrestData.Load("config/modes/campaign.json").Items.Count-1):0;world.NetworkObject.Spawn();status="Хост запущен";
         }
@@ -56,6 +56,10 @@ namespace SectorCrest.FullGame
         }
         void OnGUI()
         {
+            if(CrestAILab.Current){
+                if(!manager.IsListening && GUI.Button(new Rect(20,20,280,42),"AI Lab · Запустить локально"))Host(false);
+                return;
+            }
             GUI.skin.label.fontSize=15;GUI.skin.button.fontSize=15;var player=CrestPlayer.Local;var session=CrestSession.Instance;
             if(manager.IsListening && player && session && session.Ready)
             {

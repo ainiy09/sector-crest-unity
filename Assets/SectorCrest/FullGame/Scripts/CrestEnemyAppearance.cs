@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace SectorCrest.FullGame
 {
-    public class CrestEnemyAppearance : MonoBehaviour
+    public partial class CrestEnemyAppearance : MonoBehaviour
     {
         static readonly Dictionary<int,Bounds> referenceBounds=new Dictionary<int,Bounds>();
         CrestCorpsePhysics corpse;bool physicsStarted,deathPending,deathExplosive,deathHead;Vector3 deathDirection;
@@ -142,7 +142,7 @@ namespace SectorCrest.FullGame
         void Update()
         {
             if(physicsStarted || !actor || !actor.IsSpawned || !CrestVisualLibrary.Current)return;
-            RestoreRecoil();
+            RestoreRecoil();UndoPose();
             if(kind!=actor.Kind.Value || phase!=actor.Phase.Value)Build();
             if(Time.deltaTime>.0001f)carry=Vector3.Lerp(carry,Vector3.ClampMagnitude((transform.position-lastLocation)/Time.deltaTime,9),1-Mathf.Exp(-16*Time.deltaTime));
             lastLocation=transform.position;
@@ -170,7 +170,7 @@ namespace SectorCrest.FullGame
                 corpse.Begin(model,actor.Id,actor.Height,deathDirection,deathExplosive,deathHead,incoming,fatalAt-impactTime<.3f?impactPoint:transform.position,fatalAt-impactTime<.3f?impactDamage:40,actor.LostParts.Value,jointMotion);return;
             }
             model.parent.gameObject.SetActive(actor.Revealed.Value);if(disguise){disguise.SetActive(!actor.Revealed.Value);disguise.transform.localPosition=Vector3.up*.35f;}
-            if(action==1 && !procedural)animationPlayer.SetStride(Mathf.Clamp(carry.magnitude/Mathf.Max(.5f,actor.Data["speed"].F(2)),.58f,1.45f));
+            if(action==1 && !procedural)animationPlayer.SetStride(Mathf.Clamp(GaitRate()*carry.magnitude/Mathf.Max(.5f,actor.Data["speed"].F(2)),.58f,1.45f));
             if(action==actor.Action.Value && sequence==actor.Sequence.Value && lastMask==actor.LostParts.Value)return;lastMask=actor.LostParts.Value;
             action=actor.Action.Value;sequence=actor.Sequence.Value;actionAt=Time.time;string clip=null;bool loop=action==0 || action==1 || action==7;
             switch(action)
@@ -187,7 +187,11 @@ namespace SectorCrest.FullGame
                 case 22:clip=animationPlayer.Match("Sector_RightSlam","Smash","Slam","Charged_Upward_Slash","Attack");break;
                 case 9:clip=animationPlayer.Match(FromConfig("reveal"),"Reveal","Attack");break;
             }
-            bool played=animationPlayer.Play(clip,loop,action==2?actor.Ability["meleeDuration"].F(actor.Id=="healer-bug"?.85f:.75f):action==22?.8f:(action==4 || action==5) && actor.Id=="venom"?1.2f:0,!loop);if(action==4 || action==5)deathAnimation=played;
+            if(action==2 && actor.Id=="grunt" && (++strikeIndex+Seed)%2==1){
+                var alternative=animationPlayer.Match("Left_Hook","Punch","Slash","Attack_02");
+                if(!string.IsNullOrEmpty(alternative))clip=alternative;
+            }
+            bool played=animationPlayer.Play(clip,loop,action==2?actor.Ability["meleeDuration"].F(actor.Id=="healer-bug"?.85f:.75f):action==22?.8f:(action==4 || action==5) && actor.Id=="venom"?1.2f:0,!loop);if(played && action==1)animationPlayer.SetCycle(Seed*.618034f);if(action==4 || action==5)deathAnimation=played;
         }
         void LateUpdate()
         {
@@ -242,7 +246,7 @@ namespace SectorCrest.FullGame
                 if(skull && rest.TryGetValue(skull,out var neutralHead))skull.localRotation=neutralHead*Quaternion.Euler(30,0,0);
             }
             if(actor.Crawling && actor.Alive)Crawl(age);
-            Recoil();RecordBones();
+            LivingPose();Recoil();RecordBones();
             if(shield)
             {shield.gameObject.SetActive(actor.Shield.Value>0 && actor.Alive);var hand=Node("mixamorigLeftHand")??Node("LeftHand");shield.position=hand?hand.position+transform.forward*.18f:transform.position+transform.forward*.50f;shield.rotation=transform.rotation;
                 if(actor.Guarding.Value)shield.position=transform.position+transform.forward*.5f+Vector3.up*(actor.Height*.07f);}

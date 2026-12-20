@@ -59,13 +59,14 @@ namespace SectorCrest.FullGame
             // Some animation backends restore the bind pose on stop; the ragdoll keeps the final rendered pose.
             for(int index=0;index<nodes.Length;index++){nodes[index].localPosition=positions[index];nodes[index].localRotation=rotations[index];nodes[index].localScale=scales[index];}
         }
+        public void SetCycle(float phase){if(looping)elapsed=length*Mathf.Repeat(phase,1);}
         public void SetStride(float rate){if(looping)speed=Mathf.MoveTowards(speed,rate,Time.deltaTime*4);}
         public void Hold(bool end=false){speed=0;if(end)elapsed=length;}
         void Update()
         {
             if(playing==null)return;elapsed+=Time.deltaTime*speed;float time=looping?Mathf.Repeat(elapsed,length):Mathf.Min(elapsed,length);
             if(legacy){legacy[playing].time=time;legacy.Sample();return;}
-            if(!current.IsValid())return;current.SetTime(time);blend=Mathf.MoveTowards(blend,1,Time.deltaTime/0.12f);
+            if(!current.IsValid())return;current.SetTime(time);blend=Mathf.MoveTowards(blend,1,Time.deltaTime/(looping?.18f:.09f));
             float fade=Mathf.SmoothStep(0,1,blend);mixer.SetInputWeight(0,previous.IsValid()?fade:1);mixer.SetInputWeight(1,previous.IsValid()?1-fade:0);graph.Evaluate(0);
         }
         void OnDestroy(){if(graph.IsValid())graph.Destroy();}

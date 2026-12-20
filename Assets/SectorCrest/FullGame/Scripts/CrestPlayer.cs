@@ -51,6 +51,7 @@ namespace SectorCrest.FullGame
                 }
             }
             if(!IsOwner)return;
+            if(CrestAILab.Current && CrestAILab.Current.Inspecting)return;
             Presentation();if(flash)flash.enabled=Time.time<shotUntil-0.09f;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null)return;
             if(k.escapeKey.wasPressedThisFrame){bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;}
             if(Cursor.lockState!=CursorLockMode.Locked){if(m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
@@ -93,7 +94,7 @@ namespace SectorCrest.FullGame
         }
         public void Hurt(float damage,bool enemyDamage=true)
         {
-            if(!IsServer || !Alive)return;if(enemyDamage && CrestSession.Instance)damage*=CrestSession.Instance.Difficulty["damage"].F(1);damage*=1-Level(7)*CrestData.Upgrade(7)["perLevel"].F();float absorb=Mathf.Min(Armor.Value,damage*CrestData.Player["armorAbsorbFraction"].F(0.65f));Armor.Value-=absorb;HP.Value=Mathf.Max(0,HP.Value-damage+absorb);
+            if(!IsServer || !Alive)return;if(CrestAILab.Current && CrestAILab.Current.God && transform.position.y>=-10)return;if(enemyDamage && CrestSession.Instance)damage*=CrestSession.Instance.Difficulty["damage"].F(1);damage*=1-Level(7)*CrestData.Upgrade(7)["perLevel"].F();float absorb=Mathf.Min(Armor.Value,damage*CrestData.Player["armorAbsorbFraction"].F(0.65f));Armor.Value-=absorb;HP.Value=Mathf.Max(0,HP.Value-damage+absorb);
             if(HP.Value<=0){StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
         }
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void FallRpc(){if(transform.position.y<-10)Hurt(99999);}
