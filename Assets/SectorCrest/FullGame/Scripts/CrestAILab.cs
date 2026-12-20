@@ -93,9 +93,9 @@ namespace SectorCrest.FullGame
                 }
             }
             if(!panel){if(!observer)GUI.Box(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),"");GUI.Label(new Rect(8,5,460,24),"F1 · AI Lab    F2 · Камера    HP "+Mathf.CeilToInt(p.HP.Value));return;}
-            var scale=Mathf.Min(1,Screen.height/412f,Screen.width/345f);
+            var scale=Mathf.Min(1,Screen.height/445f,Screen.width/345f);
             var old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            GUILayout.BeginArea(new Rect(7,6,330,401),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(7,6,330,438),GUI.skin.box);
             GUILayout.Label("AI LAB    F1 · Играть    F2 · Камера");
             GUILayout.Label("На карте "+all.Count+" / 60     В очереди "+queue.Count);
             GUILayout.BeginHorizontal();
@@ -122,6 +122,7 @@ namespace SectorCrest.FullGame
                 if(GUILayout.Button("→"))selected=(selected+1)%all.Count;
                 GUILayout.EndHorizontal();
                 GUILayout.Label(e.Tactic+" · "+(e.Contact?"Видит":"Нет контакта")+" · "+(e.Focus?"P"+e.Focus.OwnerClientId:"—"));
+                if(e.TryGetComponent<CrestEnemyAppearance>(out var response))GUILayout.Label(response.HitInfo);
                 GUILayout.Label("Действие "+e.Action.Value+"    Обходов "+e.Recoveries+"    HP "+Mathf.CeilToInt(e.HP.Value));
             }
             GUILayout.Label("Камера · WASD / Q E / ПКМ / Shift");

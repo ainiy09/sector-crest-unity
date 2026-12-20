@@ -18,9 +18,9 @@ namespace SectorCrest.FullGame
             foreach(var rb in bodies.Values)if(rb){sum+=rb.mass;y+=rb.mass*rb.worldCenterOfMass.y;}
             return $"Физика • {bodies.Count} тел • центр масс {y/Mathf.Max(sum,.001f):F2} м";
         }
-        public void Begin(Transform source,string id,float actorHeight,Vector3 direction,bool explosive,bool head,Vector3 momentum,Vector3 hitPoint,float damage,int mask,Dictionary<Transform,Vector3> jointMotion)
+        public void Begin(Transform source,string id,float actorHeight,Vector3 direction,bool explosive,bool head,Vector3 momentum,Vector3 hitPoint,float damage,int mask,Dictionary<Transform,Vector3> jointMotion,Vector3 accumulated=default)
         {
-            contact=hitPoint;power=Mathf.Clamp(Mathf.Sqrt(damage/39f),.55f,2.1f);missing=mask;model=source;actorId=id;height=actorHeight;settings=CrestData.Load("config/physics.json");
+            bank=accumulated;contact=hitPoint;power=Mathf.Clamp(Mathf.Sqrt(damage/39f),.55f,2.1f);missing=mask;model=source;actorId=id;height=actorHeight;settings=CrestData.Load("config/physics.json");
             totalMass=id=="runner"?settings["runnerMass"].F(28):id=="brute"?settings["bruteMass"].F(180):settings["mass"].F(55);
             totalMass=Mathf.Clamp(totalMass,10,500);
             if(id=="bomber")BuildFragments();else BuildRagdoll();
@@ -188,12 +188,22 @@ namespace SectorCrest.FullGame
             }
             if(created>0)model.gameObject.SetActive(false);else BuildRagdoll();
         }
+        Vector3 bank;
         public void ApplyImpulse(Vector3 direction,bool explosive,bool head)
         {
             if(settings==null)return;bool heavy=actorId=="brute";bool burst=actorId=="bomber";
             float strength=heavy?0:settings[explosive || burst?"explosionImpulse":"shotImpulse"].F(explosive || burst?180:90);
             if(CrestPhysicsLab.Current)strength*=CrestPhysicsLab.Current.impulse;
             Vector3 shot=direction.normalized;
+            float combo=Mathf.Clamp01((bank.magnitude-.9f)/2.25f);
+            if(!heavy && !burst){
+                if(bank.sqrMagnitude>.01f)shot=(shot+bank*.55f).normalized;
+                if(explosive){
+                    shot.y=Mathf.Max(.55f,shot.y+.45f);
+                    strength*=1.65f;
+                }
+                strength*=1+combo*1.38f;
+            }
             if(!burst && !explosive && shot.sqrMagnitude>.01f)
             {
                 // Add loft, especially for shots travelling down from a standing shooter.
@@ -201,7 +211,12 @@ namespace SectorCrest.FullGame
                 strength*=head?2.65f:2.25f;
             }
             Vector3 force=shot.normalized*strength*power;
-            if(!burst)force=Vector3.ClampMagnitude(force,totalMass*(actorId=="runner"?8.5f:6f));
+            if(!burst)force=Vector3.ClampMagnitude(force,totalMass*((actorId=="runner"?8.5f:6f)+combo*3.5f+(explosive?2:0)));
+            Vector3 center=Vector3.zero;
+            foreach(var part in bodies.Values)center+=part.worldCenterOfMass*(part.mass/totalMass);
+            Vector3 spin=Vector3.Cross(contact-center,force.normalized);
+            if(explosive)spin+=Vector3.Cross(Vector3.up,shot)*.65f;
+            spin=Vector3.ClampMagnitude(spin*(explosive?5.8f:3.4f),explosive?4.8f:2.7f);
             Rigidbody nearest=null;float best=float.MaxValue;
             foreach(var rb in bodies.Values)
             {
@@ -214,7 +229,13 @@ namespace SectorCrest.FullGame
                     rb.AddForce((radial+Vector3.up*.48f)*strength*share+force*.3f*share,ForceMode.Impulse);
                     rb.AddTorque(Vector3.Cross(radial,transform.forward)*rb.mass*.23f,ForceMode.Impulse);
                 }
-                else rb.AddForce(force*(explosive?.8f:.84f)*share,ForceMode.Impulse);
+                else {
+                    rb.AddForce(force*(explosive?.8f:.84f)*share,ForceMode.Impulse);
+                    if(!heavy && force.sqrMagnitude>.001f){
+                        rb.angularVelocity+=spin;
+                        rb.linearVelocity+=Vector3.ClampMagnitude(Vector3.Cross(spin,rb.worldCenterOfMass-center),3.2f);
+                    }
+                }
             }
             if(nearest && !burst)
             {

@@ -79,8 +79,8 @@ namespace SectorCrest.FullGame
                 if(ClearAir(transform.position,pushed))transform.position=pushed;
                 push=Vector3.MoveTowards(push,Vector3.zero,20*Time.deltaTime);airAt=0;
             }
-            if(!flight && push.sqrMagnitude>0.01f)
-            {Vector3 step=push*Time.deltaTime;if(!Physics.CapsuleCast(transform.position+Vector3.up*Height*0.2f,transform.position-Vector3.up*Height*0.2f,hitbox.radius*0.8f,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){if(agent.enabled && agent.isOnNavMesh)agent.Move(step);else transform.position+=step;}push=Vector3.MoveTowards(push,Vector3.zero,20*Time.deltaTime);}
+            if(!flight && agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink && push.sqrMagnitude>0.01f)
+            {Vector3 step=push*Time.deltaTime;if(!Physics.CapsuleCast(transform.position+Vector3.up*Height*0.2f,transform.position-Vector3.up*Height*0.2f,hitbox.radius*0.8f,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){agent.Move(step);}push=Vector3.MoveTowards(push,Vector3.zero,20*Time.deltaTime);}
             if(busy || Time.time<pauseUntil){if(agent.enabled && agent.isOnNavMesh)agent.isStopped=true;return;}
             Vector3 offset=target.transform.position-transform.position;float distance=offset.magnitude;bool distracted=CrestSession.Instance.SirenActive && !MainBoss.Value;
             if(!Revealed.Value)
@@ -100,7 +100,7 @@ namespace SectorCrest.FullGame
                 if(MainBoss.Value && !CrestSession.Instance.Campaign)speed*=Data["survival"]["speed"].F(1);if(Phase.Value==2)speed*=Data[CrestSession.Instance.Campaign?"campaignPhase2SpeedMultiplier":"phase2SpeedMultiplier"].F(1.15f);
                 if(Id=="shield" && Shield.Value<=0)speed=Ability["brokenSpeed"].F(3.3f)*CrestSession.Instance.Difficulty["speed"].F(1);
                 else if(Guarding.Value)speed*=Ability["guardSpeedMultiplier"].F(.65f);
-                agent.speed=speed*((LostParts.Value&48)!=0?.44f:(LostParts.Value&32256)!=0?.72f:1)*(Time.time<buffUntil?buffMultiplier:1)*(Time.time<freezeUntil?(Boss?0.7f:0.36f):1)*(Time.time<hasteUntil?1.42f:1);
+                agent.speed=speed*(Time.time<tripUntil?.36f:1)*((LostParts.Value&48)!=0?.44f:(LostParts.Value&32256)!=0?.72f:1)*(Time.time<buffUntil?buffMultiplier:1)*(Time.time<freezeUntil?(Boss?0.7f:0.36f):1)*(Time.time<hasteUntil?1.42f:1);
                 
                 if(agent.isOnOffMeshLink){StartCoroutine(Traverse());return;}
                 if(distance>2 && !(holdingRange && Mathf.Abs(distance-6.2f)<.65f) && (checkpoint-transform.position).sqrMagnitude<.09f)stalled+=Time.deltaTime;
@@ -376,14 +376,14 @@ namespace SectorCrest.FullGame
             busy=false;
         }
         public void Heal(float amount){if(IsServer && Alive)HP.Value=Mathf.Min(MaxHP.Value,HP.Value+amount);}
-        public void Push(Vector3 impulse){if(IsServer && Id!="brute" && !Boss)push+=impulse*(Id=="runner"?1.7f:1);}
+        public void Push(Vector3 impulse){if(IsServer && Id!="brute" && !Boss)push=Vector3.ClampMagnitude(push+impulse*(Id=="runner"?1.45f:1),Id=="runner"?10:7.6f);}
         public void Freeze(float seconds){if(IsServer)freezeUntil=Mathf.Max(freezeUntil,Time.time+seconds);}
         public void Burn(float seconds,float damage,float interval){if(IsServer){burnUntil=Time.time+seconds;burnDamage=damage;burnInterval=interval;}}
         public bool Crawling=>(LostParts.Value&48)!=0;
         public CrestAnatomy Anatomy;
         public NetworkVariable<int> LostParts=new NetworkVariable<int>(0);
         readonly float[] injuries=new float[15];
-        public void Strike(int zone,float damage,Vector3 direction,Vector3 point,CrestPlayer shooter=null)
+        public void Strike(int zone,float damage,Vector3 direction,Vector3 point,CrestPlayer shooter=null,int pellets=1,float range=90,bool boosted=false)
         {
             if(!IsServer || !Alive || zone<0 || zone>=injuries.Length)return;
             if(shooter){aggressor=shooter;revengeUntil=Time.time+3;nextSense=0;}
@@ -405,25 +405,46 @@ namespace SectorCrest.FullGame
             }
             float amount=damage*(head?1.8f:((zone==4 || zone==5) && !Boss && Id!="bomber")?.48f:1f);
             if(cut && (head || (LostParts.Value&192)==192))amount=Mathf.Max(amount,HP.Value*15+10);
-            ImpactRpc(zone,direction,point,damage,cut);
+            var presentation=GetComponent<CrestEnemyAppearance>();
+            int region=presentation?presentation.Region(zone,point):head?1:0;
+            float close=pellets>1?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.5f,7,range)):0;
+            float energy=Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0,damage)/39f),.15f,1.9f)
+                *(pellets>1?.62f+.8f*close:1)*(boosted?1.32f:1);
+            ReportImpact(zone,direction,point,damage,cut,region,energy);
             Hurt(amount,direction,false,head,true,point);
-            if(Alive && !busy && !Boss && Id!="brute")
-            {
-                Vector3 shove=Vector3.ProjectOnPlane(direction,Vector3.up).normalized;
-                Push(shove*Mathf.Clamp(damage*.057f,.25f,3.8f));
-                push=Vector3.ClampMagnitude(push,Id=="runner"?6:4);
+            if(Alive && !Boss && Id!="brute"){
+                Displace(direction,energy*(1.55f+close*1.6f));
+                if(!busy && !Crawling && (region==6 || region==8)){
+                    tripUntil=Time.time+(region==8?.34f:.26f);
+                }
             }
         }
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
-        void ImpactRpc(int zone,Vector3 direction,Vector3 point,float damage,bool cut)
+        float tripUntil;
+        void Displace(Vector3 dir,float speed)
         {
-            var view=GetComponent<CrestEnemyAppearance>();if(view)view.Impact(zone,direction,point,damage,cut);
+            if(CrestPhysicsLab.Current || (agent.enabled && agent.isOnNavMesh && agent.isOnOffMeshLink) || (!flight && !agent.enabled))return;
+            Push(Vector3.ProjectOnPlane(dir,Vector3.up).normalized*speed);
+        }
+        void ReportImpact(int zone,Vector3 dir,Vector3 point,float damage,bool cut,int region,float energy)
+        {
+            ImpactRpc(zone,dir,point-transform.position,damage,cut,region,energy);
+        }
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
+        void ImpactRpc(int zone,Vector3 direction,Vector3 offset,float damage,bool cut,int region,float energy)
+        {
+            var view=GetComponent<CrestEnemyAppearance>();
+            if(view)view.Impact(zone,direction,transform.position+offset,damage,cut,region,energy);
         }
         public void Hurt(float damage,Vector3 direction,bool explosive,bool head,bool precise=false,Vector3 point=default)
         {
             if(!IsServer || !Alive)return;
             if(!Revealed.Value){Revealed.Value=true;pauseUntil=Time.time+Ability["revealTime"].F(0.65f);}
             if(!precise && !explosive && Id=="shield" && Shield.Value>0 && Vector3.Dot(transform.forward,-direction)>0.15f){Shield.Value=Mathf.Max(0,Shield.Value-damage);Guard();CrestSession.Instance.Effect(5,transform.position,direction,0xffdd88,0.2f,0.4f);return;}
+            if(explosive && damage>0){
+                float energy=Mathf.Clamp(Mathf.Sqrt(damage/42f)*1.6f,.2f,2.4f);
+                ReportImpact(0,direction,transform.position-Vector3.up*(Height*.14f),damage,false,10,energy);
+                Displace(direction,energy*3.1f);
+            }
             if(!explosive)Guard();
             if(!explosive && head && Id=="shield-heavy")damage*=1-Ability["headResistance"].F(0.9f);
             if(MainBoss.Value && !CrestSession.Instance.Campaign)damage*=1-Data["survival"]["armor"].F();HP.Value=Mathf.Max(0,HP.Value-damage);CrestSession.Instance.Effect(5,precise?point:transform.position,direction,0xc41523,0.4f,0.65f);
@@ -436,7 +457,7 @@ namespace SectorCrest.FullGame
                 if(Id=="venom")StartCoroutine(VenomDeath());
                 DeathRpc(direction,explosive,head);
             }
-            else if(!precise && !busy && Time.time>pauseUntil){SetAction(3);pauseUntil=Time.time+0.22f;}
+            else if(!precise && !explosive && !busy && Time.time>pauseUntil){SetAction(3);pauseUntil=Time.time+0.22f;}
         }
         IEnumerator VenomDeath()
         {

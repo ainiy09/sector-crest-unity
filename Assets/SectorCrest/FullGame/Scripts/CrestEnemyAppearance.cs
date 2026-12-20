@@ -26,28 +26,7 @@ namespace SectorCrest.FullGame
                 lastBones[joint]=joint.position;
             }
         }
-        Vector3 lastLocation,carry,impactPoint,impactVector;float impactTime=-20,impactDamage;int impactZone,lastMask;
-        Transform recoilBone;Quaternion beforeRecoil,afterRecoil;bool applied;
-        public void Impact(int zone,Vector3 direction,Vector3 point,float damage,bool cut)
-        {
-            impactPoint=point;impactVector=direction;impactDamage=damage;impactZone=zone;impactTime=Time.time;
-            if(cut && actor.Anatomy)actor.Anatomy.Sever(zone,direction,true);
-        }
-        void RestoreRecoil()
-        {
-            if(applied && recoilBone && Quaternion.Angle(recoilBone.localRotation,afterRecoil)<.001f)recoilBone.localRotation=beforeRecoil;
-            applied=false;
-        }
-        void Recoil()
-        {
-            float t=(Time.time-impactTime)/.34f;if(t>=1 || !actor.Alive)return;
-            string part=impactZone==1?"Head":impactZone==2?"LeftArm":impactZone==3?"RightArm":impactZone==4?"LeftUpLeg":impactZone==5?"RightUpLeg":"Spine2";
-            recoilBone=Node("mixamorig:"+part)??Node("mixamorig"+part)??Node(part)??Node("sk-part-head")??Node("Bone_000");
-            if(!recoilBone)return;
-            float weight=Mathf.Sin(Mathf.PI*Mathf.Sqrt(t))*(1-t)*Mathf.Clamp(impactDamage*.55f,5,26)*(actor.Boss || actor.Id=="brute"?.32f:1);
-            var axis=Vector3.Cross(Vector3.up,impactVector).normalized;
-            beforeRecoil=recoilBone.localRotation;recoilBone.rotation=Quaternion.AngleAxis(weight,axis)*recoilBone.rotation;afterRecoil=recoilBone.localRotation;applied=true;
-        }
+        Vector3 lastLocation,carry,impactPoint;float impactTime=-20,impactDamage;int lastMask;
         void Awake(){actor=GetComponent<CrestEnemy>();rootCollider=GetComponent<CapsuleCollider>();}
         Vector3 FeetAnchor=>rootCollider?rootCollider.center-Vector3.up*rootCollider.height*.5f:Vector3.down*actor.Height*.5f;
         float fatalAt=-1;
@@ -100,6 +79,7 @@ namespace SectorCrest.FullGame
 #endif
         void Build()
         {
+            springs.Clear();
             if(motion)Destroy(motion.gameObject);foreach(var material in ghostMaterials)Destroy(material);ghostMaterials.Clear();ghostRenderers.Clear();originalMaterials.Clear();rest.Clear();bones.Clear();legs.Clear();jaws.Clear();
             kind=actor.Kind.Value;phase=actor.Phase.Value;deathAnimation=false;hidden=false;sequence=-1;action=-1;shield=null;disguise=null;
             motion=CrestVisualFactory.Group(transform,"Appearance",FeetAnchor);
@@ -142,7 +122,7 @@ namespace SectorCrest.FullGame
         void Update()
         {
             if(physicsStarted || !actor || !actor.IsSpawned || !CrestVisualLibrary.Current)return;
-            RestoreRecoil();UndoPose();
+            UndoHit();UndoPose();
             if(kind!=actor.Kind.Value || phase!=actor.Phase.Value)Build();
             if(Time.deltaTime>.0001f)carry=Vector3.Lerp(carry,Vector3.ClampMagnitude((transform.position-lastLocation)/Time.deltaTime,9),1-Mathf.Exp(-16*Time.deltaTime));
             lastLocation=transform.position;
@@ -161,13 +141,13 @@ namespace SectorCrest.FullGame
                     }
                 }
                 float lead=actor.Crawling || actor.Id=="bomber" || actor.Id=="biohead"?0f:
-                    actor.Id=="brute"?.46f:deathExplosive?.08f:actor.Id=="runner"?.08f:.13f;
+                    actor.Id=="brute"?.46f:deathExplosive?.055f:momentumBank.magnitude*BankDecay>1.55f?.06f:actor.Id=="runner"?.08f:.115f;
                 if(Time.time-fatalAt<lead)return;
                 for(int rendererIndex=0;rendererIndex<ghostRenderers.Count;rendererIndex++)if(ghostRenderers[rendererIndex])ghostRenderers[rendererIndex].sharedMaterials=originalMaterials[rendererIndex];
-                if(animationPlayer)animationPlayer.ReleaseToPhysics();if(disguise)disguise.SetActive(false);model.parent.gameObject.SetActive(true);if(shield)shield.gameObject.SetActive(false);
+                if(animationPlayer)animationPlayer.ReleaseToPhysics();ApplyHit(false);if(disguise)disguise.SetActive(false);model.parent.gameObject.SetActive(true);if(shield)shield.gameObject.SetActive(false);
                 motion.SetParent(CrestMap.Root?CrestMap.Root.transform:null,true);
                 physicsStarted=true;corpse=motion.gameObject.AddComponent<CrestCorpsePhysics>();
-                corpse.Begin(model,actor.Id,actor.Height,deathDirection,deathExplosive,deathHead,incoming,fatalAt-impactTime<.3f?impactPoint:transform.position,fatalAt-impactTime<.3f?impactDamage:40,actor.LostParts.Value,jointMotion);return;
+                corpse.Begin(model,actor.Id,actor.Height,deathDirection,deathExplosive,deathHead,incoming,fatalAt-impactTime<.3f?impactPoint:transform.position,fatalAt-impactTime<.3f?impactDamage:40,actor.LostParts.Value,jointMotion,fatalAt-impactTime<.32f?momentumBank*Mathf.Exp(-Mathf.Max(0,fatalAt-impactTime)*4.2f):Vector3.zero);return;
             }
             model.parent.gameObject.SetActive(actor.Revealed.Value);if(disguise){disguise.SetActive(!actor.Revealed.Value);disguise.transform.localPosition=Vector3.up*.35f;}
             if(action==1 && !procedural)animationPlayer.SetStride(Mathf.Clamp(GaitRate()*carry.magnitude/Mathf.Max(.5f,actor.Data["speed"].F(2)),.58f,1.45f));
@@ -246,7 +226,7 @@ namespace SectorCrest.FullGame
                 if(skull && rest.TryGetValue(skull,out var neutralHead))skull.localRotation=neutralHead*Quaternion.Euler(30,0,0);
             }
             if(actor.Crawling && actor.Alive)Crawl(age);
-            LivingPose();Recoil();RecordBones();
+            LivingPose();ApplyHit();RecordBones();
             if(shield)
             {shield.gameObject.SetActive(actor.Shield.Value>0 && actor.Alive);var hand=Node("mixamorigLeftHand")??Node("LeftHand");shield.position=hand?hand.position+transform.forward*.18f:transform.position+transform.forward*.50f;shield.rotation=transform.rotation;
                 if(actor.Guarding.Value)shield.position=transform.position+transform.forward*.5f+Vector3.up*(actor.Height*.07f);}

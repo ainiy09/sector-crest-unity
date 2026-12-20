@@ -44,7 +44,7 @@ namespace SectorCrest.FullGame
             lean=Mathf.Lerp(lean,Mathf.Clamp(-turn*.032f,-9,9)*walk,k);
             float phaseStep=Time.time*7+Seed;
             if(spine){
-                float stumble=Mathf.Clamp01(1-(Time.time-impactTime)/.38f)*Mathf.Clamp01(impactDamage/32);
+                float stumble=Mathf.Clamp01(1-(Time.time-impactTime)/.38f)*Mathf.Clamp01(momentumBank.magnitude*.55f);
                 float bend=walk*(2+Seed%4)+Wound*7+stumble*(actor.Boss?1:6);
                 float roll=lean+walk*(1+4*Wound)*Mathf.Sin(phaseStep);
                 PoseRotation(spine,Quaternion.AngleAxis(roll,transform.forward)*Quaternion.AngleAxis(bend,transform.right)*spine.rotation);

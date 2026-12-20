@@ -83,7 +83,7 @@ namespace SectorCrest.FullGame
             if(mouse==null)return;
             var pos=mouse.position.ReadValue();if(pos.x>Width+20)
             {
-            if(mouse.leftButton.wasPressedThisFrame && target && target.Alive && target.Anatomy && (paused || Time.time>=fireAt))
+            if((mouse.leftButton.wasPressedThisFrame || (mouse.leftButton.isPressed && !paused)) && target && target.Alive && target.Anatomy && (paused || Time.time>=fireAt))
             {
                 var gun=CrestData.Weapon(weapon);var ray=cam.ScreenPointToRay(pos);
                 fireAt=Time.time+gun["shotInterval"].F(.2f);status="Промах";
@@ -94,7 +94,7 @@ namespace SectorCrest.FullGame
                     Vector3 d=(ray.direction+spread*(cam.transform.right*Mathf.Cos(a)+cam.transform.up*Mathf.Sin(a))).normalized;
                     var hits=CrestAnatomy.Cast(ray.origin,d,gun["range"].F(90),null);
                     if(hits.Count==0 || !hits[0].enemy)continue;
-                    var hit=hits[0];target.Strike(hit.zone,gun["damage"].F(39),d,hit.point);strikes++;
+                    var hit=hits[0];target.Strike(hit.zone,gun["damage"].F(39),d,hit.point,null,pellets,Vector3.Distance(ray.origin,hit.point));strikes++;
                     status=CrestAnatomy.Names[hit.zone]+"  /  "+strikes+"  /  −"+(hp-target.HP.Value).ToString("0.#")+" HP";
                     if(mask!=target.LostParts.Value)status+=" • отрыв";
                 }
@@ -127,6 +127,11 @@ namespace SectorCrest.FullGame
             if(GUILayout.Button(paused?"Пробел    Продолжить":"Пробел    Пауза")){paused=!paused;Rate();}
             if(paused && GUILayout.Button(".    На один кадр"))Step();
             GUILayout.Label(status);
+            if(target && target.Alive){
+                if(GUILayout.Button("Импульс взрыва · 20 HP"))target.Hurt(20,cam.transform.forward,true,false);
+                if(GUILayout.Button("Смерть от взрыва"))target.Hurt(target.HP.Value*2+10,cam.transform.forward,true,false);
+            }
+            if(target && target.TryGetComponent<CrestEnemyAppearance>(out var reaction))GUILayout.Label(reaction.HitInfo);
             if(target && !target.Alive && target.TryGetComponent<CrestEnemyAppearance>(out var view))
                 GUILayout.Label(view.DeathStatus);
             GUILayout.Label("ЛКМ — выстрел\nПКМ — вращение камеры\nКолесо — расстояние");
