@@ -13,12 +13,12 @@ namespace SectorCrest.FullGame
         public bool empty;
         public float speed;
         public CrestWeaponAppearance rig;
-        float until, nextFire;
+        float until, nextFire, previewSpeed=1;
         Tune[] drafts;
         string[] saved;
         public Tune Draft=>drafts[index];
         public bool Dirty=>JsonUtility.ToJson(Draft)!=saved[index];
-        public float Duration=>Mathf.Max(.1f,CrestData.Weapon(index)["reloadTime"].F(1));
+        public float Duration=>Mathf.Max(.1f,CrestData.Weapon(index)["reloadTime"].F(1))/previewSpeed;
         public bool Reloading=>Time.time<until;
         public void MarkSaved()=>saved[index]=JsonUtility.ToJson(Draft);
         public void Restore(bool defaults)
@@ -53,6 +53,15 @@ namespace SectorCrest.FullGame
         {
             if(!rig.Ready || Reloading || Time.time<nextFire)return;
             nextFire=Time.time+CrestData.Weapon(index)["shotInterval"].F(.15f);
+            if(rig.TryShotMuzzle(index,out var muzzle))
+            {
+                CrestShotFx.Burst(index,muzzle,muzzle.forward,transform);
+                string type=CrestData.Weapon(index)["type"].S();
+                if(type=="grenade")
+                    CrestEffects.Projectile(muzzle.position,muzzle.forward*13f,0xffac60,.65f,true);
+                else
+                    CrestShotFx.Trace(index,muzzle,muzzle.position+muzzle.forward*10f);
+            }
             rig.Fire(false);
         }
         void Update()
@@ -61,6 +70,7 @@ namespace SectorCrest.FullGame
             var k=Keyboard.current;
             if(k!=null)
             {
+                if(k.f6Key.wasPressedThisFrame && !Reloading)previewSpeed=previewSpeed>.5f?.25f:1f;
                 if(k.rKey.wasPressedThisFrame)Reload(k.shiftKey.isPressed);
                 if(k.leftArrowKey.wasPressedThisFrame)SelectGun(index-1);
                 if(k.rightArrowKey.wasPressedThisFrame)SelectGun(index+1);
@@ -70,8 +80,8 @@ namespace SectorCrest.FullGame
         void OnGUI()
         {
             float x=Screen.width*.5f,y=Screen.height*.5f;
-            GUI.Box(new Rect(10,10,305,54),CrestData.Weapon(index)["name"].S()+"   /   "+(index+1)+" из "+drafts.Length+
-                "\nЛКМ   выстрел     R   зарядить     ← →   выбор");
+            GUI.Box(new Rect(10,10,425,66),CrestData.Weapon(index)["name"].S()+"   /   "+(index+1)+" из "+drafts.Length+
+                "\nЛКМ: выстрел   R: перезарядка   Shift+R: пустая\n← →: новое оружие   F6: скорость перезарядки "+previewSpeed.ToString("0.##")+"×");
             GUI.DrawTexture(new Rect(x-7,y,15,1),Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(x,y-7,1,15),Texture2D.whiteTexture);
         }

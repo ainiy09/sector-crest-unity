@@ -1,9 +1,17 @@
+using System.Collections.Generic;
 using UnityEngine;
 namespace SectorCrest.FullGame
 {
     public class CrestWeaponAppearance : MonoBehaviour
     {
-        CrestPlayer actor;Transform mount;GameObject model;CrestModelAnimation animationPlayer;int selected=-1;bool wasReloading;float shotAt=-10,reloadAt,drawAt;bool emptyReload;Vector3 at;Light flash;
+        CrestPlayer actor;Transform mount;GameObject model;CrestModelAnimation animationPlayer;int selected=-1;bool wasReloading;float shotAt=-10,reloadAt,drawAt;bool emptyReload;Vector3 at;
+        CrestReloadMotion motion;
+        Transform shotMuzzle,secondMuzzle,reloadPart;
+        int barrelPhase;
+        Vector3 partHome,partContact;
+        Quaternion partRotation;
+        bool calibrated, hinged;
+        readonly List<Mesh> ownedMotionMeshes=new List<Mesh>();
         // Meshy rig. One instance per side, mirrored outside the skeleton.
         sealed class Arm
         {
@@ -69,7 +77,7 @@ namespace SectorCrest.FullGame
                 holder.localPosition=anchor;
                 holder.localRotation=Quaternion.Euler(rotation);
                 holder.localScale=new Vector3(left?-1:1,1,1)*fit.hand;
-                root.localRotation=Quaternion.Euler(left?-29:-24,left?-36:-16,roll)*orientation;
+                root.localRotation=Quaternion.Euler(left?-29:-24,left?-36:-16,0)*orientation;
                 root.localPosition=Vector3.zero;
                 bones[1].localRotation=bind[1];
                 for(int i=8;i<=22;i++)if(bones[i])
@@ -81,7 +89,7 @@ namespace SectorCrest.FullGame
                 }
                 var palm=Quaternion.LookRotation(P(bones[13])-P(bones[1]),P(bones[10])-P(bones[19]));
                 var desired=left?(pistol?Quaternion.Euler(12,-10,-14):Quaternion.Euler(-5,-8,-83)):Quaternion.Euler(2,-11,-13);
-                Turn(bones[1],desired*Quaternion.Inverse(palm));
+                Turn(bones[1],desired*Quaternion.Euler(0,0,roll)*Quaternion.Inverse(palm));
                 root.localPosition-=P(bones[13]);
                 if(left)return;
                 Vector3 button=fit.trigger-Vector3.forward*(trigger*.008f);
@@ -181,7 +189,7 @@ namespace SectorCrest.FullGame
         public Tuning profile=new Tuning();
         [System.NonSerialized] public CrestWeaponLab lab;
         Camera View=>lab?lab.cam:actor.view;
-        bool Owner=>lab || actor.IsOwner;
+        bool Owner=>lab || (actor && actor.IsOwner);
         bool Live=>lab || actor.Alive;
         bool Loaded=>lab || (actor && actor.IsSpawned);
         bool Reload=>lab?lab.Reloading:actor.Reloading.Value;
@@ -225,10 +233,73 @@ namespace SectorCrest.FullGame
             lastPos=transform.position;
             return true;
         }
+        void FreeMotionMeshes()
+        {
+            foreach(var mesh in ownedMotionMeshes)if(mesh)Destroy(mesh);
+            ownedMotionMeshes.Clear();
+        }
+        void BindMotion()
+        {
+            calibrated=CrestVisualFactory.CustomGun(selected)!=null;
+            string id=CrestData.WeaponIds[selected];
+            motion=CrestReloadMotion.For(id);
+            barrelPhase=0;secondMuzzle=null;
+            var namedMuzzle=CrestVisualLibrary.Bone(model.transform,"Muzzle");
+            if(!namedMuzzle && CrestData.WeaponIds[selected]=="iskra")namedMuzzle=CrestVisualLibrary.Bone(model.transform,"IskraMuzzle");
+            if(namedMuzzle && !calibrated)
+            {
+                shotMuzzle=CrestVisualFactory.Group(namedMuzzle,"CrestShotOrigin",Vector3.zero);
+                shotMuzzle.rotation=mount.rotation;
+            }
+            else
+            {
+                Vector3 point=calibrated?motion.Muzzle:FallbackOrigin();
+                if(calibrated && id=="grom")
+                {
+                    point=new Vector3(0,.0587f,.384f);
+                    secondMuzzle=CrestVisualFactory.Group(mount,"CrestShotOriginLower",new Vector3(0,.0074f,.384f));
+                }
+                shotMuzzle=CrestVisualFactory.Group(mount,"CrestShotOrigin",point);
+            }
+            reloadPart=null;hinged=false;
+            if(Owner && (calibrated || !animationPlayer || !animationPlayer.Available))
+            {
+                var split=calibrated?CrestSplitWeaponMesh.TryBind(id,model.transform):null;
+                reloadPart=split?split:motion.Bind(model.transform,mount,ownedMotionMeshes,calibrated);
+                hinged=split && id=="grom";
+            }
+            partContact=motion.Contact;
+            if(reloadPart)
+            {
+                partHome=mount.InverseTransformPoint(reloadPart.position);
+                partRotation=Quaternion.Inverse(mount.rotation)*reloadPart.rotation;
+                if(!hinged && reloadPart.name!="CrestReloadModule" && Vector3.Distance(partHome,partContact)>.045f)
+                    partContact=partHome+Vector3.left*.025f;
+            }
+        }
+        Vector3 FallbackOrigin()
+        {
+            // Only models without an authored muzzle/Arsenal calibration use renderer bounds.
+            float tip=.22f;Vector3 center=new Vector3(0,.04f,tip);
+            foreach(var r in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                var b=r.bounds;
+                var p=mount.InverseTransformPoint(b.center);
+                var extent=mount.InverseTransformVector(mount.forward).magnitude*b.extents.magnitude;
+                if(p.z+extent>tip){tip=p.z+extent;center=new Vector3(p.x,p.y,tip+.005f);}
+            }
+            return center;
+        }
+        public bool TryShotMuzzle(int index,out Transform point)
+        {
+            point=index==selected && model && model.activeInHierarchy?(secondMuzzle && (barrelPhase&1)!=0?secondMuzzle:shotMuzzle):null;
+            return point!=null;
+        }
+        void OnDestroy(){FreeMotionMeshes();}
         void LateUpdate()
         {
-            if(right==null || !Loaded || !Owner || !mount)return;
-            right.holder.gameObject.SetActive(Live);left.holder.gameObject.SetActive(Live);
+            if(!Loaded || !Owner || !mount)return;
+            if(right!=null){right.holder.gameObject.SetActive(Live);left.holder.gameObject.SetActive(Live);}
             if(!Live)return;
             float dt=Time.deltaTime;
             float v=lab?lab.speed:Vector3.ProjectOnPlane(transform.position-lastPos,Vector3.up).magnitude/Mathf.Max(.001f,dt);
@@ -237,21 +308,35 @@ namespace SectorCrest.FullGame
             stride+=dt*(6+move*7);
             float draw=1-Mathf.SmoothStep(0,1,(Time.time-drawAt)/.32f);
             float t=Reload?Mathf.Clamp01((Time.time-reloadAt)/Mathf.Max(.01f,Seconds)):0;
-            float release=Mathf.Sin(t*Mathf.PI);
+            bool authored=!calibrated && animationPlayer && animationPlayer.Available;
+            var frame=motion.Sample(t,emptyReload,profile.gripLeft,partContact,reloadPart!=null && !hinged);
+            float open=hinged && Reload?Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.15f,.34f,t))*
+                (1-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.62f,.81f,t))):0;
+            Quaternion hinge=Quaternion.Euler(open*31f,0,0);
             float trigger=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*17);
             mount.localPosition+=new Vector3(Mathf.Sin(stride)*move*.011f*profile.sway,(Mathf.Sin(Time.time*1.9f)*.002f+Mathf.Sin(2*stride)*move*.006f)*profile.sway-draw*.19f,-draw*.05f);
             mount.localRotation*=Quaternion.Euler(draw*32,0,-draw*14);
-            bool pistol=selected==0;
-            Vector3 a=profile.gripRight,b=profile.gripLeft;
-            if(pistol && triggerAnchor)a+=mount.InverseTransformPoint(triggerAnchor.position)-triggerRest;
-            if(pistol && supportAnchor)b+=mount.InverseTransformPoint(supportAnchor.position)-supportRest;
-            else
+            if(reloadPart)
             {
-                Vector3 magazine=new Vector3(-.045f,profile.gripRight.y-.085f,profile.gripRight.z+.105f);
-                b=Vector3.Lerp(b,magazine,release)+Vector3.down*(.115f*Mathf.Sin(t*Mathf.PI*2)*release);
+                reloadPart.gameObject.SetActive(!Reload || hinged || frame.ShowPart);
+                Vector3 travel=Reload && !hinged?frame.Part:Vector3.zero;
+                Quaternion partMotion=hinged?hinge:Quaternion.Euler(Reload?frame.PartEuler:Vector3.zero);
+                reloadPart.SetPositionAndRotation(mount.TransformPoint(partHome+travel),mount.rotation*partMotion*partRotation);
             }
-            right.Pose(a,1,trigger,trigger*3,pistol,profile.rotateRight,profile.fingersRight,activeFit);
-            left.Pose(b,Mathf.Max(0,1-.58f*release*profile.releaseGrip),0,release*26,pistol,profile.rotateLeft,profile.fingersLeft,activeFit);
+            if(right==null)return;
+            bool pistol=CrestData.WeaponIds[selected]=="iskra";
+            Vector3 a=profile.gripRight,b=profile.gripLeft;
+            if(!calibrated && pistol && triggerAnchor)a+=mount.InverseTransformPoint(triggerAnchor.position)-triggerRest;
+            if(authored && pistol && supportAnchor)
+                b+=mount.InverseTransformPoint(supportAnchor.position)-supportRest;
+            else if(Reload)
+            {
+                b=frame.Hand;
+                if(hinged && t<.34f)b+=open*(hinge*(partContact-partHome)-(partContact-partHome));
+            }
+            right.Pose(a,1,Reload?0:trigger,trigger*3,pistol,profile.rotateRight,profile.fingersRight,activeFit);
+            left.Pose(b,Mathf.Clamp01(1-(1-frame.Clench)*profile.releaseGrip),0,
+                Reload?frame.Roll:0,pistol,profile.rotateLeft,profile.fingersLeft,activeFit);
         }
         void Awake(){actor=GetComponent<CrestPlayer>();}
         public bool Ready=>model;
@@ -260,35 +345,36 @@ namespace SectorCrest.FullGame
             if(!Loaded || !View || !CrestVisualLibrary.Current)return;
             if(selected!=Choice)
             {
-                selected=Choice;activeFit=Fit.For(selected);profile=lab?lab.Draft:Tuning.Read(selected);shotAt=-10;if(mount){mount.gameObject.SetActive(false);Destroy(mount.gameObject);}if(actor && actor.weapon)actor.weapon.gameObject.SetActive(false);if(actor && actor.iskraClips)actor.iskraClips.enabled=false;
+                selected=Choice;activeFit=Fit.For(selected);profile=lab?lab.Draft:Tuning.Read(selected);shotAt=-10;if(mount){mount.gameObject.SetActive(false);Destroy(mount.gameObject);}FreeMotionMeshes();if(actor && actor.weapon)actor.weapon.gameObject.SetActive(false);if(actor && actor.iskraClips)actor.iskraClips.enabled=false;
                 mount=CrestVisualFactory.Group(Owner?View.transform:transform,"WeaponAppearance",Vector3.zero);
                 model=CrestVisualFactory.Weapon(selected,mount,Owner);animationPlayer=model.GetComponentInChildren<CrestModelAnimation>();
                 if(!CrestVisualFactory.CustomGun(selected) && selected>=2 && selected<=4 && CrestVisualLibrary.Current.Find("weapon/"+CrestData.WeaponIds[selected])?.prefab)
                     model.transform.localRotation=Quaternion.Euler(0,180,0)*model.transform.localRotation;
+                BindMotion();
                 if(Owner)
                 {
                     baseScale=Vector3.one*Gun["unityViewScale"].F(1);
                     mount.localScale=baseScale;
-                    flash=new GameObject("MuzzleFlash").AddComponent<Light>();flash.transform.SetParent(mount,false);flash.transform.localPosition=selected==0?new Vector3(0,.127f,.315f):new Vector3(0,.02f,.35f);var muzzle=CrestVisualLibrary.Bone(model.transform,"Muzzle");if(muzzle)flash.transform.position=muzzle.position;flash.range=3;flash.intensity=1.5f;flash.color=CrestData.Color(Gun["color"].I(0xffcc88));flash.shadows=LightShadows.None;flash.enabled=false;
                     if(!BuildHands() && selected!=0){var hand=CrestVisualFactory.Box(mount,new Vector3(.062f,-.105f,-.10f),new Vector3(.126f,.13f,.24f),0x536064,"Glove");hand.transform.localRotation=Quaternion.Euler(-19.5f,0,0);var sleeve=CrestVisualFactory.Box(mount,new Vector3(.065f,-.145f,-.25f),new Vector3(.14f,.12f,.19f),0x242b2c,"Sleeve");sleeve.transform.localRotation=Quaternion.Euler(-27.5f,0,0);}
                     if(animationPlayer)animationPlayer.Play(animationPlayer.Match("Draw"),false,.32f,true);drawAt=Time.time;
                 }
                 else{at=new Vector3(.30f,.25f,.40f);mount.localScale=Vector3.one*.85f;}
                 wasReloading=false;
             }
-            model.SetActive(Live);if(flash)flash.enabled=Live && Time.time-shotAt<.05f && Gun["type"].S()!="flame";
+            model.SetActive(Live);
             if(!Owner){mount.localPosition=at;return;}
             if(Reload && !wasReloading)
             {reloadAt=Time.time;emptyReload=Empty;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(emptyReload?"ReloadEmpty":"Reload","Reload"),false,Seconds,true);}
             if(!Reload && (wasReloading || Time.time-shotAt>.15f && Time.time-drawAt>.34f))
             {if(animationPlayer){bool empty=Empty;animationPlayer.Play(animationPlayer.Match(empty?"FireEmpty":"Idle","Idle"),false);animationPlayer.Hold(empty);}}
             wasReloading=Reload;
-            float kick=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*25)*.025f;float reload=Reload?Mathf.Sin(Mathf.Clamp01((Time.time-reloadAt)/Mathf.Max(.01f,Seconds))*Mathf.PI):0;
+            float kick=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*25)*.025f;var phase=Reload?Mathf.Clamp01((Time.time-reloadAt)/Mathf.Max(.01f,Seconds)):0;
+            var frame=motion.Sample(phase,emptyReload,profile.gripLeft,partContact,reloadPart!=null);
             FrameWeapon();
-            mount.localPosition=at+new Vector3(0,-reload*.072f*profile.reloadDrop,-kick*profile.recoil);
-            mount.localRotation=Quaternion.Euler(profile.angles)*Quaternion.Euler(-kick*180*profile.rise+reload*12*profile.reloadRoll,0,reload*15*profile.reloadRoll);
+            mount.localPosition=at+new Vector3(0,-frame.Dip*profile.reloadDrop,-kick*profile.recoil);
+            mount.localRotation=Quaternion.Euler(profile.angles)*Quaternion.Euler(frame.GunEuler*profile.reloadRoll+Vector3.left*(kick*180*profile.rise));
         }
         public void Fire(bool lastRound)
-        {shotAt=Time.time;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(lastRound?"FireEmpty":"Fire","Fire"),false,.14f,true);}
+        {shotAt=Time.time;barrelPhase++;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(lastRound?"FireEmpty":"Fire","Fire"),false,.14f,true);}
     }
 }

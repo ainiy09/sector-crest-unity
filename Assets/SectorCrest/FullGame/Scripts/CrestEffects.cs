@@ -6,6 +6,8 @@ namespace SectorCrest.FullGame
         public static Material Template;
         static Material lineMaterial;static int stains;
         int kind,color;float end,duration,radius,start;Vector3 at,velocity;bool gravity;LineRenderer line;Renderer surface;
+        Vector3 launchOffset;Transform launchVisual,shotOwner;
+        static readonly RaycastHit[] projectileHits=new RaycastHit[8];
         static Material Transparent(int color,Texture texture=null)
         {
             var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit")??Shader.Find("Sprites/Default");var m=Template?new Material(Template):new Material(shader);m.color=CrestData.Color(color,0.65f);
@@ -39,13 +41,47 @@ namespace SectorCrest.FullGame
             }
         }
         public static void Projectile(Vector3 at,Vector3 velocity,int color,float life,bool gravity)
-        {var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);Destroy(o.GetComponent<Collider>());o.name="Projectile visual";if(CrestSession.Instance)o.transform.SetParent(CrestSession.Instance.transform);o.transform.position=at;o.transform.localScale=Vector3.one*0.16f;o.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(color);var fx=o.AddComponent<CrestEffects>();fx.kind=10;fx.velocity=velocity;fx.gravity=gravity;fx.end=Time.time+life;}
+        {Projectile(at,velocity,color,life,gravity,Vector3.zero,null);}
+        public static void Projectile(Vector3 at,Vector3 velocity,int color,float life,bool gravity,Vector3 muzzleOffset,Transform ignore)
+        {
+            var o=new GameObject("Projectile visual path");
+            if(CrestSession.Instance)o.transform.SetParent(CrestSession.Instance.transform);
+            o.transform.SetPositionAndRotation(at,Quaternion.identity);
+            var shell=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            var col=shell.GetComponent<Collider>();col.enabled=false;Destroy(col);
+            shell.name="3D launch shell";shell.transform.SetParent(o.transform,false);
+            shell.transform.localPosition=muzzleOffset;
+            shell.transform.localScale=new Vector3(.099f,.119f,.099f);
+            shell.transform.rotation=Quaternion.FromToRotation(Vector3.up,velocity.normalized);
+            shell.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(color);
+            var fx=o.AddComponent<CrestEffects>();
+            fx.kind=10;fx.velocity=velocity;fx.gravity=gravity;fx.start=Time.time;fx.end=Time.time+life;
+            fx.launchOffset=muzzleOffset;fx.launchVisual=shell.transform;fx.shotOwner=ignore;
+        }
         void Ring(float r){for(int i=0;i<49;i++){float angle=i*Mathf.PI*2/48;line.SetPosition(i,at+new Vector3(Mathf.Cos(angle)*r,0.07f,Mathf.Sin(angle)*r));}}
         void Update()
         {
             if(Time.time>=end){Destroy(gameObject);return;}
             float p=Mathf.Clamp01((Time.time-start)/Mathf.Max(0.01f,duration));
-            if(kind==10){if(gravity)velocity+=Vector3.down*9.81f*Time.deltaTime;Vector3 delta=velocity*Time.deltaTime;if(Physics.Raycast(transform.position,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore)){Destroy(gameObject);return;}transform.position+=delta;}
+            if(kind==10)
+            {
+                float dt=Time.deltaTime;
+                Vector3 delta=velocity*dt;
+                if(gravity){var dv=Vector3.down*9.81f*dt;delta+=dv*(.5f*dt);velocity+=dv;}
+                if(delta.sqrMagnitude>0.0000001f)
+                {
+                    int hits=Physics.RaycastNonAlloc(transform.position,delta.normalized,projectileHits,delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                    for(int i=0;i<hits;i++)if(projectileHits[i].collider && (!shotOwner || !projectileHits[i].transform.IsChildOf(shotOwner)))
+                    {Destroy(gameObject);return;}
+                }
+                transform.position+=delta;
+                float align=Mathf.SmoothStep(0,1,(Time.time-start)/.092f);
+                if(launchVisual)
+                {
+                    launchVisual.localPosition=Vector3.Lerp(launchOffset,Vector3.zero,align);
+                    if(velocity.sqrMagnitude>.00001f)launchVisual.rotation=Quaternion.FromToRotation(Vector3.up,velocity.normalized);
+                }
+            }
             else if(kind==3)Ring(Mathf.Lerp(0.05f,radius,p));
             else if(kind==6){var c=CrestData.Color(color,0.4f+0.4f*Mathf.Sin(Time.time*18));line.startColor=line.endColor=c;}
             else if(surface){var c=surface.material.color;c.a=(kind==4?0.65f:0.75f)*(1-p);surface.material.color=c;}

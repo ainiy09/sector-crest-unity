@@ -14,13 +14,13 @@ namespace SectorCrest.FullGame
                 return false;
             }return true;
         }
-        public static void Fire(CrestPlayer p,Vector3 from,Vector3 direction,int charges)
+        public static Vector3[] Fire(CrestPlayer p,Vector3 from,Vector3 direction,int charges)
         {
             CrestEnemy.Noise(from-Vector3.up*.65f,20);
             var gun=p.Gun;float damage=gun["damage"].F()*(1+p.Level(5)*CrestData.Upgrade(5)["perLevel"].F());if(charges==2)damage+=CrestData.Load("config/ammo/blast.json")["extraDamage"].F(22);string type=gun["type"].S();int color=gun["color"].I(0xffcc66);
             if(type=="grenade")
             {
-                CrestProjectile.Spawn(from,direction*gun["projectileSpeed"].F(23)+Vector3.up*gun["projectileLift"].F(2.1f),damage,gun["blastRadius"].F(3.65f),gun["projectileLifetime"].F(2.1f),false,p.transform,true,color);return;
+                CrestProjectile.Spawn(from,direction*gun["projectileSpeed"].F(23)+Vector3.up*gun["projectileLift"].F(2.1f),damage,gun["blastRadius"].F(3.65f),gun["projectileLifetime"].F(2.1f),false,p.transform,true,color,p,p.Selected.Value);return System.Array.Empty<Vector3>();
             }
             if(type=="flame")
             {
@@ -31,9 +31,9 @@ namespace SectorCrest.FullGame
                     {e.Hurt(damage,direction,false,false);if(charges==1)e.Push(direction*8);if(charges==2)Explosion(e.transform.position,2.4f,48,false,p.transform);e.Burn(gun["burnDuration"].F(2.1f),gun["burnDamage"].F(12),gun["burnInterval"].F(0.42f));}
                 }
                 if(CrestData.Load("config/network.json")["friendlyFire"].B())foreach(var other in CrestPlayer.All)if(other!=p && other.Alive){var delta=other.transform.position-from;if(delta.magnitude<gun["range"].F(7.6f) && Vector3.Dot(delta.normalized,direction)>gun["coneDot"].F(0.93f) && Visible(from,other.transform.position,p.transform))other.Hurt(damage,false);}
-                CrestSession.Instance.Effect(2,from+direction*2,direction,color,0.12f,1.3f);return;
+                return System.Array.Empty<Vector3>();
             }
-            int pellets=gun["pellets"].I(1);float scatter=gun["scatter"].F();bool blastDone=false;
+            int pellets=gun["pellets"].I(1);float scatter=gun["scatter"].F();bool blastDone=false;var endpoints=new Vector3[pellets];
             for(int i=0;i<pellets;i++)
             {
                 Vector2 spread=Random.insideUnitCircle*scatter;var axis=Quaternion.LookRotation(direction);Vector3 ray=(direction+axis*new Vector3(spread.x,spread.y,0)).normalized;
@@ -58,8 +58,9 @@ namespace SectorCrest.FullGame
                     }
                     else {var other=hit.other?hit.other.GetComponentInParent<CrestPlayer>():null;if(other && other!=p && CrestData.Load("config/network.json")["friendlyFire"].B())other.Hurt(damage,false);break;}
                 }
-                CrestSession.Instance.Line(from,end,color);
+                endpoints[i]=end;
             }
+            return endpoints;
         }
         static void Chain(CrestEnemy first,int jumps,float range,float damage,float drop)
         {

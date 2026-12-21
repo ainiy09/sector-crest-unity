@@ -26,7 +26,7 @@ namespace SectorCrest.FullGame
         public float ReloadSeconds=>Gun["reloadTime"].F(1)*(1-Level(3)*CrestData.Upgrade(3)["perLevel"].F());
         public override void OnNetworkSpawn()
         {
-            All.Add(this);CrestCorpsePhysics.IgnoreNewActor(gameObject);flash=weapon?weapon.GetComponentInChildren<Light>(true):null;cc=GetComponent<CharacterController>();cc.enabled=IsOwner;view.gameObject.SetActive(IsOwner);listener.enabled=IsOwner;
+            All.Add(this);CrestCorpsePhysics.IgnoreNewActor(gameObject);flash=weapon?weapon.GetComponentInChildren<Light>(true):null;if(flash)flash.enabled=false;cc=GetComponent<CharacterController>();cc.enabled=IsOwner;view.gameObject.SetActive(IsOwner);listener.enabled=IsOwner;
             if(body){body.enabled=!IsOwner;var col=body.GetComponent<Collider>();if(col)col.enabled=!IsOwner;}
             sound=gameObject.AddComponent<AudioSource>();sound.playOnAwake=false;sound.spatialBlend=IsOwner?0:1;sound.maxDistance=60;
             if(IsServer)
@@ -52,7 +52,7 @@ namespace SectorCrest.FullGame
             }
             if(!IsOwner)return;
             if(CrestAILab.Current && CrestAILab.Current.Inspecting)return;
-            Presentation();if(flash)flash.enabled=Time.time<shotUntil-0.09f;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null)return;
+            Presentation();if(flash)flash.enabled=false;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null)return;
             if(k.escapeKey.wasPressedThisFrame){bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;}
             if(Cursor.lockState!=CursorLockMode.Locked){if(m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
             if(!Alive)return;
@@ -112,16 +112,35 @@ namespace SectorCrest.FullGame
             if(!Alive || Reloading.Value || Magazines[Selected.Value]<=0 || Time.time<serverFireAt || !float.IsFinite(direction.x) || !float.IsFinite(direction.y) || !float.IsFinite(direction.z) || direction.sqrMagnitude<0.5f)return;
             direction.Normalize();serverFireAt=Time.time+Gun["shotInterval"].F(0.2f);Magazines[Selected.Value]--;int charge=0;
             if(AmmoMode.Value==1 && PushCharges.Value>0){PushCharges.Value--;charge=1;}if(AmmoMode.Value==2 && BlastCharges.Value>0){BlastCharges.Value--;charge=2;}
-            CrestCombat.Fire(this,transform.position+Vector3.up*0.65f,direction,charge);
-            ShotRpc(Selected.Value,Magazines[Selected.Value]==0);
+            Vector3[] endpoints=CrestCombat.Fire(this,transform.position+Vector3.up*0.65f,direction,charge);
+            ShotRpc(Selected.Value,Magazines[Selected.Value]==0,direction,endpoints);
         }
         float serverFireAt;
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound)
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound,Vector3 direction,Vector3[] endpoints)
         {
-            var appearance=GetComponent<CrestWeaponAppearance>();if(appearance && appearance.Ready)appearance.Fire(lastRound);
-            if(IsOwner && (!appearance || !appearance.Ready) && iskraClips){iskraClips.Play(lastRound?"FireEmpty":"Fire",false,0.14f,true);shotUntil=Time.time+0.14f;}
+            var appearance=GetComponent<CrestWeaponAppearance>();
+            Transform output=ShotMuzzle(index,appearance);
+            if(output)
+            {
+                CrestShotFx.Burst(index,output,direction,transform);
+                if(endpoints!=null)foreach(var endpoint in endpoints)CrestShotFx.Trace(index,output,endpoint);
+            }
+            if(appearance && appearance.Ready && Selected.Value==index)appearance.Fire(lastRound);
+            if(IsOwner && index==0 && (!appearance || !appearance.Ready) && iskraClips){iskraClips.Play(lastRound?"FireEmpty":"Fire",false,0.14f,true);shotUntil=Time.time+0.14f;}
             var clip=CrestAudio.Shot(index);
             if(clip)sound.PlayOneShot(clip,0.6f);
+        }
+        Transform ShotMuzzle(int index,CrestWeaponAppearance appearance)
+        {
+            if(appearance && appearance.TryShotMuzzle(index,out var point) && point)return point;
+            return index==0 && IsOwner && muzzle && muzzle.gameObject.activeInHierarchy ? muzzle : null;
+        }
+        // Only the visual is offset. CrestProjectile still starts and collides at the original server pose.
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
+        public void LaunchShotVisualRpc(int index,Vector3 origin,Vector3 velocity,int color,float life,bool gravity)
+        {
+            Transform point=ShotMuzzle(index,GetComponent<CrestWeaponAppearance>());
+            CrestEffects.Projectile(origin,velocity,color,life,gravity,point?point.position-origin:Vector3.zero,transform);
         }
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]public void ImpulseRpc(Vector3 impulse,float slow=0){externalVelocity+=impulse;stumbleUntil=Mathf.Max(stumbleUntil,Time.time+slow);}
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]public void TeleportRpc(Vector3 position){SetPosition(position);pitch=0;vertical=0;}

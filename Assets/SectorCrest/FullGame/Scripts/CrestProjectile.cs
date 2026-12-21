@@ -5,13 +5,14 @@ namespace SectorCrest.FullGame
 public class CrestProjectile:MonoBehaviour
     {
         static int serial;int streamId;Vector3 velocity;float damage,radius,end;bool acid,gravity;Transform owner;
-        public static void Spawn(Vector3 from,Vector3 velocity,float damage,float radius,float lifetime,bool acid,Transform owner,bool gravity=false,int color=0x9eff23)
+        public static void Spawn(Vector3 from,Vector3 velocity,float damage,float radius,float lifetime,bool acid,Transform owner,bool gravity=false,int color=0x9eff23,CrestPlayer shooter=null,int weaponIndex=-1)
         {
             var go=new GameObject("Server projectile");go.transform.SetParent(CrestSession.Instance.transform);go.transform.position=from;var p=go.AddComponent<CrestProjectile>();p.velocity=velocity;p.damage=damage;p.radius=radius;p.end=Time.time+lifetime;p.acid=acid;p.owner=owner;p.gravity=gravity;
             if(acid){
                 p.streamId=++serial;
                 CrestSession.Instance.Effect(65,from,velocity,p.streamId,lifetime,radius);
-            }else CrestSession.Instance.Projectile(from,velocity,color,lifetime,gravity);
+            }else if(shooter)shooter.LaunchShotVisualRpc(weaponIndex,from,velocity,color,lifetime,gravity);
+            else CrestSession.Instance.Projectile(from,velocity,color,lifetime,gravity);
         }
         void Update()
         {
