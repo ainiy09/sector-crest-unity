@@ -9,7 +9,7 @@ namespace SectorCrest.FullGame
         {
             public float distance;
             public Vector3 point;
-            public int zone;
+            public int zone;public bool reservoir;
             public CrestEnemy enemy;
             public Collider other;
         }
@@ -23,7 +23,7 @@ namespace SectorCrest.FullGame
             public int[][] triangles;
             public int[][] regions;
             public int frame=-1,constant;
-            public Vector3[] vertices;
+            public Vector3[] vertices,restPoints;public float tankOffset;
             public MeshCollider query;
             public MeshFilter proxy;
             public int overlayMask=-1;
@@ -93,9 +93,45 @@ namespace SectorCrest.FullGame
                 surfaces.Add(s);
             }
         }
+        // Interpolate the impact back into the unposed mesh, so a moving arm or back hit cannot trigger the tank.
+        bool Reservoir(Surface s,int a,int b,int c,float u,float w,Vector3 point)
+        {
+            if(actor.Id!="bomber")return false;
+            if(s.original.isReadable){
+                if(s.restPoints==null){
+                    s.restPoints=s.original.vertices;
+                    // Mirrored X on glTFast. Detect the side using the crown of the supplied 7812-vertex rig.
+                    if(s.restPoints.Length==7812){
+                        var top=s.restPoints[0];
+                        foreach(var pt in s.restPoints)if(pt.y>top.y)top=pt;
+                        s.tankOffset=Mathf.Sign(top.x-s.original.bounds.center.x)*.02737f;
+                    }
+                }
+                var verts=s.restPoints;
+                Vector3 v=verts[a]*(1-u-w)+verts[b]*u+verts[c]*w;
+                var bounds=s.original.bounds;
+                float h=bounds.size.y;
+                if(h>.001f){
+                    float x=(v.x-bounds.center.x)/h,y=(v.y-bounds.min.y)/h,z=(v.z-bounds.center.z)/h;
+                    x-=s.tankOffset;
+                    return z>.079f && x*x/.00754f+(y-.67f)*(y-.67f)/.00878f<=1;
+                }
+            }
+            var local=actor.transform.InverseTransformDirection(point-actor.transform.position)/Mathf.Max(.1f,actor.Height);
+            return local.z>.075f && local.x*local.x/.011f+(local.y-.17f)*(local.y-.17f)/.0064f<=1;
+        }
+        static readonly Dictionary<(Mesh,int,int,int),(int[][] triangles,int[][] regions)> topology=
+            new Dictionary<(Mesh,int,int,int),(int[][],int[][])>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetTopology()=>topology.Clear();
         void Prepare(Surface s)
         {
             s.Pose();if(s.triangles!=null)return;
+            var key=(s.original,actor.Kind.Value,actor.Phase.Value,s.constant);
+            bool reusable=s.skin && s.original.isReadable;
+            if(reusable && topology.TryGetValue(key,out var saved)){
+                s.triangles=saved.triangles;s.regions=saved.regions;return;
+            }
             Mesh source=s.skin?s.baked:s.original;
             s.triangles=new int[source.subMeshCount][];s.regions=new int[source.subMeshCount][];
             int[] labels=null;
@@ -144,6 +180,7 @@ namespace SectorCrest.FullGame
                     parts[k/3]=z;
                 }
             }
+            if(reusable)topology[key]=(s.triangles,s.regions);
         }
         bool Visible(Surface s)=>s.renderer && s.renderer.gameObject.activeInHierarchy && (s.renderer.enabled || s.proxy) && (s.constant!=8 || actor.Shield.Value>0);
         public bool Trace(Ray ray,float limit,out Hit hit)
@@ -174,7 +211,7 @@ namespace SectorCrest.FullGame
                         var t=origin-a;float u=Vector3.Dot(t,p)/det;if(u<0 || u>1)continue;
                         var q=Vector3.Cross(t,e1);float w=Vector3.Dot(direction,q)/det;if(w<0 || w+u>1)continue;
                         float dist=Vector3.Dot(e2,q)/det;if(dist<0 || dist>=hit.distance)continue;
-                        found=true;hit=new Hit{enemy=actor,zone=zone,point=ray.GetPoint(dist),distance=dist};
+                        found=true;hit=new Hit{enemy=actor,zone=zone,point=ray.GetPoint(dist),distance=dist,reservoir=zone==0 && Reservoir(s,tri[i],tri[i+1],tri[i+2],u,w,ray.GetPoint(dist))};
                     }
                 }
             }
@@ -281,7 +318,12 @@ namespace SectorCrest.FullGame
                         for(int k=0;k<tri.Length;k+=3)
                         {
                             int z=s.regions[j][k/3];if((removed&(1<<z))!=0)continue;
-                            for(int c=0;c<3;c++){indices.Add(tri[k+c]);colors.Add(palette[z]);}
+                            Color tint=palette[z];
+                            if(z==0 && actor.Id=="bomber"){
+                                var mid=(s.vertices[tri[k]]+s.vertices[tri[k+1]]+s.vertices[tri[k+2]])/3;
+                                if(Reservoir(s,tri[k],tri[k+1],tri[k+2],1f/3,1f/3,s.renderer.transform.TransformPoint(mid)))tint=new Color(1,.29f,0);
+                            }
+                            for(int c=0;c<3;c++){indices.Add(tri[k+c]);colors.Add(tint);}
                         }
                     }
                     s.mapping=indices.ToArray();s.display=new Vector3[s.mapping.Length];

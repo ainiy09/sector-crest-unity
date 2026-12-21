@@ -62,8 +62,8 @@ namespace SectorCrest.FullGame
             if(!ladder)
             {
                 if(cc.isGrounded && vertical<0)vertical=-2;
-                if(cc.isGrounded && Time.time>=retryAt && k.spaceKey.wasPressedThisFrame)vertical=Mathf.Sqrt(2*CrestData.Player["gravity"].F(11.5f)*CrestData.Player["jumpHeight"].F(1.89f));
-                vertical-=CrestData.Player["gravity"].F(11.5f)*Time.deltaTime;
+                if(cc.isGrounded && Time.time>=retryAt && k.spaceKey.wasPressedThisFrame)vertical=Mathf.Sqrt(2*(CrestData.Player["gravity"].F(11.5f)*1.78f)*CrestData.Player["jumpHeight"].F(1.89f));
+                vertical-=(CrestData.Player["gravity"].F(11.5f)*1.78f)*Time.deltaTime;
                 float speed=CrestData.Player[k.leftShiftKey.isPressed?"runSpeed":"walkSpeed"].F(5.2f)*(1+Level(6)*CrestData.Upgrade(6)["perLevel"].F());if(Time.time<stumbleUntil)speed*=0.35f;
                 cc.Move((transform.right*move.x*speed+transform.forward*move.y*speed+Vector3.up*vertical+externalVelocity)*Time.deltaTime);
             }

@@ -47,7 +47,7 @@ namespace SectorCrest.FullGame
                     {
                         if(!hitEnemies.Add(enemy))continue;
                         
-                        enemy.Strike(hit.zone,damage,ray,hit.point,p,pellets,Vector3.Distance(from,hit.point),charges==1);
+                        enemy.Strike(hit.zone,damage,ray,hit.point,p,pellets,Vector3.Distance(from,hit.point),charges==1,hit.reservoir);
                         if(charges==1)enemy.Push(ray*6*CrestData.Load("config/ammo/push.json")["force"].F(1.34f));
                         string effect=gun["effect"].S();
                         if(effect=="ice")enemy.Freeze(enemy.Boss?gun["bossFreezeDuration"].F(1.45f):gun["freezeDuration"].F(3.25f));

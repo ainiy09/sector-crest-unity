@@ -164,7 +164,9 @@ namespace SectorCrest.FullGame
                 (!overrideGoal && sees && slot>=0 && NavMesh.Raycast(fallback,hit.position,out _,NavMesh.AllAreas)))
             {
                 slot=-1;
-                if(!NavMesh.SamplePosition(fallback,out hit,2,NavMesh.AllAreas))return;
+                if(!NavMesh.SamplePosition(fallback,out hit,2,NavMesh.AllAreas)){
+                    if(!target || !NavMesh.SamplePosition(target.transform.position-Vector3.up,out hit,2,NavMesh.AllAreas))return;
+                }
             }
             agent.SetDestination(hit.position);
         }

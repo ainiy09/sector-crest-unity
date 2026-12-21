@@ -35,7 +35,7 @@ namespace SectorCrest.FullGame
             AnimationClip clip=Array.Find(clips,c=>c && c.name==name);if(!clip)return false;
             playing=name;looping=loop;elapsed=0;length=Mathf.Max(.001f,clip.length);speed=seconds>0?length/seconds:1;blend=0;
             if(legacy)
-            {if(!legacy.GetClip(name))legacy.AddClip(clip,name);legacy[name].wrapMode=loop?WrapMode.Loop:WrapMode.ClampForever;legacy[name].speed=0;legacy.Play(name);return true;}
+            {if(legacy.GetClip(name)!=clip){if(legacy.GetClip(name))legacy.RemoveClip(name);legacy.AddClip(clip,name);}legacy[name].wrapMode=loop?WrapMode.Loop:WrapMode.ClampForever;legacy[name].speed=0;legacy.Play(name);return true;}
             if(!graph.IsValid())return false;
             if(previous.IsValid()){graph.Disconnect(mixer,1);graph.DestroyPlayable(previous);}
             if(current.IsValid()){graph.Disconnect(mixer,0);previous=current;graph.Connect(previous,0,mixer,1);}

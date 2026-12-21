@@ -18,9 +18,36 @@ namespace SectorCrest.FullGame
         static CrestVisualLibrary cached;
         public static CrestVisualLibrary Current { get { if(!cached)cached=Resources.Load<CrestVisualLibrary>("SectorCrest/FullGame/VisualLibrary");return cached; } }
         public Entry Find(string key){foreach(var entry in entries)if(entry.key==key)return entry;return null;}
+        // One untouched, inactive visual per common type. No recycled state from dismembered actors.
+        static readonly Dictionary<string,GameObject> spare=new Dictionary<string,GameObject>();
+        static readonly string[] warmIds={"enemy/grunt","enemy/bomber","enemy/runner","enemy/spitter"};
+        static int next;
+        static Transform stock;
+        public static void BeginStock(){
+            spare.Clear();next=0;
+            var holder=new GameObject("Inactive enemy stock");
+            holder.SetActive(false);stock=holder.transform;stock.SetParent(CrestMap.Root.transform,false);
+            if(Current)CrestAnimationBank.Resolve(warmIds[0]);
+        }
+        public static void WarmOne(){
+            if(!stock || !Current)return;
+            for(int step=0;step<warmIds.Length;step++){
+                string id=warmIds[next++%warmIds.Length];
+                if(spare.TryGetValue(id,out var exists) && exists)continue;
+                var entry=CrestAnimationBank.Resolve(id) ?? Current.Find(id);
+                if(entry==null || !entry.prefab)continue;
+                spare[id]=Create(entry,stock,id);return;
+            }
+        }
         public static GameObject Spawn(string key,Transform parent,out Entry entry)
         {
-            entry=Current?Current.Find(key):null;if(entry==null || !entry.prefab)return null;
+            entry=CrestAnimationBank.Resolve(key) ?? (Current?Current.Find(key):null);if(entry==null || !entry.prefab)return null;
+            if(spare.TryGetValue(key,out var ready) && ready){
+                spare.Remove(key);ready.transform.SetParent(parent,false);return ready;
+            }
+            return Create(entry,parent,key);
+        }
+        static GameObject Create(Entry entry,Transform parent,string key){
             var go=Instantiate(entry.prefab,parent,false);go.name=key;
             foreach(var collider in go.GetComponentsInChildren<Collider>(true)){collider.enabled=false;Destroy(collider);}
             foreach(var animation in go.GetComponentsInChildren<Animation>(true))animation.enabled=false;
@@ -45,7 +72,7 @@ namespace SectorCrest.FullGame
                         if(!snapshot)snapshot=new Mesh();snapshot.Clear();
                         // localBounds may include animation envelopes and is not the posed mesh.
                         // Scale is applied once by localToWorldMatrix, never baked a second time.
-                        skin.BakeMesh(snapshot,true);vertices.Clear();snapshot.GetVertices(vertices);
+                        skin.BakeMesh(snapshot,false);vertices.Clear();snapshot.GetVertices(vertices);
                         foreach(var vertex in vertices)Include(ref measured,ref hasPoint,matrix.MultiplyPoint3x4(vertex));
                     }
                     else

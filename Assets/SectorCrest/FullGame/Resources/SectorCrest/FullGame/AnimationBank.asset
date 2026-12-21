@@ -1,0 +1,461 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf01ff6dccb6477595e0094514db4014, type: 3}
+  m_Name: AnimationBank
+  m_EditorClassIdentifier: Assembly-CSharp::SectorCrest.FullGame.CrestAnimationBank
+  slots:
+  - original:
+      key: enemy/grunt
+      source: assets/models/mobs/grunt.glb
+      prefab: {fileID: 8771091787928289351, guid: 82247ea679e54574fbd1811dc1b1dfc9, type: 3}
+      clips:
+      - {fileID: 7400000, guid: cc9b9e2edfb95424ca16b1be1095180a, type: 2}
+      - {fileID: 7400000, guid: d56e6703b79dd4e41baf890fbf13ca19, type: 2}
+      - {fileID: 7400000, guid: cc7e4083cfa3ee94789225813708b86a, type: 2}
+      - {fileID: 7400000, guid: 6ac2be800b4f7d747bfb69dcc5b344a1, type: 2}
+      - {fileID: 7400000, guid: 7a5b6be3105a42640b2abee7631bb5cc, type: 2}
+      - {fileID: 7400000, guid: eb2cf981b8291764fb4b95e3c107cd04, type: 2}
+      - {fileID: 7400000, guid: 4b0e3f7c0647a5c48bf456d1a16fcdbd, type: 2}
+      - {fileID: 7400000, guid: bfce97733c69f70429128fac114e1813, type: 2}
+      - {fileID: 7400000, guid: 7897637059d95c343bde799f53dce13e, type: 2}
+      - {fileID: 7400000, guid: 84ff3270993b03e4da6eb798613a530f, type: 2}
+      - {fileID: 7400000, guid: 8ef284a95087a134884865f681cce2b0, type: 2}
+      - {fileID: 7400000, guid: 14b6a8e47fe358248ba4024222a945f9, type: 2}
+      - {fileID: 7400000, guid: 72d97ddf7dfd1fc45b3ab000d8914c22, type: 2}
+      - {fileID: 7400000, guid: fbbb573899a89b74ca422d29d907522a, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 688564a5cf0178e0fd803f0fdd64d801
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/runner
+      source: assets/models/mobs/runner.glb
+      prefab: {fileID: 8771091787928289351, guid: 50524d69580229d40bf4d2ebac7bf1ff, type: 3}
+      clips:
+      - {fileID: 7400000, guid: c23f37c6559e6eb4097780d60b26edec, type: 2}
+      - {fileID: 7400000, guid: 9adfe1dd04d3ac941ab3b80c98244edd, type: 2}
+      - {fileID: 7400000, guid: d505ae23121b0d64ca432efab4a4432f, type: 2}
+      - {fileID: 7400000, guid: 8be59e651574fed459ec31ef032cb87e, type: 2}
+      - {fileID: 7400000, guid: cb8b5baf2ecfbf14f8554961c5fdcd4a, type: 2}
+      - {fileID: 7400000, guid: 917991b35841f9447b99fa97b4c9c2cd, type: 2}
+      - {fileID: 7400000, guid: 7650c854685a48248bc03470ef55b1e9, type: 2}
+      - {fileID: 7400000, guid: 6c6b2af62ab8bb04e88f659f3b7c78b9, type: 2}
+      - {fileID: 7400000, guid: 42e0b87252e0e1d498bc1503c953910c, type: 2}
+      - {fileID: 7400000, guid: acdcd9e4f6317e84a9965168ead5775f, type: 2}
+      - {fileID: 7400000, guid: 0d9711e88b397954999cd16cd2943749, type: 2}
+      - {fileID: 7400000, guid: 1373f04a54219504f82c031d6e16e54e, type: 2}
+      - {fileID: 7400000, guid: 0d2a7644a356533438dd3d21f40e0613, type: 2}
+      - {fileID: 7400000, guid: e60978d0c9678c44d903adb2b5f06f1e, type: 2}
+      - {fileID: 7400000, guid: a3dc78ef6522e1346addca4bc61f84dd, type: 2}
+      - {fileID: 7400000, guid: d4e8d16181d5c784f807872718bfffd6, type: 2}
+      - {fileID: 7400000, guid: 1327bcaebbd915a4e9a62e87f76966e5, type: 2}
+      - {fileID: 7400000, guid: e469530e3bce4354e958169221b2f544, type: 2}
+      - {fileID: 7400000, guid: ec5885219cb84544098fa57151c18600, type: 2}
+      - {fileID: 7400000, guid: 4198777160bf6d747b2fb64e4c8d0106, type: 2}
+      - {fileID: 7400000, guid: 264062dd89a3a9241a41074ce3cd6e0f, type: 2}
+      - {fileID: 7400000, guid: 476948685d2e7e545a3d74a64dff225d, type: 2}
+      - {fileID: 7400000, guid: b88d2616c8a24924e8285160d1e3ac38, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 56ae4b4ed211cd72cb24ada425e552b7
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/bomber
+      source: assets/models/mobs/bomber.glb
+      prefab: {fileID: 8771091787928289351, guid: bd4d5a1bc0d4b884a97c80656b84417e, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 102d2a63758af6842b66222e541fd097, type: 2}
+      - {fileID: 7400000, guid: d89a6fb693090c845b314471b3003988, type: 2}
+      - {fileID: 7400000, guid: e9002111257b37d4293ab334eacbc67b, type: 2}
+      - {fileID: 7400000, guid: 200ac6cb71c1dd44f9314d6afc3a0b28, type: 2}
+      - {fileID: 7400000, guid: ceb36464612d9a14f9461d7994372f06, type: 2}
+      - {fileID: 7400000, guid: 9eaf222d09fd945439cf43a3f3a082b1, type: 2}
+      - {fileID: 7400000, guid: fbfc4d3cc92e80849a60e46c73fa9b8b, type: 2}
+      - {fileID: 7400000, guid: a34b730f5bd74e34ba997c4a5d0df5ce, type: 2}
+      - {fileID: 7400000, guid: bcaa6776cbde7374e8e915f00c003044, type: 2}
+      - {fileID: 7400000, guid: 6fc1a5309c1225947be23cc64683c687, type: 2}
+      - {fileID: 7400000, guid: 1b408c6c21585ad4aba05f679e8c1282, type: 2}
+      - {fileID: 7400000, guid: ebb0640cd11f3884d83eeed314718d04, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: efc00ce1fb2d47477e9afe66d1de11c7
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/spitter
+      source: assets/models/mobs/spitter.glb
+      prefab: {fileID: 8771091787928289351, guid: eec9f83999f006c4c90b450f400c8328, type: 3}
+      clips:
+      - {fileID: 7400000, guid: f214e4204e1ca9b47abda5715ce26c4f, type: 2}
+      - {fileID: 7400000, guid: ccbf369905697cb4388720bf33ef9399, type: 2}
+      - {fileID: 7400000, guid: d67213cd33495d8429386467fd1b9cd8, type: 2}
+      - {fileID: 7400000, guid: eda1fd8c42c390a4c82ad5b8b8daa3fa, type: 2}
+      - {fileID: 7400000, guid: c1b67374b53b29b42b95d3673cd16da2, type: 2}
+      - {fileID: 7400000, guid: 8bf5bf162c8e7224583ada0471a05164, type: 2}
+      - {fileID: 7400000, guid: 141a2b1c414022344b3710a12b36b9ff, type: 2}
+      - {fileID: 7400000, guid: e8e67a73f9462a04786dc1133297ca51, type: 2}
+      - {fileID: 7400000, guid: 41d5b2437149cab4eb3acbf1c597e0c0, type: 2}
+      - {fileID: 7400000, guid: 55d3ba309697a3544aba47647f3132ef, type: 2}
+      - {fileID: 7400000, guid: d1a0c337f7ae7f74c9fc52d7c9535acd, type: 2}
+      - {fileID: 7400000, guid: 20a895f294dddbf44960a7146edd862a, type: 2}
+      - {fileID: 7400000, guid: 1114e615663bdd54c80dadccbbdd3727, type: 2}
+      - {fileID: 7400000, guid: 16b25dd415420a54baabd3fbb3e190a3, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 23becdda4dbf8fcebb9e9ee8ab8db9d5
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/brute
+      source: assets/models/mobs/brute.glb
+      prefab: {fileID: 8771091787928289351, guid: 49ed7997db734cc4782975b20b0884d5, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 47576c19cda8d8f4f8b8777c7200dd19, type: 2}
+      - {fileID: 7400000, guid: 932182938715a984986ca4a3680737ff, type: 2}
+      - {fileID: 7400000, guid: 1c05812572c22d54cbdf41eb82f01407, type: 2}
+      - {fileID: 7400000, guid: dbafceb45b20383468bed3fc4ab405e7, type: 2}
+      - {fileID: 7400000, guid: 8f567a7cc7264e841bff9242b61959fe, type: 2}
+      - {fileID: 7400000, guid: 47129327a6a86184ca219469c704b92a, type: 2}
+      - {fileID: 7400000, guid: dd171086aeeed074cab9ab0c99adc9d0, type: 2}
+      - {fileID: 7400000, guid: d339425954f404049a308ae4e3d1c96e, type: 2}
+      - {fileID: 7400000, guid: 994d11bb3c5ed9b4e832de966ca55ce4, type: 2}
+      - {fileID: 7400000, guid: a7810862946b6944c9b4894991f3f5fb, type: 2}
+      - {fileID: 7400000, guid: 9eb0b52e03473e647b6a952ba6ef5e32, type: 2}
+      - {fileID: 7400000, guid: 3b984eef8bfac9b479cc818e5bd7ddc5, type: 2}
+      - {fileID: 7400000, guid: c0e1b9c4c18f79f4eb49be11552fc24b, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 8d357b96b0fc52f721abb139db84bd39
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/stalker
+      source: assets/models/mobs/stalker.glb
+      prefab: {fileID: 8771091787928289351, guid: b83c030acff95af459195e0326137514, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 62fcc1ec9e7bf0248b1c78cbfac0ca18, type: 2}
+      - {fileID: 7400000, guid: 5183292c6a940b64a92a9404c8220170, type: 2}
+      - {fileID: 7400000, guid: 16bab3e4f4caf4d4fa170a4418a29ed4, type: 2}
+      - {fileID: 7400000, guid: 727a850c98580784c9b0fa0fc532c586, type: 2}
+      - {fileID: 7400000, guid: 644c16b09659db3489542b701614b28b, type: 2}
+      - {fileID: 7400000, guid: 4a96e5136a1bf29439cdad3f1ae5e086, type: 2}
+      - {fileID: 7400000, guid: 2f8db5eefd7f88c498da4b03b8f6bfd4, type: 2}
+      - {fileID: 7400000, guid: 430928538de9c574a819ab2043453ae3, type: 2}
+      - {fileID: 7400000, guid: a1e3888cad4362d43a4139b4eb863567, type: 2}
+      - {fileID: 7400000, guid: 013c5c650ccde7848bbf2397cae300e1, type: 2}
+      - {fileID: 7400000, guid: 56eb0702bdf0e0a48911759328344dd3, type: 2}
+      - {fileID: 7400000, guid: cf9e5e8d570d5934db3ae7a5c45a6b7e, type: 2}
+      - {fileID: 7400000, guid: 58fc6c10e6427c94c91aaaac641a1f6a, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 5065c276f15f2bcba8e4742682d1f4a2
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/screecher
+      source: assets/models/mobs/screecher.glb
+      prefab: {fileID: 8771091787928289351, guid: e2cd0cd6b4ff9d04e8987cde2a66f124, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 92caa88d97643454ca218ec4a46ce61b, type: 2}
+      - {fileID: 7400000, guid: 195cc400e4d68fc4bb0b691c614014f5, type: 2}
+      - {fileID: 7400000, guid: 1fab74f655b243046b4bb9530670f93c, type: 2}
+      - {fileID: 7400000, guid: 3304435198d8b4e4eb5f840d1db6e0aa, type: 2}
+      - {fileID: 7400000, guid: 97a09202ba7a957488cc9d3ac6ba8fe2, type: 2}
+      - {fileID: 7400000, guid: 380dfdd2f45dd81438166578eb4c7013, type: 2}
+      - {fileID: 7400000, guid: 85d5242b8b34d6a45910ab0c81242b44, type: 2}
+      - {fileID: 7400000, guid: eb4f31f63f876f246ad39878e0f993d8, type: 2}
+      - {fileID: 7400000, guid: 3a4037888121ddc4db64fa86c5f9eaea, type: 2}
+      - {fileID: 7400000, guid: 8d98e42a3b7de224ca3215d8ca261af0, type: 2}
+      - {fileID: 7400000, guid: 399c98d404452bb469dafcad4db98b1e, type: 2}
+      - {fileID: 7400000, guid: d33f68f3d1289e1418845c3f223c06da, type: 2}
+      - {fileID: 7400000, guid: de8fca87aa8bf954eac54a624c016ec5, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 7d5733b32c6222b32b7fbb06f202c225
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/biohead
+      source: assets/models/mobs/biohead.glb
+      prefab: {fileID: 7628333686471418637, guid: dbf992e477a51444f861f50817b8cb78, type: 3}
+      clips: []
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: d594302f57de6b192e49b9b8b0be8472
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/shield
+      source: assets/models/mobs/staven-1.glb
+      prefab: {fileID: 8771091787928289351, guid: 1201e2328eb29834da178f887b2874ff, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 7720194b06c53524c9290ee5dcb5ebe5, type: 2}
+      - {fileID: 7400000, guid: 3df42b55b98cd7e4c8ef108d2a010af8, type: 2}
+      - {fileID: 7400000, guid: 01505cd2d3bbd0d4585f70aadc09c443, type: 2}
+      - {fileID: 7400000, guid: 13a6454fd8711e14aa216b8c669a3c0d, type: 2}
+      - {fileID: 7400000, guid: 9a8d41ebd0435da4e99d54bcfabf39ea, type: 2}
+      - {fileID: 7400000, guid: 0b2078c0ffbad92449905b41a621b0d2, type: 2}
+      - {fileID: 7400000, guid: 9a0d8a3da710949498e7d8db2c2726e3, type: 2}
+      - {fileID: 7400000, guid: 98b0f983c0c49f845bad9d8460cdf6b8, type: 2}
+      - {fileID: 7400000, guid: 1f9cfe3b58a4f8d47b8af15a55df9442, type: 2}
+      - {fileID: 7400000, guid: 13cbac04ba7a92e47974b259f7a09a2d, type: 2}
+      - {fileID: 7400000, guid: 753e1358bffec50458f77b211e489f77, type: 2}
+      - {fileID: 7400000, guid: bf1308f595761574fab9124fff0f4a9b, type: 2}
+      - {fileID: 7400000, guid: cdfc0e156167ba84897413d9582b30f8, type: 2}
+      - {fileID: 7400000, guid: 63b03cf04a05cbf4aa2160818d41acf6, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: ee0ddb297f8442c10605f9f75aef6381
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/healer
+      source: assets/models/mobs/shovnik-1.glb
+      prefab: {fileID: 8771091787928289351, guid: 3948158eae747e742bf0efb7fe39ba68, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 5e3b4bec97d0e49498aafabd31e55213, type: 2}
+      - {fileID: 7400000, guid: c0a9c9706115f1d439676ff2bb643c15, type: 2}
+      - {fileID: 7400000, guid: 3d256a4a9073f47498430ca40be024f9, type: 2}
+      - {fileID: 7400000, guid: 939fef683b3999c498395faab238e893, type: 2}
+      - {fileID: 7400000, guid: 4a9430918b05cb9469332b3b60069034, type: 2}
+      - {fileID: 7400000, guid: 0d5ac286ea8e16c4bb2b87a555df0148, type: 2}
+      - {fileID: 7400000, guid: be348c6991ac3ad428b5e1eb85278fe9, type: 2}
+      - {fileID: 7400000, guid: bea4370b1542d71499e5e06129904719, type: 2}
+      - {fileID: 7400000, guid: d39fbe1880171fb44a0a3f41a23f68af, type: 2}
+      - {fileID: 7400000, guid: 01396b2bbd9f7774d9fba7377f1cfa0f, type: 2}
+      - {fileID: 7400000, guid: 86665ac19e5173146939745b21b93620, type: 2}
+      - {fileID: 7400000, guid: 95a5153fd9aaf0048b09f35acc762aa6, type: 2}
+      - {fileID: 7400000, guid: 9cdf7b9a615dfb54c94cc4295f25d4e4, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: d9d58ac5790efb43395df94d5adbb680
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/mimic
+      source: assets/models/mobs/mimic-med.glb
+      prefab: {fileID: 7628333686471418637, guid: af372ba476067b14abf2f991f8d2f921, type: 3}
+      clips: []
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 599f96939e993bc5654f02b8f3c148ee
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/screecher-support
+      source: assets/models/mobs/screecher-support.glb
+      prefab: {fileID: 7628333686471418637, guid: 9b31c14cc74c03d43bd10828702b5101, type: 3}
+      clips: []
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 0f873d7381025d9620cc6f3943573b84
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/shield-heavy
+      source: assets/models/mobs/staven-2.glb
+      prefab: {fileID: 8771091787928289351, guid: ff712bbb5723dab4285ee3969cfa6f91, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 8a65b62813a36f948ba3e8a91bcedcef, type: 2}
+      - {fileID: 7400000, guid: 438eb52b3d2a26d468b1786ca7434cfa, type: 2}
+      - {fileID: 7400000, guid: 0c8f220028e25ec45b1e5b408b424214, type: 2}
+      - {fileID: 7400000, guid: 61e045962b8911542b90973bcef2cf60, type: 2}
+      - {fileID: 7400000, guid: 1f31c123101f7d441b3c713c560b53a5, type: 2}
+      - {fileID: 7400000, guid: dc77367c02d6bc742b9d043f7871b1e8, type: 2}
+      - {fileID: 7400000, guid: c13b1d2feca963e428f13ef58a4ba970, type: 2}
+      - {fileID: 7400000, guid: 7fe65abf62c6d2f4e80964837f1f01d7, type: 2}
+      - {fileID: 7400000, guid: 9bde8927b541a664694273b302e02f6c, type: 2}
+      - {fileID: 7400000, guid: 09bbd212de26c604995254f63c4b4b69, type: 2}
+      - {fileID: 7400000, guid: 4acdd8103cd2f1a42a4f8459a3820e40, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 0bd40c46928cde44fa043549e7f1b738
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/mimic-armor
+      source: assets/models/mobs/mimic-armor.glb
+      prefab: {fileID: 7628333686471418637, guid: 3859b7ba18162b2429867a431dabf54f, type: 3}
+      clips: []
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 248dc35f5ffaf1874da387eb246ca8e0
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/healer-bug
+      source: assets/models/mobs/shovnik-2.glb
+      prefab: {fileID: 7628333686471418637, guid: 32aa05894c7d18e409a7a8f3909f31dc, type: 3}
+      clips: []
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: db5e8a416310834a6a2ef158332cfc4b
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/healer-beam
+      source: assets/models/mobs/shovnik-3.glb
+      prefab: {fileID: 8771091787928289351, guid: 72fbd382ea08831468db9ff1f7695dc5, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 9710ecb29bf18964dbad56503a454511, type: 2}
+      - {fileID: 7400000, guid: 4d6db2a8cd666d943b23ee10886af2c0, type: 2}
+      - {fileID: 7400000, guid: b1c5d5dbbda42f34584f717d0405db65, type: 2}
+      - {fileID: 7400000, guid: afb6ed957167fb34792f46b5824ba8c7, type: 2}
+      - {fileID: 7400000, guid: 4bbdfd5cb34f51c42ab9e27311f2c8a9, type: 2}
+      - {fileID: 7400000, guid: 789d55b0b8788ec4a9f5a34733ea1f62, type: 2}
+      - {fileID: 7400000, guid: c02982728b4f8d142a6b33c3a82770e5, type: 2}
+      - {fileID: 7400000, guid: 7735854bf73d93e4886a05da357be996, type: 2}
+      - {fileID: 7400000, guid: f714befce52d1a14ea1323d57cfba75a, type: 2}
+      - {fileID: 7400000, guid: 0afbc310ace4c184cba813da136909cb, type: 2}
+      - {fileID: 7400000, guid: 139c4f8bfe2674d47986ed07222bf34f, type: 2}
+      - {fileID: 7400000, guid: df6556d55e015054c8df5648530dc9c2, type: 2}
+      - {fileID: 7400000, guid: 068687fac1c2e1f4bb00b90d16fe18e3, type: 2}
+      - {fileID: 7400000, guid: 7790a47e4a7d712449e70cdb4bc2e2dc, type: 2}
+      - {fileID: 7400000, guid: e3343bf4eb9a5a44694c67fe2e6d50ba, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: b847be73e338f5f1ad20fdc56831f2ee
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/armor
+      source: assets/models/bosses/armor.glb
+      prefab: {fileID: 8771091787928289351, guid: 48694a264ca814b4aac69f2af3dc0c0c, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 701c50ab422f7904bbe46519ac1cf1d0, type: 2}
+      - {fileID: 7400000, guid: b056d82fae04a4c43b37cd7aae22522d, type: 2}
+      - {fileID: 7400000, guid: f2719dec9b094a9438a31bb83f6ce800, type: 2}
+      - {fileID: 7400000, guid: 997c4a388f6b79a46b6c5ee245bbb6f0, type: 2}
+      - {fileID: 7400000, guid: 141fdf43f571a4f4197b7d1ecff600ee, type: 2}
+      - {fileID: 7400000, guid: 2aa19fc4df20b2b469a7a7823a9004dc, type: 2}
+      - {fileID: 7400000, guid: 903ba8cc6662bd64f9f608638b56bad6, type: 2}
+      - {fileID: 7400000, guid: 90ac2e72c8f63134bb6b4d267adc8a2b, type: 2}
+      - {fileID: 7400000, guid: 87ef501bab9c51c4aa497258ecd431da, type: 2}
+      - {fileID: 7400000, guid: 8dbfc3b4099e5c84ebfbb221f8ed3e40, type: 2}
+      - {fileID: 7400000, guid: 6700bfb6348c5d84098156ea43cb5d93, type: 2}
+      - {fileID: 7400000, guid: 0488108211a21f14f881071f91a7b5e6, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: fdfaed278131cc36783775fe3b21cace
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/venom
+      source: assets/models/bosses/venom-phase-1.glb
+      prefab: {fileID: 8771091787928289351, guid: b1617902fe1c96c4bb2f51fd3b191ca0, type: 3}
+      clips:
+      - {fileID: 7400000, guid: 1938a2803c526c8448c06b0d824a7871, type: 2}
+      - {fileID: 7400000, guid: 12f0b5e0811614041a3ce9fcff56c102, type: 2}
+      - {fileID: 7400000, guid: 2aca168a44513eb40b9e97505817be0a, type: 2}
+      - {fileID: 7400000, guid: 749f8c82a4e57934aba0acdb29075936, type: 2}
+      - {fileID: 7400000, guid: 50528213c9cb93c4cbff6fe6f8cbbda8, type: 2}
+      - {fileID: 7400000, guid: 50ba0ad0244a5684d8135ff6ab16e6bc, type: 2}
+      - {fileID: 7400000, guid: 2ebe5c116968a2445ae30603649ccf72, type: 2}
+      - {fileID: 7400000, guid: e6924276af2691b46afb34d244d3e0c0, type: 2}
+      - {fileID: 7400000, guid: c06c2d02e94e222438f547c7fd7c93ae, type: 2}
+      - {fileID: 7400000, guid: a7f8f22e43c408a43befe9dbc16edb73, type: 2}
+      - {fileID: 7400000, guid: 61fff652521cf56489b9b9d7527b65ff, type: 2}
+      - {fileID: 7400000, guid: daec93a098880794287479bacf305d85, type: 2}
+      - {fileID: 7400000, guid: f9a0eb2b72c39d64787996c061586191, type: 2}
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: a208d9b45c5e023ae1117b541c7dcf7b
+    candidateHash: 
+    donor: 
+  - original:
+      key: enemy/venom-phase-2
+      source: assets/models/bosses/venom-phase-2.glb
+      prefab: {fileID: 7628333686471418637, guid: 99a6036bfd383fc4383f7e918c2769c4, type: 3}
+      clips: []
+    candidate:
+      key: 
+      source: 
+      prefab: {fileID: 0}
+      clips: []
+    useCandidate: 0
+    sourceHash: 84c5373f8cb705028e4eef30164829a5
+    candidateHash: 
+    donor: 

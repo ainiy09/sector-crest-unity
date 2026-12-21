@@ -43,9 +43,12 @@ namespace SectorCrest.FullGame
             Destroy(gameObject,Mathf.Clamp(settings["lifetime"].F(8),1,30));
         }
         public static void IgnoreNewActor(GameObject actor)
-        {foreach(var corpse in active)if(corpse)corpse.IgnoreActor(actor);}
-        void IgnoreActor(GameObject actor)
-        {foreach(var other in actor.GetComponentsInChildren<Collider>(true))if(other && other.enabled)foreach(var shape in shapes)if(shape)Physics.IgnoreCollision(shape,other);}
+        {if(active.Count==0)return;
+            var colliders=actor.GetComponentsInChildren<Collider>(true);
+            foreach(var corpse in active)if(corpse)corpse.IgnoreShapes(colliders);}
+        void IgnoreActor(GameObject actor)=>IgnoreShapes(actor.GetComponentsInChildren<Collider>(true));
+        void IgnoreShapes(Collider[] colliders)
+        {foreach(var other in colliders)if(other && other.enabled)foreach(var shape in shapes)if(shape)Physics.IgnoreCollision(shape,other);}
         Transform Find(string name)
         {
             foreach(var item in model.GetComponentsInChildren<Transform>(true))

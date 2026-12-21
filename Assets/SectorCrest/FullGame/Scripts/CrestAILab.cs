@@ -28,8 +28,8 @@ namespace SectorCrest.FullGame
             }else{
                 observer=new GameObject("Lab observer").AddComponent<Camera>();
                 observer.CopyFrom(p.view);
-                observer.transform.SetPositionAndRotation(new Vector3(0,39,0),Quaternion.Euler(90,0,0));
-                observer.fieldOfView=65;observer.farClipPlane=170;
+                observer.transform.SetPositionAndRotation(new Vector3(0,Mathf.Max(110,150/Mathf.Max(.5f,p.view.aspect)),0),Quaternion.Euler(90,0,0));
+                observer.fieldOfView=65;observer.farClipPlane=360;
                 p.view.enabled=false;observer.enabled=true;
             }
             CursorMode();
@@ -40,7 +40,7 @@ namespace SectorCrest.FullGame
             if(!p || !session || !session.Ready || !session.IsServer)return;
             if(!started){started=true;CursorMode();}
             if(queue.Count>0 && Time.time>=nextSpawn && CrestEnemy.All.Count<60){
-                session.LabSpawn(queue.Dequeue());nextSpawn=Time.time+.12f;
+                if(session.LabSpawn(queue.Peek()))queue.Dequeue();nextSpawn=Time.time+.12f;
             }
             var k=Keyboard.current;if(k==null)return;
             if(k.f1Key.wasPressedThisFrame){panel=!panel;CursorMode();}
@@ -54,7 +54,7 @@ namespace SectorCrest.FullGame
             var forward=Quaternion.Euler(0,t.eulerAngles.y,0);
             Vector3 axis=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),
                 (k.eKey.isPressed?1:0)-(k.qKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
-            t.position+=forward*axis.normalized*Time.deltaTime*(k.leftShiftKey.isPressed?22:9);
+            t.position+=forward*axis.normalized*Time.deltaTime*(k.leftShiftKey.isPressed?42:15);
         }
         void Add(int count,bool mix=false)
         {

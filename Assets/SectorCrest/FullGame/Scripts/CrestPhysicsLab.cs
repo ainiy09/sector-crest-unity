@@ -19,7 +19,7 @@ namespace SectorCrest.FullGame
         void Start()
         {
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
-            CrestEffects.Template=fx;CrestMap.Root=new GameObject("Lab floor");
+            CrestEffects.Template=fx;CrestMap.Root=new GameObject("Lab floor");CrestMap.Root.AddComponent<CrestArenaGravity>();
             Block(new Vector3(0,-.1f,0),new Vector3(24,.2f,24),0x293541);
             for(int i=-10;i<=10;i++)
             {
@@ -94,8 +94,8 @@ namespace SectorCrest.FullGame
                     Vector3 d=(ray.direction+spread*(cam.transform.right*Mathf.Cos(a)+cam.transform.up*Mathf.Sin(a))).normalized;
                     var hits=CrestAnatomy.Cast(ray.origin,d,gun["range"].F(90),null);
                     if(hits.Count==0 || !hits[0].enemy)continue;
-                    var hit=hits[0];target.Strike(hit.zone,gun["damage"].F(39),d,hit.point,null,pellets,Vector3.Distance(ray.origin,hit.point));strikes++;
-                    status=CrestAnatomy.Names[hit.zone]+"  /  "+strikes+"  /  −"+(hp-target.HP.Value).ToString("0.#")+" HP";
+                    var hit=hits[0];target.Strike(hit.zone,gun["damage"].F(39),d,hit.point,null,pellets,Vector3.Distance(ray.origin,hit.point),false,hit.reservoir);strikes++;
+                    status=(hit.reservoir?"Заряд":CrestAnatomy.Names[hit.zone])+"  /  "+strikes+"  /  −"+(hp-target.HP.Value).ToString("0.#")+" HP";
                     if(mask!=target.LostParts.Value)status+=" • отрыв";
                 }
             }
