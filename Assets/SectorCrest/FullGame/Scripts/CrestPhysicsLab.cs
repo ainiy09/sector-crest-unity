@@ -1,3 +1,10 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using System.Linq;
+using SectorCrest.EchoKit;
+using SectorCrest.PoleKit;
+using SectorCrest.IncubatorKit;
+#endif
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Netcode;
@@ -63,6 +70,10 @@ namespace SectorCrest.FullGame
         }
         void Update()
         {
+#if UNITY_EDITOR
+            if(request!=-2) SwitchStand();
+            if(stand)return;
+#endif
             if(step){step=false;Time.timeScale=0;}
             var kb=Keyboard.current;var mouse=Mouse.current;if(kb==null || mouse==null || !session)return;
             if(kb.rKey.wasPressedThisFrame)ResetTarget();
@@ -75,6 +86,9 @@ namespace SectorCrest.FullGame
         }
         void LateUpdate()
         {
+#if UNITY_EDITOR
+            if(stand)return;
+#endif
             if(!cam)return;float h=CrestData.Enemy(kind)["height"].F(1.9f);
             Vector3 pivot=Vector3.up*(h*.48f+(CrestData.MobIds[kind]=="biohead"?.85f:0));
             cam.transform.rotation=Quaternion.Euler(elevation,angle,0);
@@ -106,9 +120,22 @@ namespace SectorCrest.FullGame
         void Step(){Time.timeScale=1;Time.fixedDeltaTime=oldFixed;step=true;}
         void OnGUI()
         {
+#if UNITY_EDITOR
+            if(stand){
+                GUILayout.BeginArea(new Rect(330,8,Mathf.Max(80,Screen.width-338),65));
+                BossButtons();
+                if(GUILayout.Button("Вернуться к мобам"))request=-1;
+                GUILayout.EndArea();
+                return;
+            }
+#endif
             GUILayout.BeginArea(new Rect(8,8,Width,Screen.height-16),GUI.skin.box);
             scroll=GUILayout.BeginScrollView(scroll);
             GUILayout.Label("SECTOR CREST   /   ПОЛИГОН");
+#if UNITY_EDITOR
+            if(session)BossButtons();
+            if(!string.IsNullOrEmpty(problem))GUILayout.Label(problem);
+#endif
             int next=Choose(kind,CrestData.MobIds.Length,CrestData.Enemy(kind)["name"].S());
             if(next!=kind){kind=next;phaseTwo=false;ResetTarget();}
             if(CrestData.MobIds[kind]=="venom"){bool phase=GUILayout.Toggle(phaseTwo,"Вторая фаза");if(phase!=phaseTwo){phaseTwo=phase;ResetTarget();}}
@@ -143,6 +170,88 @@ namespace SectorCrest.FullGame
             GUILayout.Label(title,GUILayout.ExpandWidth(true));if(GUILayout.Button("›",GUILayout.Width(30)))value=(value+1)%count;
             GUILayout.EndHorizontal();return value;
         }
-        void OnDestroy(){if(Current==this){Current=null;Time.timeScale=oldScale;Time.fixedDeltaTime=oldFixed;CrestAnatomy.ClearPieces();CrestCorpsePhysics.ClearAll();}}
+#if UNITY_EDITOR
+        GameObject stand;
+        int request=-2;
+        string problem;
+        readonly string[] files={"Pole","Echo","Incubator"};
+        readonly string[] actions={"Pull Push DualField","Cast MultiCast","LayCocoon Hatch MultiSpawn"};
+        void BossButtons(){
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("Полюс"))request=0;
+            if(GUILayout.Button("Отголосок"))request=1;
+            if(GUILayout.Button("Инкубатор"))request=2;
+            GUILayout.EndHorizontal();
+        }
+        void ClearStand(){
+            if(!stand)return;
+            stand.SetActive(false);
+            foreach(var m in stand.GetComponentsInChildren<MeshCollider>(true).Select(c=>c.sharedMesh).Where(m=>m&&!EditorUtility.IsPersistent(m)).Distinct())
+                Destroy(m);
+            Destroy(stand);
+            stand=null;
+        }
+        void SwitchStand(){
+            int i=request;
+            request=-2;
+            problem=null;
+            ClearStand();
+            if(i>=0)try{
+                string path="Assets/models/"+files[i]+"_Animated.glb";
+                var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if(!asset)throw new System.Exception("Проверь импорт "+path);
+                var clips=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Concat(AnimationUtility.GetAnimationClips(asset)).Where(c=>c).Distinct().ToArray();
+                var required=("Idle Move PhaseTransition IdlePhase2 MovePhase2 Hit Death "+actions[i]).Split(' ');
+                var selected=required.Select(n=>clips.FirstOrDefault(c=>c.name==n)??clips.FirstOrDefault(c=>c.name.StartsWith(n+"_",System.StringComparison.OrdinalIgnoreCase))).ToArray();
+                var missing=required.Where((n,j)=>!selected[j]).ToArray();
+                if(missing.Length>0)throw new System.Exception(path+" — включи импорт клипов glTFast и нажми Apply. Нет "+string.Join(", ",missing));
+                stand=Instantiate(asset,Vector3.zero,Quaternion.identity);
+                var paths=selected.SelectMany(c=>AnimationUtility.GetCurveBindings(c)).Select(b=>b.path).Where(x=>!string.IsNullOrEmpty(x)).Distinct().ToArray();
+                var root=stand.GetComponentsInChildren<Transform>(true).OrderByDescending(t=>paths.Count(x=>t.Find(x)!=null)).First().gameObject;
+                if(paths.Length==0||paths.Any(x=>!root.transform.Find(x)))throw new System.Exception("Проверь пути костей "+path+" и импорт Generic/Legacy");
+                foreach(var a in stand.GetComponentsInChildren<Animator>(true))a.enabled=false;
+                foreach(var a in stand.GetComponentsInChildren<Animation>(true))a.enabled=false;
+                switch(i){
+                    case 0:{
+                        var hb=PoleHitboxes.Build(stand);
+                        if(!hb||hb.Zones.Count!=43)throw new System.Exception("Проверь скелет и зоны "+path);
+                        var lab=stand.AddComponent<PoleLab>();
+                        lab.model=stand;lab.animationRoot=root;lab.clips=selected;lab.labCamera=cam;
+                        break;
+                    }
+                    case 1:{
+                        var hb=EchoHitboxes.Build(stand);
+                        if(!hb||hb.Zones.Count!=34)throw new System.Exception("Проверь скелет и зоны "+path);
+                        var lab=stand.AddComponent<EchoLab>();
+                        lab.model=stand;lab.animationRoot=root;lab.clips=selected;lab.labCamera=cam;
+                        break;
+                    }
+                    case 2:{
+                        var hb=IncubatorHitboxes.Build(stand);
+                        if(!hb||hb.Zones.Count!=52)throw new System.Exception("Проверь скелет и зоны "+path);
+                        var lab=stand.AddComponent<IncubatorLab>();
+                        lab.model=stand;lab.animationRoot=root;lab.clips=selected;lab.labCamera=cam;
+                        break;
+                    }
+                }
+                if(target&&target.IsSpawned)target.NetworkObject.Despawn(true);
+                CrestCorpsePhysics.ClearAll();CrestAnatomy.ClearPieces();
+                step=false;Time.timeScale=1;Time.fixedDeltaTime=oldFixed;
+            }catch(System.Exception ex){
+                problem=ex.Message;Debug.LogException(ex);ClearStand();
+            }
+            foreach(Transform child in CrestMap.Root.transform)
+                if(child.position.y>.1f && child.GetComponent<BoxCollider>())child.gameObject.SetActive(!stand);
+            if(!stand){Rate();ResetTarget();}
+        }
+#endif
+        void OnDestroy(){
+#if UNITY_EDITOR
+            ClearStand();
+#endif
+            CleanupLab();
+        }
+        void CleanupLab(){if(Current==this){Current=null;Time.timeScale=oldScale;Time.fixedDeltaTime=oldFixed;CrestAnatomy.ClearPieces();CrestCorpsePhysics.ClearAll();}}
     }
 }
