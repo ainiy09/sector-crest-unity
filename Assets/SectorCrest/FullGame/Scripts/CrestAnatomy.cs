@@ -19,7 +19,9 @@ namespace SectorCrest.FullGame
         {
             public Renderer renderer;
             public SkinnedMeshRenderer skin;
-            public Mesh baked,original,cut,overlay;
+            public Mesh baked,original,cut,overlay,woundMesh;
+            public CrestWoundGeometry.Patch woundPatch; public GameObject woundObject; public Renderer woundRenderer;
+            public int[] weld; public Vector3[] woundVertices; public bool dynamicWound;
             public int[][] triangles;
             public int[][] regions;
             public int frame=-1,constant;
@@ -39,11 +41,11 @@ namespace SectorCrest.FullGame
         readonly List<Surface> surfaces=new List<Surface>();
         readonly Dictionary<Transform,int> zones=new Dictionary<Transform,int>();
         CrestEnemy actor;
-        int removed;
+        int removed,emitted;
         Transform rig;
         static readonly List<GameObject> pieces=new List<GameObject>();
         static Material debugMaterial;
-        public static void ClearPieces(){foreach(var g in pieces)if(g)Destroy(g);pieces.Clear();}
+        public static void ClearPieces(){foreach(var g in pieces)if(g)Destroy(g);pieces.Clear();CrestGoreFx.ClearAll();}
         public void Setup(CrestEnemy enemy,Transform model,Transform shield,GameObject disguise)
         {
             actor=enemy;rig=model;
@@ -257,28 +259,197 @@ namespace SectorCrest.FullGame
             for(int sub=0;sub<s.triangles.Length;sub++)s.cut.SetTriangles(Filter(s,sub,-1),sub,false);
             if(!s.proxy)s.skin.sharedMesh=s.cut;
         }
+        Vector3[] WoundRest(Surface s)
+        {
+            if(s.original.isReadable)
+            {
+                if(s.restPoints==null)s.restPoints=s.original.vertices;
+                return s.restPoints;
+            }
+            return s.vertices;
+        }
+        CrestWoundGeometry.Patch WoundPatch(Surface s,System.Predicate<int> included)
+        {
+            var points=WoundRest(s);
+            if(points==null || points.Length<3)return null;
+            if(s.weld==null)s.weld=CrestWoundGeometry.Weld(points);
+            return CrestWoundGeometry.Build(points,s.triangles,s.regions,included,s.weld);
+        }
+        static void DestroyCap(Surface s)
+        {
+            if(s.woundObject){s.woundObject.SetActive(false);Destroy(s.woundObject);}
+            if(s.woundMesh)Destroy(s.woundMesh);
+            s.woundObject=null;s.woundMesh=null;s.woundRenderer=null;s.woundPatch=null;s.woundVertices=null;
+        }
+        void RefreshWound(Surface s)
+        {
+            if(!s.skin)return;
+            var patch=WoundPatch(s,z=>(removed&(1<<z))==0);
+            DestroyCap(s);
+            if(patch==null)return;
+            // Where possible the rim and inner vertices are skinned with the exact
+            // original bone weights. This tracks both authored motion and ragdoll
+            // without sampling an extra full mob mesh every frame.
+            bool skinned=s.original.isReadable && s.original.boneWeights.Length==s.original.vertexCount &&
+                         s.original.bindposes.Length>0;
+            s.woundPatch=patch;s.dynamicWound=!skinned;
+            var obj=new GameObject("Crest - wound surface");obj.layer=2;
+            obj.transform.SetParent(s.skin.transform,false);s.woundObject=obj;
+            s.woundMesh=patch.Make(skinned?WoundRest(s):s.vertices,default,skinned?s.original:null);
+            if(skinned)
+            {
+                var renderer=obj.AddComponent<SkinnedMeshRenderer>();renderer.sharedMesh=s.woundMesh;
+                renderer.bones=s.skin.bones;renderer.rootBone=s.skin.rootBone;
+                renderer.localBounds=s.skin.localBounds;renderer.updateWhenOffscreen=false;
+                renderer.quality=s.skin.quality;s.woundRenderer=renderer;
+            }
+            else
+            {
+                obj.AddComponent<MeshFilter>().sharedMesh=s.woundMesh;s.woundRenderer=obj.AddComponent<MeshRenderer>();
+                s.woundMesh.MarkDynamic();s.woundVertices=new Vector3[patch.vertexCount];
+            }
+            s.woundRenderer.sharedMaterial=CrestGoreFx.TissueMaterial;
+            s.woundRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            s.woundRenderer.receiveShadows=true;
+        }
         void LateUpdate()
         {
-            foreach(var s in surfaces)if(s.proxy && s.skin)
-            {s.Pose();s.cut.vertices=s.vertices;s.cut.normals=s.baked.normals;s.cut.RecalculateBounds();}
+            foreach(var s in surfaces)
+            {
+                if(s.proxy && s.skin && s.renderer.gameObject.activeInHierarchy)
+                {s.Pose();s.cut.vertices=s.vertices;s.cut.normals=s.baked.normals;s.cut.RecalculateBounds();}
+                if(s.dynamicWound && s.woundMesh && s.woundPatch!=null && s.renderer.gameObject.activeInHierarchy)
+                {s.Pose();s.woundPatch.Fill(s.vertices,s.woundVertices);s.woundMesh.vertices=s.woundVertices;s.woundMesh.RecalculateNormals();s.woundMesh.RecalculateBounds();}
+                // Transparent stalkers should not reveal a bright opaque stump
+                // while their original material is in ghost mode.
+                if(s.woundRenderer && actor && (actor.Id=="stalker" || actor.Id=="phantom"))
+                {
+                    var mat=s.renderer.sharedMaterial;
+                    s.woundRenderer.enabled=!mat || mat.renderQueue<3000;
+                }
+            }
+        }
+        Transform ZoneRoot(int zone,Vector3 near)
+        {
+            Transform best=null;float d=float.MaxValue;
+            foreach(var kv in zones)
+            {
+                if(kv.Value!=zone || !kv.Key)continue;
+                if(kv.Key.parent && zones.TryGetValue(kv.Key.parent,out int p) && p==zone)continue;
+                float dist=(kv.Key.position-near).sqrMagnitude;
+                if(dist<d){best=kv.Key;d=dist;}
+            }
+            return best;
+        }
+        Transform SurvivingParent(Transform bone,int zone)
+        {
+            var t=bone?bone.parent:rig;
+            while(t && t!=rig && ((removed&(1<<Zone(t)))!=0 || Zone(t)==zone))t=t.parent;
+            return t?t:rig;
+        }
+        static void AddDetachedCap(Transform fragment,Mesh mesh)
+        {
+            if(!fragment || !mesh)return;
+            var obj=new GameObject("Crest - detached wound cap");obj.layer=2;obj.transform.SetParent(fragment,false);
+            obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=obj.AddComponent<MeshRenderer>();renderer.sharedMaterial=CrestGoreFx.TissueMaterial;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            obj.AddComponent<CrestPartMesh>().owned=mesh;
+        }
+        // Fallback for separate procedural meshes or an exceptional topology with no
+        // shared cut loop. Fit an oval to the proximal limb section in world space.
+        void FittedCap(Surface s,int zone,Transform fragment,bool newCut,out Vector3 center,out Vector3 dir,out float radius)
+        {
+            var tr=s.renderer.transform;var bone=ZoneRoot(zone,s.renderer.bounds.center);
+            center=bone?bone.position:s.renderer.bounds.center;
+            dir=s.renderer.bounds.center-center;
+            if(bone && bone.childCount>0)
+            {
+                Vector3 test=bone.GetChild(0).position-center;
+                if(test.sqrMagnitude>dir.sqrMagnitude*.08f)dir=test;
+            }
+            if(dir.sqrMagnitude<.00001f)dir=zone==1?Vector3.up:transform.forward;
+            dir.Normalize();Vector3 u=Vector3.Cross(dir,Mathf.Abs(dir.y)>.9f?Vector3.right:Vector3.up).normalized,v=Vector3.Cross(dir,u);
+            float actorHeight=actor?actor.Height:1.9f;
+            float limit=Mathf.Clamp(actorHeight*.135f,.035f,.25f),rx=0,ry=0;
+            float threshold=Mathf.Max(.035f,actorHeight*.09f);
+            var vertices=s.vertices;
+            if(vertices!=null)
+            {
+                // Inspect only the detached region's vertices; a complete skinned
+                // body bounds would otherwise inflate the cap beyond the limb.
+                for(int sub=0;sub<s.triangles.Length;sub++)
+                {
+                    var tri=s.triangles[sub];var reg=s.regions[sub];
+                    for(int i=0;i<tri.Length;i+=3)if(reg[i/3]==zone)
+                    for(int j=0;j<3;j++)
+                    {
+                        Vector3 d=tr.TransformPoint(vertices[tri[i+j]])-center;
+                        if(Mathf.Abs(Vector3.Dot(d,dir))>threshold)continue;
+                        rx=Mathf.Max(rx,Mathf.Abs(Vector3.Dot(d,u)));ry=Mathf.Max(ry,Mathf.Abs(Vector3.Dot(d,v)));
+                    }
+                }
+            }
+            float fallback=Mathf.Clamp(actorHeight*(zone==1?.058f:zone==4 || zone==5?.05f:.032f),.018f,limit);
+            rx=Mathf.Clamp(rx>.005f?rx:fallback,.012f,limit);ry=Mathf.Clamp(ry>.005f?ry:fallback,.012f,limit);
+            radius=Mathf.Sqrt(rx*ry);
+            if(newCut)
+            {
+                var parent=SurvivingParent(bone,zone);if(parent)
+                {
+                    var obj=new GameObject("Crest - fitted stump");obj.layer=2;obj.transform.SetPositionAndRotation(center,Quaternion.LookRotation(dir,v));obj.transform.SetParent(parent,true);
+                    var mesh=CrestWoundGeometry.FittedOval(Vector3.zero,Vector3.forward,rx,ry);
+                    if(mesh)
+                    {
+                        obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+                        var r=obj.AddComponent<MeshRenderer>();r.sharedMaterial=CrestGoreFx.TissueMaterial;
+                        r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                        obj.AddComponent<CrestPartMesh>().owned=mesh;
+                    }else Destroy(obj);
+                }
+            }
+            if(fragment)
+            {
+                var obj=new GameObject("Crest - fitted detached cap");obj.layer=2;obj.transform.SetPositionAndRotation(center,Quaternion.LookRotation(-dir,v));obj.transform.SetParent(fragment,true);
+                var mesh=CrestWoundGeometry.FittedOval(Vector3.zero,Vector3.forward,rx,ry);
+                if(mesh)
+                {
+                    obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+                    var r=obj.AddComponent<MeshRenderer>();r.sharedMaterial=CrestGoreFx.TissueMaterial;
+                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    obj.AddComponent<CrestPartMesh>().owned=mesh;
+                }else Destroy(obj);
+            }
         }
         public void Sever(int zone,Vector3 dir,bool emit)
         {
-            if(zone<=0 || zone==8 || (removed&(1<<zone))!=0)return;
-            removed|=1<<zone;
-            var debris=emit?new GameObject("Detached "+Names[zone]):null;
+            if(zone<=0 || zone==8 || zone>=Names.Length)return;
+            int bit=1<<zone;bool newCut=(removed&bit)==0;
+            // LostParts can arrive a frame before ImpactRpc in co-op. Silent
+            // reconstruction masks the geometry, but must NOT consume the later
+            // impact's one-time debris/blood emission.
+            bool visual=emit && (emitted&bit)==0;
+            if(!newCut && !visual)return;
+            removed|=bit;if(visual)emitted|=bit;
+            var debris=visual?new GameObject("Detached "+Names[zone]):null;
             bool any=false;Bounds box=default;
+            Vector3 woundCenter=default,woundAxis=default;float woundRadius=0;Transform anchor=null;bool staticFallback=false;
             if(debris){debris.transform.SetPositionAndRotation(transform.position,transform.rotation);if(CrestMap.Root)debris.transform.SetParent(CrestMap.Root.transform,true);}
             foreach(var s in surfaces)
             {
-                if(s.query || !Visible(s) || (!s.skin && s.constant!=zone))continue;
+                if(s.query || !s.renderer || !s.renderer.gameObject.activeInHierarchy || (!s.skin && s.constant!=zone))continue;
+                if(newCut && !Visible(s))continue;
+                // Static parts masked by the silent network state can be rendered
+                // from their original mesh for the later ImpactRpc.
                 Prepare(s);bool matched=false;
                 foreach(var arr in s.regions)if(System.Array.IndexOf(arr,zone)>=0){matched=true;break;}
                 if(!matched)continue;
+                var tr=s.renderer.transform;
+                Transform part=null;
                 if(debris)
                 {
-                    var mesh=Instantiate(s.skin?s.baked:s.original);var tr=s.renderer.transform;
-                    var obj=new GameObject("Part");obj.transform.SetPositionAndRotation(tr.position,tr.rotation);obj.transform.localScale=tr.lossyScale;obj.transform.SetParent(debris.transform,true);
+                    var mesh=Instantiate(s.skin?s.baked:s.original);
+                    var obj=new GameObject("Part");obj.layer=2;obj.transform.SetPositionAndRotation(tr.position,tr.rotation);obj.transform.localScale=tr.lossyScale;obj.transform.SetParent(debris.transform,true);part=obj.transform;
                     for(int j=0;j<s.triangles.Length;j++)
                     {
                         var indices=Filter(s,j,zone);mesh.SetTriangles(indices,j,false);
@@ -288,11 +459,46 @@ namespace SectorCrest.FullGame
                             if(!any){box=new Bounds(pt,Vector3.zero);any=true;}else box.Encapsulate(pt);
                         }
                     }
+                    // Ghost stalking material is not copied onto the exposed surface.
                     obj.AddComponent<MeshFilter>().sharedMesh=mesh;obj.AddComponent<MeshRenderer>().sharedMaterials=s.renderer.sharedMaterials;
                     obj.AddComponent<CrestPartMesh>().owned=mesh;
                 }
-                Mask(s);
+                var isolated=s.skin?WoundPatch(s,z=>z==zone):null;
+                Vector3 center,axis;float radius;
+                if(isolated!=null)
+                {
+                    // Same exact polygon as the stump, opposite side winding;
+                    // converted to ordinary mesh so it follows thrown debris.
+                    if(part)AddDetachedCap(part,isolated.Make(s.vertices));
+                    center=tr.TransformPoint(isolated.Center(s.vertices));
+                    axis=-tr.TransformDirection(isolated.Normal(s.vertices));
+                    var root=ZoneRoot(zone,center);
+                    if(root && root.childCount>0)
+                    {
+                        Vector3 toward=root.GetChild(0).position-center;
+                        if(toward.sqrMagnitude>.00001f && Vector3.Dot(axis,toward)<0)axis=-axis;
+                    }
+                    var wscale=tr.lossyScale;float factor=Mathf.Max(Mathf.Abs(wscale.x),Mathf.Abs(wscale.y),Mathf.Abs(wscale.z));
+                    radius=isolated.Radius(s.vertices)*factor;
+                    if(newCut)RefreshWound(s);
+                    // If the union's winding is degenerate, still close the stump.
+                    if(newCut && !s.woundRenderer)FittedCap(s,zone,null,true,out center,out axis,out radius);
+                }
+                else
+                {
+                    bool fallback=newCut && (s.skin || !staticFallback);
+                    FittedCap(s,zone,(s.skin || !staticFallback)?part:null,fallback,out center,out axis,out radius);
+                    if(!s.skin)staticFallback=true;
+                }
+                if(radius>woundRadius)
+                {
+                    woundRadius=radius;woundCenter=center;woundAxis=axis;
+                    anchor=SurvivingParent(ZoneRoot(zone,center),zone);
+                }
+                if(newCut)Mask(s);
             }
+            if(visual && woundRadius>0)
+                CrestGoreFx.Sever(anchor,woundCenter,woundAxis,woundRadius);
             if(!debris)return;if(!any){Destroy(debris);return;}
             debris.layer=2;var col=debris.AddComponent<BoxCollider>();col.center=box.center;col.size=Vector3.Max(box.size*.75f,Vector3.one*.035f);
             var body=debris.AddComponent<Rigidbody>();body.mass=zone==1?4:6;body.centerOfMass=box.center;body.linearVelocity=dir.normalized*3.4f+Vector3.up*1.35f;body.angularVelocity=Vector3.Cross(dir,Vector3.up)*7+Vector3.forward*3;
@@ -337,6 +543,6 @@ namespace SectorCrest.FullGame
                 Graphics.DrawMesh(s.overlay,m,debugMaterial,0,camera);
             }
         }
-        void OnDestroy(){foreach(var s in surfaces){if(s.baked)Destroy(s.baked);if(s.cut)Destroy(s.cut);if(s.overlay)Destroy(s.overlay);}}
+        void OnDestroy(){foreach(var s in surfaces){DestroyCap(s);if(s.baked)Destroy(s.baked);if(s.cut)Destroy(s.cut);if(s.overlay)Destroy(s.overlay);}}
     }
 }

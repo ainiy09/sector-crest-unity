@@ -1,0 +1,342 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace SectorCrest.FullGame
+{
+    // One posed surface per renderer, shared by every pellet in a frame.
+    public sealed class CrestAnatomy : MonoBehaviour
+    {
+        public struct Hit
+        {
+            public float distance;
+            public Vector3 point;
+            public int zone;public bool reservoir;
+            public CrestEnemy enemy;
+            public Collider other;
+        }
+        public static readonly string[] Names={"Корпус","Голова","Левая рука","Правая рука","Левая нога","Правая нога","Левое крыло","Правое крыло","Щит","Лапа 1","Лапа 2","Лапа 3","Лапа 4","Лапа 5","Лапа 6"};
+        static readonly Color[] palette={Color.cyan,Color.red,Color.yellow,Color.green,new Color(1,.4f,0),Color.magenta,Color.yellow,Color.green,Color.white,Color.yellow,Color.green,Color.magenta,Color.blue,Color.red,Color.white};
+        public sealed class Surface
+        {
+            public Renderer renderer;
+            public SkinnedMeshRenderer skin;
+            public Mesh baked,original,cut,overlay;
+            public int[][] triangles;
+            public int[][] regions;
+            public int frame=-1,constant;
+            public Vector3[] vertices,restPoints;public float tankOffset;
+            public MeshCollider query;
+            public MeshFilter proxy;
+            public int overlayMask=-1;
+            public int[] mapping;
+            public Vector3[] display;
+            public void Pose()
+            {
+                if(frame==Time.frameCount)return;
+                frame=Time.frameCount;
+                if(skin){skin.BakeMesh(baked,true);vertices=baked.vertices;}
+            }
+        }
+        readonly List<Surface> surfaces=new List<Surface>();
+        readonly Dictionary<Transform,int> zones=new Dictionary<Transform,int>();
+        CrestEnemy actor;
+        int removed;
+        Transform rig;
+        static readonly List<GameObject> pieces=new List<GameObject>();
+        static Material debugMaterial;
+        public static void ClearPieces(){foreach(var g in pieces)if(g)Destroy(g);pieces.Clear();}
+        public void Setup(CrestEnemy enemy,Transform model,Transform shield,GameObject disguise)
+        {
+            actor=enemy;rig=model;
+            bool mimic=actor.Id.StartsWith("mimic");
+            foreach(var t in rig.GetComponentsInChildren<Transform>(true))
+            {
+                string n=t.name.Replace("mixamorig","").Replace(":","");int z=0;
+                if(n=="Head" || n=="Neck" || n=="sk-part-head")z=1;
+                if(n=="LeftArm" || n=="sk-part-armLeft")z=2;
+                if(n=="RightArm" || n=="sk-part-armRight")z=3;
+                if(n=="LeftUpLeg" || n=="sk-part-legLeft")z=4;
+                if(n=="RightUpLeg" || n=="sk-part-legRight")z=5;
+                if(actor.Id=="biohead")z=n=="Bone_004"?6:n=="Bone_002"?7:0;
+                if(actor.Id=="venom" && actor.Phase.Value==2)
+                    z=n=="Bone_050"?1:n=="Bone_045"?2:n=="Bone_049"?3:n=="Bone_007"?4:n=="Bone_011"?5:0;
+                if(!mimic && n.StartsWith("Bone_"))
+                {
+                    var skeleton=actor.Data["skeleton"];int k=9;
+                    foreach(var chain in skeleton["legs"].Items){foreach(var bone in chain.Items)if(n==bone.S())z=k;k++;}
+                    if(n==skeleton["head"].S())z=1;
+                    foreach(var bone in skeleton["head"].Items)if(n==bone.S())z=1;
+                }
+                if(z!=0 && !mimic)zones[t]=z;
+            }
+            Register(rig,-1);if(shield)Register(shield,8);if(disguise)Register(disguise.transform,0);
+        }
+        int Zone(Transform t)
+        {
+            for(;t && t!=rig.parent;t=t.parent)if(zones.TryGetValue(t,out int z))return z;
+            return actor.Id=="biohead"?1:0;
+        }
+        void Register(Transform parent,int forced)
+        {
+            foreach(var r in parent.GetComponentsInChildren<Renderer>(true))
+            {
+                var skin=r as SkinnedMeshRenderer;var filter=r.GetComponent<MeshFilter>();
+                Mesh mesh=skin?skin.sharedMesh:filter?filter.sharedMesh:null;if(!mesh)continue;
+                var s=new Surface{renderer=r,skin=skin,original=mesh,constant=forced>=0?forced:Zone(r.transform)};
+                if(skin)s.baked=new Mesh();else if(mesh.isReadable)s.vertices=mesh.vertices;
+                else
+                {
+                    // Static read-protected imports (shield, disguised pickup) can still be raycast using their mesh.
+                    var child=new GameObject("Surface query");child.layer=2;child.transform.SetParent(r.transform,false);
+                    var query=child.AddComponent<MeshCollider>();query.sharedMesh=mesh;query.enabled=false;
+                    s.query=query;
+                }
+                surfaces.Add(s);
+            }
+        }
+        // Interpolate the impact back into the unposed mesh, so a moving arm or back hit cannot trigger the tank.
+        bool Reservoir(Surface s,int a,int b,int c,float u,float w,Vector3 point)
+        {
+            if(actor.Id!="bomber")return false;
+            if(s.original.isReadable){
+                if(s.restPoints==null){
+                    s.restPoints=s.original.vertices;
+                    // Mirrored X on glTFast. Detect the side using the crown of the supplied 7812-vertex rig.
+                    if(s.restPoints.Length==7812){
+                        var top=s.restPoints[0];
+                        foreach(var pt in s.restPoints)if(pt.y>top.y)top=pt;
+                        s.tankOffset=Mathf.Sign(top.x-s.original.bounds.center.x)*.02737f;
+                    }
+                }
+                var verts=s.restPoints;
+                Vector3 v=verts[a]*(1-u-w)+verts[b]*u+verts[c]*w;
+                var bounds=s.original.bounds;
+                float h=bounds.size.y;
+                if(h>.001f){
+                    float x=(v.x-bounds.center.x)/h,y=(v.y-bounds.min.y)/h,z=(v.z-bounds.center.z)/h;
+                    x-=s.tankOffset;
+                    return z>.079f && x*x/.00754f+(y-.67f)*(y-.67f)/.00878f<=1;
+                }
+            }
+            var local=actor.transform.InverseTransformDirection(point-actor.transform.position)/Mathf.Max(.1f,actor.Height);
+            return local.z>.075f && local.x*local.x/.011f+(local.y-.17f)*(local.y-.17f)/.0064f<=1;
+        }
+        static readonly Dictionary<(Mesh,int,int,int),(int[][] triangles,int[][] regions)> topology=
+            new Dictionary<(Mesh,int,int,int),(int[][],int[][])>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetTopology()=>topology.Clear();
+        void Prepare(Surface s)
+        {
+            s.Pose();if(s.triangles!=null)return;
+            var key=(s.original,actor.Kind.Value,actor.Phase.Value,s.constant);
+            bool reusable=s.skin && s.original.isReadable;
+            if(reusable && topology.TryGetValue(key,out var saved)){
+                s.triangles=saved.triangles;s.regions=saved.regions;return;
+            }
+            Mesh source=s.skin?s.baked:s.original;
+            s.triangles=new int[source.subMeshCount][];s.regions=new int[source.subMeshCount][];
+            int[] labels=null;
+            if(s.skin && zones.Count>0)
+            {
+                labels=new int[s.vertices.Length];var bones=s.skin.bones;
+                var weights=s.original.isReadable?s.original.boneWeights:null;
+                if(weights!=null && weights.Length==labels.Length)
+                {
+                    int[] ids=new int[bones.Length];for(int i=0;i<ids.Length;i++)ids[i]=Zone(bones[i]);
+                    for(int i=0;i<labels.Length;i++)
+                    {
+                        var w=weights[i];int best=w.boneIndex0;float value=w.weight0;
+                        if(w.weight1>value){best=w.boneIndex1;value=w.weight1;}
+                        if(w.weight2>value){best=w.boneIndex2;value=w.weight2;}
+                        if(w.weight3>value)best=w.boneIndex3;
+                        if(best>=0 && best<ids.Length)labels[i]=ids[best];
+                    }
+                }
+                else
+                {
+                    // For read-protected imports, classify the posed vertices by adjacent bone segments.
+                    var a=new List<Vector3>();var b=new List<Vector3>();var ids=new List<int>();
+                    foreach(var bone in bones)if(bone)
+                    {
+                        a.Add(bone.position);b.Add(bone.childCount>0?bone.GetChild(0).position:bone.position);ids.Add(Zone(bone));
+                    }
+                    for(int i=0;i<labels.Length;i++)
+                    {
+                        Vector3 point=s.renderer.transform.TransformPoint(s.vertices[i]);float best=float.MaxValue;
+                        for(int j=0;j<a.Count;j++)
+                        {
+                            var d=b[j]-a[j];float f=Mathf.Clamp01(Vector3.Dot(point-a[j],d)/Mathf.Max(.000001f,d.sqrMagnitude));
+                            float dist=(point-a[j]-d*f).sqrMagnitude;if(dist<best){best=dist;labels[i]=ids[j];}
+                        }
+                    }
+                }
+            }
+            for(int sub=0;sub<source.subMeshCount;sub++)
+            {
+                int[] tri=s.triangles[sub]=source.GetTriangles(sub);int[] parts=s.regions[sub]=new int[tri.Length/3];
+                for(int k=0;k<tri.Length;k+=3)
+                {
+                    int z=s.constant;
+                    if(labels!=null){int x=labels[tri[k]],y=labels[tri[k+1]],v=labels[tri[k+2]];z=y==v?y:x;}
+                    parts[k/3]=z;
+                }
+            }
+            if(reusable)topology[key]=(s.triangles,s.regions);
+        }
+        bool Visible(Surface s)=>s.renderer && s.renderer.gameObject.activeInHierarchy && (s.renderer.enabled || s.proxy) && (s.constant!=8 || actor.Shield.Value>0);
+        public bool Trace(Ray ray,float limit,out Hit hit)
+        {
+            hit=new Hit{distance=limit};bool found=false;
+            foreach(var s in surfaces)
+            {
+                if(!Visible(s))continue;
+                var bounds=s.renderer.bounds;bounds.Expand(.18f);
+                if(!bounds.IntersectRay(ray,out float near) || near>hit.distance)continue;
+                if(s.query)
+                {
+                    s.query.enabled=true;
+                    try{if(s.query.Raycast(ray,out var exact,hit.distance)){found=true;hit=new Hit{enemy=actor,zone=s.constant,point=exact.point,distance=exact.distance};}}
+                    finally{s.query.enabled=false;}
+                    continue;
+                }
+                Prepare(s);var tr=s.renderer.transform;
+                var origin=tr.InverseTransformPoint(ray.origin);var direction=tr.InverseTransformVector(ray.direction);
+                for(int j=0;j<s.triangles.Length;j++)
+                {
+                    var tri=s.triangles[j];var v=s.vertices;
+                    for(int i=0;i<tri.Length;i+=3)
+                    {
+                        int zone=s.regions[j][i/3];if((removed&(1<<zone))!=0)continue;
+                        var a=v[tri[i]];var e1=v[tri[i+1]]-a;var e2=v[tri[i+2]]-a;
+                        var p=Vector3.Cross(direction,e2);float det=Vector3.Dot(e1,p);if(Mathf.Abs(det)<1e-12f)continue;
+                        var t=origin-a;float u=Vector3.Dot(t,p)/det;if(u<0 || u>1)continue;
+                        var q=Vector3.Cross(t,e1);float w=Vector3.Dot(direction,q)/det;if(w<0 || w+u>1)continue;
+                        float dist=Vector3.Dot(e2,q)/det;if(dist<0 || dist>=hit.distance)continue;
+                        found=true;hit=new Hit{enemy=actor,zone=zone,point=ray.GetPoint(dist),distance=dist,reservoir=zone==0 && Reservoir(s,tri[i],tri[i+1],tri[i+2],u,w,ray.GetPoint(dist))};
+                    }
+                }
+            }
+            return found;
+        }
+        public static List<Hit> Cast(Vector3 origin,Vector3 direction,float range,Transform ignore)
+        {
+            var result=new List<Hit>();var ray=new Ray(origin,direction.normalized);
+            foreach(var h in Physics.RaycastAll(ray,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            {
+                if(ignore && h.transform.IsChildOf(ignore))continue;
+                var mob=h.collider.GetComponentInParent<CrestEnemy>();
+                if(mob){if(mob.Alive && !mob.Anatomy)result.Add(new Hit{enemy=mob,distance=h.distance,point=h.point});continue;}
+                result.Add(new Hit{other=h.collider,distance=h.distance,point=h.point});range=Mathf.Min(range,h.distance);
+            }
+            foreach(var mob in CrestEnemy.All)
+                if(mob && mob.Alive && mob.Anatomy && mob.Anatomy.Trace(ray,range,out var hit))result.Add(hit);
+            result.Sort((a,b)=>a.distance.CompareTo(b.distance));return result;
+        }
+        int[] Filter(Surface s,int sub,int only)
+        {
+            var result=new List<int>();var tri=s.triangles[sub];
+            for(int i=0;i<tri.Length;i+=3)
+            {
+                int z=s.regions[sub][i/3];if(only>=0?z!=only:(removed&(1<<z))!=0)continue;
+                result.Add(tri[i]);result.Add(tri[i+1]);result.Add(tri[i+2]);
+            }
+            return result.ToArray();
+        }
+        void Mask(Surface s)
+        {
+            if(!s.skin){s.renderer.enabled=false;return;}
+            if(!s.cut)
+            {
+                if(s.original.isReadable)s.cut=Instantiate(s.original);
+                else
+                {
+                    var child=new GameObject("Visible wound mesh");child.transform.SetParent(s.skin.transform,false);
+                    s.proxy=child.AddComponent<MeshFilter>();child.AddComponent<MeshRenderer>().sharedMaterials=s.skin.sharedMaterials;
+                    s.cut=Instantiate(s.baked);s.proxy.sharedMesh=s.cut;s.skin.enabled=false;
+                }
+            }
+            for(int sub=0;sub<s.triangles.Length;sub++)s.cut.SetTriangles(Filter(s,sub,-1),sub,false);
+            if(!s.proxy)s.skin.sharedMesh=s.cut;
+        }
+        void LateUpdate()
+        {
+            foreach(var s in surfaces)if(s.proxy && s.skin)
+            {s.Pose();s.cut.vertices=s.vertices;s.cut.normals=s.baked.normals;s.cut.RecalculateBounds();}
+        }
+        public void Sever(int zone,Vector3 dir,bool emit)
+        {
+            if(zone<=0 || zone==8 || (removed&(1<<zone))!=0)return;
+            removed|=1<<zone;
+            var debris=emit?new GameObject("Detached "+Names[zone]):null;
+            bool any=false;Bounds box=default;
+            if(debris){debris.transform.SetPositionAndRotation(transform.position,transform.rotation);if(CrestMap.Root)debris.transform.SetParent(CrestMap.Root.transform,true);}
+            foreach(var s in surfaces)
+            {
+                if(s.query || !Visible(s) || (!s.skin && s.constant!=zone))continue;
+                Prepare(s);bool matched=false;
+                foreach(var arr in s.regions)if(System.Array.IndexOf(arr,zone)>=0){matched=true;break;}
+                if(!matched)continue;
+                if(debris)
+                {
+                    var mesh=Instantiate(s.skin?s.baked:s.original);var tr=s.renderer.transform;
+                    var obj=new GameObject("Part");obj.transform.SetPositionAndRotation(tr.position,tr.rotation);obj.transform.localScale=tr.lossyScale;obj.transform.SetParent(debris.transform,true);
+                    for(int j=0;j<s.triangles.Length;j++)
+                    {
+                        var indices=Filter(s,j,zone);mesh.SetTriangles(indices,j,false);
+                        foreach(int vi in indices)
+                        {
+                            var pt=debris.transform.InverseTransformPoint(tr.TransformPoint(s.vertices[vi]));
+                            if(!any){box=new Bounds(pt,Vector3.zero);any=true;}else box.Encapsulate(pt);
+                        }
+                    }
+                    obj.AddComponent<MeshFilter>().sharedMesh=mesh;obj.AddComponent<MeshRenderer>().sharedMaterials=s.renderer.sharedMaterials;
+                    obj.AddComponent<CrestPartMesh>().owned=mesh;
+                }
+                Mask(s);
+            }
+            if(!debris)return;if(!any){Destroy(debris);return;}
+            debris.layer=2;var col=debris.AddComponent<BoxCollider>();col.center=box.center;col.size=Vector3.Max(box.size*.75f,Vector3.one*.035f);
+            var body=debris.AddComponent<Rigidbody>();body.mass=zone==1?4:6;body.centerOfMass=box.center;body.linearVelocity=dir.normalized*3.4f+Vector3.up*1.35f;body.angularVelocity=Vector3.Cross(dir,Vector3.up)*7+Vector3.forward*3;
+            foreach(var mob in CrestEnemy.All)if(mob)foreach(var other in mob.GetComponents<Collider>())if(other.enabled)Physics.IgnoreCollision(col,other);
+            foreach(var player in CrestPlayer.All)if(player)foreach(var other in player.GetComponentsInChildren<Collider>())if(other.enabled)Physics.IgnoreCollision(col,other);
+            pieces.RemoveAll(g=>!g);pieces.Add(debris);if(pieces.Count>24){Destroy(pieces[0]);pieces.RemoveAt(0);}
+            Destroy(debris,6);
+        }
+        public void DrawZones(Camera camera)
+        {
+            if(!debugMaterial){var shader=Shader.Find("Hidden/Internal-Colored");if(!shader)return;debugMaterial=new Material(shader);debugMaterial.SetInt("_ZWrite",0);debugMaterial.SetInt("_ZTest",4);debugMaterial.SetInt("_Cull",0);}
+            foreach(var s in surfaces)if(Visible(s) && !s.query)
+            {
+                Prepare(s);
+                if(!s.overlay){s.overlay=new Mesh();s.overlay.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;}
+                // Rebuild topology only on a cut. Pose vertices are renderer-local (scale compensated).
+                if(s.overlayMask!=removed)
+                {
+                    var indices=new List<int>();var colors=new List<Color>();
+                    for(int j=0;j<s.triangles.Length;j++)
+                    {
+                        var tri=s.triangles[j];
+                        for(int k=0;k<tri.Length;k+=3)
+                        {
+                            int z=s.regions[j][k/3];if((removed&(1<<z))!=0)continue;
+                            Color tint=palette[z];
+                            if(z==0 && actor.Id=="bomber"){
+                                var mid=(s.vertices[tri[k]]+s.vertices[tri[k+1]]+s.vertices[tri[k+2]])/3;
+                                if(Reservoir(s,tri[k],tri[k+1],tri[k+2],1f/3,1f/3,s.renderer.transform.TransformPoint(mid)))tint=new Color(1,.29f,0);
+                            }
+                            for(int c=0;c<3;c++){indices.Add(tri[k+c]);colors.Add(tint);}
+                        }
+                    }
+                    s.mapping=indices.ToArray();s.display=new Vector3[s.mapping.Length];
+                    for(int i=0;i<indices.Count;i++)indices[i]=i;
+                    s.overlay.Clear();s.overlay.vertices=s.display;s.overlay.SetColors(colors);
+                    s.overlay.SetTriangles(indices,0,false);s.overlayMask=removed;
+                }
+                for(int i=0;i<s.display.Length;i++)s.display[i]=s.vertices[s.mapping[i]];
+                s.overlay.vertices=s.display;s.overlay.RecalculateBounds();
+                var m=s.renderer.transform.localToWorldMatrix;m.m03-=camera.transform.forward.x*.002f;m.m13-=camera.transform.forward.y*.002f;m.m23-=camera.transform.forward.z*.002f;
+                Graphics.DrawMesh(s.overlay,m,debugMaterial,0,camera);
+            }
+        }
+        void OnDestroy(){foreach(var s in surfaces){if(s.baked)Destroy(s.baked);if(s.cut)Destroy(s.cut);if(s.overlay)Destroy(s.overlay);}}
+    }
+}

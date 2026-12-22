@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 namespace SectorCrest.FullGame
 {
     public partial class CrestEnemyAppearance : MonoBehaviour
@@ -79,9 +80,9 @@ namespace SectorCrest.FullGame
 #endif
         void Build()
         {
-            springs.Clear();
+            springs.Clear();UndoTraversalContact();
             if(motion)Destroy(motion.gameObject);foreach(var material in ghostMaterials)Destroy(material);ghostMaterials.Clear();ghostRenderers.Clear();originalMaterials.Clear();rest.Clear();bones.Clear();legs.Clear();jaws.Clear();
-            kind=actor.Kind.Value;phase=actor.Phase.Value;deathAnimation=false;hidden=false;sequence=-1;action=-1;shield=null;disguise=null;
+            kind=actor.Kind.Value;phase=actor.Phase.Value;fallUntil=-1;authoredFall=false;lastMask=actor.LostParts.Value;deathAnimation=false;hidden=false;sequence=-1;action=-1;shield=null;disguise=null;
             motion=CrestVisualFactory.Group(transform,"Appearance",FeetAnchor);
             string key="enemy/"+(actor.Id=="venom" && phase==2?"venom-phase-2":actor.Id);
             var go=CrestVisualLibrary.Spawn(key,motion,out var entry);procedural=!go;
@@ -93,7 +94,7 @@ namespace SectorCrest.FullGame
             int templateId=entry!=null && entry.prefab?entry.prefab.GetInstanceID():0;
             if(templateId==0 || !referenceBounds.TryGetValue(templateId,out pose))
             {
-                var neutral=animationPlayer.Match("Sector_Idle","Idle","Walking","Running");
+                var neutral=animationPlayer.Match("SC_Idle","Sector_Idle","Idle","Walking","Running");
                 if(neutral!=null){animationPlayer.Play(neutral,true);animationPlayer.Hold();animationPlayer.SampleNow();}
                 pose=CrestVisualLibrary.BoundsOf(go);if(templateId!=0)referenceBounds[templateId]=pose;}
             CrestVisualLibrary.Fit(go,motion,actor.Height,true,true,pose);
@@ -121,11 +122,65 @@ namespace SectorCrest.FullGame
             J value=actor.Data["animations"][key];var candidates=new List<string>();foreach(var item in value.Items){string name=item["name"].S(item.S());if(name!="")candidates.Add(name);}
             if(candidates.Count>0)return candidates[Mathf.Abs(actor.Sequence.Value)%candidates.Count];return value.S();
         }
-        bool previousRun;
+        bool previousRun,previousHurt,previousGuard;
+        float fallUntil=-1,evalCheck;
+        bool authoredFall;
+        string Auth(params string[] names)
+        {
+            foreach(var n in names){var hit=animationPlayer.Exact(n);if(hit!=null)return hit;}
+            return null;
+        }
+        bool AuthPlaying=>animationPlayer && !string.IsNullOrEmpty(animationPlayer.Playing) && animationPlayer.Playing.StartsWith("SC_",System.StringComparison.Ordinal);
+        bool IsAuthoredCrawl=>AuthPlaying && (animationPlayer.Playing.StartsWith("SC_Crawl",System.StringComparison.Ordinal) || animationPlayer.Playing=="SC_FallToCrawl");
+        bool HurtGait => actor.HP.Value<=actor.MaxHP.Value*.45f || (CrestAuthoredMotion.MultiLeg(actor) && (actor.LostParts.Value&32256)!=0);
+        string CrawlClip()
+        {
+            int mask=actor.LostParts.Value&48;
+            return Auth(mask==48?"SC_CrawlBoth":mask==16?"SC_CrawlLeft":"SC_CrawlRight","SC_Crawl");
+        }
+        string DamagedCreatureClip(int mask)
+        {
+            if(actor.Id=="biohead" && (mask&192)!=0)
+                return Auth((mask&64)!=0?"SC_DamagedFlightLeft":"SC_DamagedFlightRight","SC_DamagedFlight");
+            if(actor.Id=="healer-bug" || actor.Id=="screecher-support")
+            {
+                // Source GLB leg-chain side by bone-index mapping, not by humanoid labels.
+                int left=actor.Id=="healer-bug"?(1<<9)|(1<<11):(1<<10)|(1<<11)|(1<<13);
+                int right=actor.Id=="healer-bug"?(1<<10)|(1<<12):(1<<9)|(1<<12)|(1<<14);
+                bool l=(mask&left)!=0,r=(mask&right)!=0;
+                if(l || r)return Auth(l && r?"SC_CrawlBoth":l?"SC_CrawlLeft":"SC_CrawlRight","SC_HurtWalk");
+            }
+            return null;
+        }
+        void EvaluateDistance()
+        {
+            if(Time.time<evalCheck || !animationPlayer)return;evalCheck=Time.time+.31f+(actor.NetworkObjectId%7)*.018f;
+            float closest=float.MaxValue;
+            foreach(var p in CrestPlayer.All)if(p && p.Alive)closest=Mathf.Min(closest,(p.transform.position-transform.position).sqrMagnitude);
+            // Keep close/attacking/ragdoll-entry bones exact; only reduce idle/run evaluation far from every player.
+            animationPlayer.SetEvaluationInterval(CrestPhysicsLab.Current || (action!=0 && action!=1)?0:closest>6400?.05f:closest>2025?1f/30f:0);
+        }
+        float AuthoredSeconds(bool loop)
+        {
+            if(loop)return 0;
+            // Lab changes the old actions directly, so use normal preview lengths there.
+            if(!CrestPhysicsLab.Current && actor.MotionDuration.Value>.015f)return actor.MotionDuration.Value;
+            if(action==2)return actor.Ability["meleeDuration"].F(actor.Id=="healer-bug"?.85f:.75f);
+            if(action==22)return .8f;
+            if(action==4 || action==5)return actor.Id=="venom"?1.2f:0;
+            return 0;
+        }
+        void SeekNetwork(bool loop,float seconds)
+        {
+            if(loop || seconds<=0 || CrestPhysicsLab.Current || !NetworkManager.Singleton)return;
+            float age=(float)(NetworkManager.Singleton.ServerTime.Time-actor.MotionStarted.Value);
+            // Bound catch-up to the action duration. A stale snapshot cannot seek into a different clip.
+            if(age>0 && age<seconds+.25f)animationPlayer.SeekRealTime(age);
+        }
         void Update()
         {
             if(physicsStarted || !actor || !actor.IsSpawned || !CrestVisualLibrary.Current)return;
-            UndoHit();UndoPose();
+            UndoHit();UndoTraversalContact();UndoPose();
             if(kind!=actor.Kind.Value || phase!=actor.Phase.Value)Build();
             if(Time.deltaTime>.0001f)carry=Vector3.Lerp(carry,Vector3.ClampMagnitude((transform.position-lastLocation)/Time.deltaTime,9),1-Mathf.Exp(-16*Time.deltaTime));
             lastLocation=transform.position;
@@ -138,7 +193,7 @@ namespace SectorCrest.FullGame
                     if(actor.Id!="biohead" && (actor.Id!="bomber" || !deathExplosive) && !procedural)
                     {
                         foreach(var bone in rest.Keys)if(bone)entryPose.Add((bone,bone.localPosition,bone.localRotation));
-                        string fall=animationPlayer.Match(actor.Id=="brute"?"Shot_and_Slow_Fall_Backward":"",
+                        string fall=Auth("SC_Death")??animationPlayer.Match(actor.Id=="brute"?"Shot_and_Slow_Fall_Backward":"",
                             deathHead?"Shot_and_Blown_Back":"Knock_Down_1",FromConfig("death"),"Dying","Death");
                         deathAnimation=animationPlayer.Play(fall,false,0,true);
                     }
@@ -153,32 +208,91 @@ namespace SectorCrest.FullGame
                 corpse.Begin(model,actor.Id=="bomber" && !deathExplosive?"grunt":actor.Id,actor.Height,deathDirection,deathExplosive,deathHead,incoming,fatalAt-impactTime<.3f?impactPoint:transform.position,fatalAt-impactTime<.3f?impactDamage:40,actor.LostParts.Value,jointMotion,fatalAt-impactTime<.32f?momentumBank*Mathf.Exp(-Mathf.Max(0,fatalAt-impactTime)*4.2f):Vector3.zero);return;
             }
             model.parent.gameObject.SetActive(actor.Revealed.Value);if(disguise){disguise.SetActive(!actor.Revealed.Value);disguise.transform.localPosition=Vector3.up*.35f;}
-            if(action==1 && !procedural)animationPlayer.SetStride(Mathf.Clamp(GaitRate()*carry.magnitude/Mathf.Max(.5f,actor.GaitSpeed),.58f,1.45f));
-            if(action==actor.Action.Value && sequence==actor.Sequence.Value && lastMask==actor.LostParts.Value && (action!=1 || previousRun==actor.RunningGait))return;previousRun=actor.RunningGait;lastMask=actor.LostParts.Value;
-            action=actor.Action.Value;sequence=actor.Sequence.Value;actionAt=Time.time;string clip=null;bool loop=action==0 || action==1 || action==7;
+            EvaluateDistance();
+            // The authored FallToCrawl plays once on a newly lost leg, then enters the correct asymmetric cycle.
+            // Legacy procedural Crawl must not tilt a pose that is already authored near the floor.
+            int mask=actor.LostParts.Value;
+            bool newCrawl=(lastMask&48)==0 && (mask&48)!=0 && CrestAuthoredMotion.Humanoid(actor);
+            if(authoredFall && actor.Action.Value!=0 && actor.Action.Value!=1){authoredFall=false;fallUntil=-1;}
+            if(authoredFall && Time.time<fallUntil && actor.Alive){lastMask=mask;return;}
+            if(authoredFall){authoredFall=false;action=-1;}
+            if(newCrawl && actor.Alive && (actor.Action.Value==0 || actor.Action.Value==1))
+            {
+                string fall=Auth("SC_FallToCrawl");
+                if(fall!=null){
+                    authoredFall=true;fallUntil=Time.time+animationPlayer.ClipLength(fall,.68f);lastMask=mask;
+                    action=actor.Action.Value;sequence=actor.Sequence.Value;actionAt=Time.time;
+                    animationPlayer.SetEvaluationInterval(0);animationPlayer.Play(fall,false,0,true);return;
+                }
+            }
+            if(action==1 && !procedural)
+            {
+                float reference=actor.Crawling?actor.GaitSpeed*.44f:actor.GaitSpeed;
+                float ratio=carry.magnitude/Mathf.Max(.20f,reference);
+                animationPlayer.SetStride(Mathf.Clamp(GaitRate()*ratio,.35f,1.60f));
+            }
+            bool hurt=HurtGait;
+            if(action==actor.Action.Value && sequence==actor.Sequence.Value && lastMask==mask &&
+                (action!=1 || (previousRun==actor.RunningGait && previousHurt==hurt && previousGuard==actor.Guarding.Value)))return;
+            previousRun=actor.RunningGait;previousHurt=hurt;previousGuard=actor.Guarding.Value;lastMask=mask;
+            action=actor.Action.Value;sequence=actor.Sequence.Value;actionAt=Time.time;string clip=null;
+            bool loop=action==0 || action==1 || action==7 || CrestAuthoredMotion.IsLoop(action);
+            string crawl=CrestAuthoredMotion.Humanoid(actor) && actor.Crawling?CrawlClip():null;
+            string damagedCreature=DamagedCreatureClip(mask);
             switch(action)
             {
-                case 0:clip=animationPlayer.Match(FromConfig("idle"),"Sector_Idle","Idle","Breathing");if(clip==null){clip=animationPlayer.Match("Walking","Walk");animationPlayer.Play(clip,true);animationPlayer.Hold();return;}break;
-                case 1:clip=animationPlayer.Match((actor.LostParts.Value&48)!=0?"Sector_Crawl":"",FromConfig(actor.RunningGait?"run":"walk"),actor.RunningGait?"Running":"Walking","Running","Walking","Walk","Run");break;
-                case 2:clip=animationPlayer.Match(FromConfig(actor.Id=="shield" && actor.Shield.Value<=0?"unshieldedMelee":"melee"),actor.Boss?"Sector_RightPunch":"Sector_Swipe","Attack","Left_Hook","Punch","Bite","Slash","Kick","Shield_Push_Left");break;
-                case 3:clip=animationPlayer.Match(FromConfig("hit"),"Hit_Reaction","HitReaction","Taking_Punch","React","Hurt");break;
-                case 4:case 5:clip=animationPlayer.Match(FromConfig("death"),actor.Boss?"Sector_ForwardFall":"",action==5?"Shot_and_Blown_Back":"Knock_Down_1","Dying","Dead","Death","Shot_and_Slow_Fall_Backward");break;
-                case 6:clip=animationPlayer.Match(FromConfig("jump"),"Regular_Jump","Jumping_Down","Jump");break;
-                case 7:clip=animationPlayer.Match(FromConfig("ladder"),"Slow_Ladder_Climb","Fast_Ladder_Climb","Ladder");break;
-                case 20:clip=animationPlayer.Match(FromConfig("cast"),FromConfig("heal"),FromConfig("scream"),"Scream","Roar","Skill_01","Crouch_Walk_Left_with_Torch_inplace","Crouch","Attack");break;
-                case 21:clip=animationPlayer.Match("Sector_Charge","Run_02","Running","Run");loop=true;break;
-                case 22:clip=animationPlayer.Match("Sector_RightSlam","Smash","Slam","Charged_Upward_Slash","Attack");break;
-                case 9:clip=animationPlayer.Match(FromConfig("reveal"),"Reveal","Attack");break;
+                case 0:
+                    clip=crawl??(actor.Id=="biohead"?damagedCreature:null)??Auth(actor.Guarding.Value?"SC_Guard":"","SC_Idle")??animationPlayer.Match(FromConfig("idle"),"Sector_Idle","Idle","Breathing");
+                    if(clip==null){clip=animationPlayer.Match("Walking","Walk");animationPlayer.Play(clip,true);animationPlayer.Hold();return;}break;
+                case 1:
+                    clip=crawl??damagedCreature??Auth(actor.Guarding.Value?"SC_GuardWalk":"",hurt?"SC_HurtWalk":actor.RunningGait?"SC_Run":"SC_Walk",
+                        actor.RunningGait?"SC_Run":"SC_Walk");
+                    if(clip==null)clip=animationPlayer.Match(actor.Crawling?"Sector_Crawl":"",FromConfig(actor.RunningGait?"run":"walk"),actor.RunningGait?"Running":"Walking","Running","Walking","Walk","Run");
+                    break;
+                case 2:
+                    clip=Auth(crawl!=null || (damagedCreature!=null && actor.Id!="biohead")?"SC_CrawlAttack":"",actor.Id=="shield" && actor.Shield.Value<=0?"SC_UnshieldedMelee":"",
+                        actor.Id=="grunt" && (++strikeIndex+Seed)%2==1?"SC_MeleeB":"","SC_Melee");
+                    if(clip==null)clip=animationPlayer.Match(FromConfig(actor.Id=="shield" && actor.Shield.Value<=0?"unshieldedMelee":"melee"),actor.Boss?"Sector_RightPunch":"Sector_Swipe","Attack","Left_Hook","Punch","Bite","Slash","Kick","Shield_Push_Left");break;
+                case 3:if(crawl!=null){clip=Auth("SC_CrawlHit");if(clip==null){clip=crawl;loop=true;}}else clip=Auth("SC_Hit")??animationPlayer.Match(FromConfig("hit"),"Hit_Reaction","HitReaction","Taking_Punch","React","Hurt");break;
+                case 4:case 5:clip=Auth("SC_Death")??animationPlayer.Match(FromConfig("death"),actor.Boss?"Sector_ForwardFall":"",action==5?"Shot_and_Blown_Back":"Knock_Down_1","Dying","Dead","Death","Shot_and_Slow_Fall_Backward");break;
+                case 6:clip=Auth(actor.Boss?"SC_ClimbUp":"SC_Jump","SC_VaultLow","SC_JumpAir","SC_ClimbUp")??animationPlayer.Match(FromConfig("jump"),"Regular_Jump","Jumping_Down","Jump");break;
+                case 7:clip=Auth("SC_LadderLoop","SC_ClimbUp")??animationPlayer.Match(FromConfig("ladder"),"Slow_Ladder_Climb","Fast_Ladder_Climb","Ladder");break;
+                case 20:clip=Auth(actor.Id=="bomber"?"SC_Fuse":"",actor.Id=="healer-beam" && (sequence&1)!=0?"SC_CastAlt":"","SC_Cast","SC_Melee")??animationPlayer.Match(FromConfig("cast"),FromConfig("heal"),FromConfig("scream"),"Scream","Roar","Skill_01","Crouch_Walk_Left_with_Torch_inplace","Crouch","Attack");break;
+                case 21:
+                    clip=Auth(CrestPhysicsLab.Current?"SC_Run":"",actor.Id=="stalker"?"SC_Lunge":"",actor.Id=="stalker"?"SC_JumpAir":"","SC_Charge","SC_Run","SC_Walk")??animationPlayer.Match("Sector_Charge","Run_02","Running","Run");
+                    loop=CrestPhysicsLab.Current || actor.Id!="stalker";break;
+                case 22:clip=Auth("SC_Slam","SC_Melee")??animationPlayer.Match("Sector_RightSlam","Smash","Slam","Charged_Upward_Slash","Attack");break;
+                case 9:clip=Auth("SC_Reveal","SC_Melee")??animationPlayer.Match(FromConfig("reveal"),"Reveal","Attack");break;
+                case CrestAuthoredMotion.JumpStart:clip=Auth("SC_JumpStart","SC_ClimbUp","SC_VaultLow")??animationPlayer.Match("Regular_Jump","Jump");break;
+                case CrestAuthoredMotion.JumpAir:clip=Auth("SC_JumpAir","SC_VaultLow","SC_ClimbUp")??animationPlayer.Match("Regular_Jump","Jump");break;
+                case CrestAuthoredMotion.JumpLand:clip=Auth("SC_JumpLand","SC_ClimbDown","SC_Idle")??animationPlayer.Match("Jumping_Down","Idle");break;
+                case CrestAuthoredMotion.VaultLow:clip=Auth("SC_VaultLow","SC_ClimbUp","SC_JumpAir")??animationPlayer.Match("Regular_Jump","Jump");break;
+                case CrestAuthoredMotion.ClimbUp:clip=Auth("SC_ClimbUp","SC_VaultLow","SC_Walk")??animationPlayer.Match("Regular_Jump","Walking");break;
+                case CrestAuthoredMotion.ClimbDown:clip=Auth("SC_ClimbDown","SC_JumpLand","SC_Walk")??animationPlayer.Match("Jumping_Down","Walking");break;
+                case CrestAuthoredMotion.LadderEnter:clip=Auth("SC_LadderEnter","SC_LadderLoop","SC_ClimbUp")??animationPlayer.Match("Slow_Ladder_Climb","Sector_Ladder");break;
+                case CrestAuthoredMotion.LadderLoop:clip=Auth("SC_LadderLoop","SC_ClimbUp")??animationPlayer.Match("Slow_Ladder_Climb","Sector_Ladder");break;
+                case CrestAuthoredMotion.LadderExit:clip=Auth("SC_LadderExit","SC_ClimbUp","SC_Idle")??animationPlayer.Match("Ladder_Climb_Finish","Sector_Ladder");break;
+                case CrestAuthoredMotion.LadderDown:clip=Auth("SC_LadderDown","SC_LadderLoop","SC_ClimbDown")??animationPlayer.Match("Slow_Ladder_Climb","Sector_Ladder");break;
+                case CrestAuthoredMotion.PhaseOut:clip=Auth("SC_PhaseTransition","SC_Idle");break;
+                case CrestAuthoredMotion.PhaseIn:clip=actor.Id=="venom"?Auth("SC_PhaseTransition","SC_Idle"):Auth("SC_Idle");break;
+                case CrestAuthoredMotion.ChargeStart:clip=Auth("SC_ChargeStart","SC_JumpStart","SC_Idle");break;
+                case CrestAuthoredMotion.ChargeBrake:clip=Auth("SC_ChargeBrake","SC_JumpLand","SC_Idle");break;
+                case CrestAuthoredMotion.SlamTriple:clip=Auth("SC_SlamTriple","SC_Slam");break;
             }
-            if(action==2 && actor.Id=="grunt" && (++strikeIndex+Seed)%2==1){
-                var alternative=animationPlayer.Match("Left_Hook","Punch","Slash","Attack_02");
-                if(!string.IsNullOrEmpty(alternative))clip=alternative;
-            }
-            bool played=animationPlayer.Play(clip,loop,action==2?actor.Ability["meleeDuration"].F(actor.Id=="healer-bug"?.85f:.75f):action==22?.8f:(action==4 || action==5) && actor.Id=="venom"?1.2f:0,!loop);if(played && action==1)animationPlayer.SetCycle(Seed*.618034f);if(action==4 || action==5)deathAnimation=played;
+            bool restart=!loop;
+            float seconds=AuthoredSeconds(loop);
+            // A looping gait retains its current phase until its actual clip changes.
+            string previous=animationPlayer.Playing;
+            bool played=animationPlayer.Play(clip,loop,seconds,restart);
+            if(played && action==1 && previous!=clip && crawl==null && !authoredFall)animationPlayer.SetCycle(Seed*.618034f);
+            if(played)SeekNetwork(loop,seconds);
+            if(played && action==0 && crawl!=null)animationPlayer.Hold();
+            if(action!=0 && action!=1)animationPlayer.SetEvaluationInterval(0);
+            if(action==4 || action==5)deathAnimation=played;
         }
         void LateUpdate()
         {
-            if(physicsStarted || !model || !actor.IsSpawned)return;float age=Time.time-actionAt,walk=action==1 || action==21 || action==7?1:0;float t=Time.time*(action==21?13:actor.GaitSpeed*3.2f);
+            if(physicsStarted || !model || !actor.IsSpawned)return;float age=Time.time-actionAt,walk=action==1 || action==21 || action==7 || CrestAuthoredMotion.IsTraversal(action)?1:0;float t=Time.time*(action==21?13:actor.GaitSpeed*3.2f);
             motion.localRotation=Quaternion.identity;motion.localPosition=FeetAnchor;
             if(procedural)
             {
@@ -203,8 +317,8 @@ namespace SectorCrest.FullGame
                 else if(actor.Id!="biohead")motion.localPosition+=Vector3.up*Mathf.Abs(Mathf.Sin(t))*.025f*walk;
             }
             if(!procedural && !actor.Alive && !deathAnimation){motion.localRotation=Quaternion.Euler(Mathf.SmoothStep(0,85,age/(actor.Id=="venom"?1.2f:1.5f)),0,0);}
-            if(action==3 && actor.Alive)motion.localRotation*=Quaternion.Euler(-Mathf.Sin(Mathf.Clamp01(age/.32f)*Mathf.PI)*9,0,0);
-            if(action==20 && actor.Id=="venom" && phase==1)motion.localScale=Vector3.Lerp(Vector3.one,new Vector3(1,.87f,1),Mathf.Sin(Mathf.Clamp01(age)*Mathf.PI));else motion.localScale=Vector3.one;
+            if(action==3 && actor.Alive && !AuthPlaying)motion.localRotation*=Quaternion.Euler(-Mathf.Sin(Mathf.Clamp01(age/.32f)*Mathf.PI)*9,0,0);
+            if(action==20 && actor.Id=="venom" && phase==1 && !AuthPlaying)motion.localScale=Vector3.Lerp(Vector3.one,new Vector3(1,.87f,1),Mathf.Sin(Mathf.Clamp01(age)*Mathf.PI));else motion.localScale=Vector3.one;
             if(!actor.Alive && actor.Id=="venom" && (action==4 || action==5) && age>=1.2f)
                 motion.gameObject.SetActive(false);
             if(fatalAt>=0 && deathAnimation && entryPose.Count>0)
@@ -223,13 +337,13 @@ namespace SectorCrest.FullGame
                 Vector3 axis=Vector3.Cross(Vector3.up,deathDirection);
                 motion.rotation=Quaternion.AngleAxis(lean,axis.sqrMagnitude>.001f?axis.normalized:transform.right)*transform.rotation;
             }
-            if(actor.Guarding.Value && actor.Id=="shield-heavy" && actor.Alive)
+            if(actor.Guarding.Value && actor.Id=="shield-heavy" && actor.Alive && !AuthPlaying)
             {
                 var skull=Node("mixamorig:Head")??Node("mixamorigHead")??Node("Head");
                 if(skull && rest.TryGetValue(skull,out var neutralHead))skull.localRotation=neutralHead*Quaternion.Euler(30,0,0);
             }
-            if(actor.Crawling && actor.Alive)Crawl(age);
-            LivingPose();ApplyHit();RecordBones();
+            if(actor.Crawling && actor.Alive && CrestAuthoredMotion.Humanoid(actor) && !IsAuthoredCrawl && !AuthPlaying)Crawl(age);
+            LivingPose();ApplyTraversalContact();ApplyHit();RecordBones();
             if(shield)
             {shield.gameObject.SetActive(actor.Shield.Value>0 && actor.Alive);var hand=Node("mixamorigLeftHand")??Node("LeftHand");shield.position=hand?hand.position+transform.forward*.18f:transform.position+transform.forward*.50f;shield.rotation=transform.rotation;
                 if(actor.Guarding.Value)shield.position=transform.position+transform.forward*.5f+Vector3.up*(actor.Height*.07f);}

@@ -17,6 +17,7 @@ namespace SectorCrest.FullGame
         public static void Emit(Vector3 point,Vector3 direction,float energy,bool strong)
         {
             if(!CrestMap.Root)return;
+            CrestGoreFx.Impact(point,direction,energy,strong);
             if(!pool || pool.transform.parent!=CrestMap.Root.transform){
                 var root=new GameObject("Crest • Impact spray");
                 root.transform.SetParent(CrestMap.Root.transform,true);

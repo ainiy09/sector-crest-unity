@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 namespace SectorCrest.FullGame
 {
@@ -13,11 +14,22 @@ namespace SectorCrest.FullGame
         }
         public Slot[] slots=Array.Empty<Slot>();
         static CrestAnimationBank bank;
+        static CrestVisualLibrary overhaul;static bool overhaulSearched;
+        static readonly Dictionary<string,CrestVisualLibrary.Entry> authoredEntries=new Dictionary<string,CrestVisualLibrary.Entry>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetBank(){bank=null;}
+        static void ResetBank(){bank=null;overhaul=null;overhaulSearched=false;authoredEntries.Clear();}
+        public static CrestVisualLibrary.Entry Overhaul(string key)
+        {
+            if(!overhaulSearched){
+                overhaul=Resources.Load<CrestVisualLibrary>("SectorCrest/FullGame/MotionOverhaul");overhaulSearched=true;
+                if(overhaul && overhaul.entries!=null)foreach(var e in overhaul.entries)if(Usable(e))authoredEntries[e.key]=e;
+            }
+            return authoredEntries.TryGetValue(key,out var entry)?entry:null;
+        }
         public static CrestVisualLibrary.Entry Resolve(string key)
         {
             if(!key.StartsWith("enemy/",StringComparison.Ordinal))return null;
+            var authored=Overhaul(key);if(authored!=null)return authored;
             if(!bank)bank=Resources.Load<CrestAnimationBank>(Resource);
             if(!bank)return null;
             foreach(var s in bank.slots){

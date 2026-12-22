@@ -1,0 +1,302 @@
+﻿[
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/runner.glb",
+        "existed":  false,
+        "sha":  "fa6d531f5c5f0a7ea1724ac75b9ddc300d82f0ed9cb0b46d6ee37b4e01464005"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt.glb",
+        "existed":  false,
+        "sha":  "582f20bc0d372325183209c0e7de1b80f1f3b4504c729a3d0cd221e9875d3f42"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/bomber.glb",
+        "existed":  false,
+        "sha":  "d63f70bf777a6229a5ba8801e2d37de14ce6258a918a7c43589566da05966407"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/spitter.glb",
+        "existed":  false,
+        "sha":  "ffa9a96c95f785f23deafe9490d65681b7da811f26dbf80e3f62349b7ffed59d"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/brute.glb",
+        "existed":  false,
+        "sha":  "fc494e6f91b9f0cb90bb7a7ba8c1b1435fb51919838118fb32ac4fa7484195a6"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/screecher.glb",
+        "existed":  false,
+        "sha":  "99ae2d2620b07cd5fd77b754befc5be943e77e829afb4e148746dbbcf92605e1"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/stalker.glb",
+        "existed":  false,
+        "sha":  "7b67bee2e78eff4a7063383cc7891715bdde42a4d55392881f05dd45e98e4b68"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/staven-1.glb",
+        "existed":  false,
+        "sha":  "8cf9df2c8bd3e0e91ac8e777b81661525439ef4e0155e39848c056fd4c9938d1"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/staven-2.glb",
+        "existed":  false,
+        "sha":  "53ae90d8e8739de440c76b8b7d73d2c1451b363b86c0cac7f0b2269ecc5856bd"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-1.glb",
+        "existed":  false,
+        "sha":  "7feca710683b845e4c95c4783121323e13a53cba58b615f07afab5dd0594d3e2"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-3.glb",
+        "existed":  false,
+        "sha":  "d003c2818aacbb9494c6fe1eafa38baabf75aed37436695c9c27f39c1b26f7cf"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/biohead.glb",
+        "existed":  false,
+        "sha":  "3bb2842dd587a2f78b8d1ffe87eb0f19d50bda7a1fbb1551ec782ac022126a59"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/mimic-armor.glb",
+        "existed":  false,
+        "sha":  "c70255e2910826ae88b2d96fce57c231f655e604c4c777c035bdbbcafd9cde71"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/mimic-med.glb",
+        "existed":  false,
+        "sha":  "6454357e17b3924abb71dc4fd42c84349de65c66d0ff96322c6788129976abef"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/screecher-support.glb",
+        "existed":  false,
+        "sha":  "e669683fea4c680aa7af866984425197f8c1d7482ced66e624b91acbac4426d6"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-2.glb",
+        "existed":  false,
+        "sha":  "36b5e7d64c233d923ce8a7efde2ebf149ed2e44eb690da78f9b5fe4873ffd100"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/bosses/armor.glb",
+        "existed":  false,
+        "sha":  "f683de36d2456c7288879cdf0d83b98d19fd414f01433e61334b2cccb9c99d99"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/bosses/venom-phase-1.glb",
+        "existed":  false,
+        "sha":  "a1d12a634c299f047b93821980b047bd0d4060b0b85ebbf9fdb2f35a7ea2073b"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/bosses/venom-phase-2.glb",
+        "existed":  false,
+        "sha":  "89960a0d01c1f64a68d756406340d899fb048f46a61c9e36461562e743ed4539"
+    },
+    {
+        "path":  "Assets/models/Pole_Animated.glb",
+        "existed":  true,
+        "sha":  "2dc231661b377e395b05bb36ab54e7db1bdf07aa6a66e751dcbcf5dc5db98d43"
+    },
+    {
+        "path":  "Assets/models/Echo_Animated.glb",
+        "existed":  true,
+        "sha":  "a529ab8b47a7cacf7833ba816b565709193fe32ca1cb77dd970b4909cb0b1349"
+    },
+    {
+        "path":  "Assets/models/Incubator_Animated.glb",
+        "existed":  true,
+        "sha":  "22a92fd90e609f4b0c37a8dd0b63ba15f707ddf1dcd3ffc3984faaa6ec8d20ca"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/bosses/armor.glb.meta",
+        "existed":  false,
+        "sha":  "43a99e23731f1ccf92fec3c10b921460334a1be360ce2c1f16cfe0a06303804e"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/bosses/venom-phase-1.glb.meta",
+        "existed":  false,
+        "sha":  "56b401d8c700b8050b9369f3b5f29619e4a4eba2d2df0a53826d396c75989bfc"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/bosses/venom-phase-2.glb.meta",
+        "existed":  false,
+        "sha":  "e5808249161807aeac7c4a0a7b3f04ce75bac0abf9eb365adfe870ee6eb43b1f"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/biohead.glb.meta",
+        "existed":  false,
+        "sha":  "fea67e74f54ffebc56a2786f42e1aabebba5159bc88e6033a2b8fe655a8d5325"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/bomber.glb.meta",
+        "existed":  false,
+        "sha":  "9c1af6d25e66f84f32bae720a9dae437edd399a6f7ab0d9fd5fb04a5e5763e94"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/brute.glb.meta",
+        "existed":  false,
+        "sha":  "5e57133ff9d4fe3ea28e130286524ca054522a7eca81f65f44aa6a845bf4d52f"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt.glb.meta",
+        "existed":  false,
+        "sha":  "e809a685940c9ce9485b4c4feb0995c4019f3118f274a9eb64c7b318acd5d176"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/mimic-armor.glb.meta",
+        "existed":  false,
+        "sha":  "3278bb88541a592dd68d22285deba381800244d43b838e2fcb420ac5de6dbb0a"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/mimic-med.glb.meta",
+        "existed":  false,
+        "sha":  "a85d1fbe308de750de4d39ebff5d5de999568de13c6915b10fc903d2c31d679c"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/runner.glb.meta",
+        "existed":  false,
+        "sha":  "2177a3390c183e1cf57ff55bf6c0a44ae123dd78d923aa333c61f705dbe9e7e0"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/screecher-support.glb.meta",
+        "existed":  false,
+        "sha":  "08b2ee770b98731f6b3804f675d3d30d28eaa76cbab67110254521c834271de3"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/screecher.glb.meta",
+        "existed":  false,
+        "sha":  "e765bf6643e7cc22ed0848a3ba5324322ab641f8604a7a12998798116ebf33b0"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-1.glb.meta",
+        "existed":  false,
+        "sha":  "aaf0e0ef8e8f9df11413496751fe6dccae38deae04073827f290818a22817632"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-2.glb.meta",
+        "existed":  false,
+        "sha":  "4b966564b2d0b3e0c49b4db325d0474d6ec78a8986c59e687b621fd4ba09fc08"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-3.glb.meta",
+        "existed":  false,
+        "sha":  "497a5ee54702600d3900852d51721810c59ed7bd2e4f482618c25a70c22263a5"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/spitter.glb.meta",
+        "existed":  false,
+        "sha":  "f5d35636a22ad1564ba75f00e6e9b05cc35ea461cb4da4301e394d2c2dd0d415"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/stalker.glb.meta",
+        "existed":  false,
+        "sha":  "67328ab692783ced68d54bb8d40bf615ce381995ee32f48fcd7e78e5392f42e9"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/staven-1.glb.meta",
+        "existed":  false,
+        "sha":  "3b8696571b0191bbb62d6d1adf242219675b98be6e4ad438b2ea9cde43ad1a49"
+    },
+    {
+        "path":  "Assets/SectorCrest/Art/Overhaul/mobs/staven-2.glb.meta",
+        "existed":  false,
+        "sha":  "7c65a14619cb65fae1249230ca6ea96c233d98f95a32080f9a7224858d582601"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Editor/CrestMotionOverhaulEditor.cs",
+        "existed":  false,
+        "sha":  "64efb8ceaf82ce2bd0e4746f0743b890337ec82979ea88893897525e9dbb06ea"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Editor/CrestMotionOverhaulEditor.cs.meta",
+        "existed":  false,
+        "sha":  "d73fd52a0ee37fc94b7021220dc002d6c0f6a571551010ef6aa699332f2bd883"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/CrestBloodVolume.shader",
+        "existed":  false,
+        "sha":  "58f225ea7ea2c283f5bc4c0ee4cb67d21fa266c84cabc7327ffb44f99fea4619"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/CrestBloodVolume.shader.meta",
+        "existed":  false,
+        "sha":  "a9d7502ab9ecbe05ec3ba8d4e3af6ca4f7ea08db846efaae6a303780d9f82f6a"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestAnatomy.cs",
+        "existed":  true,
+        "sha":  "8eeaa7a16c622b54494a46f475d59d4bfedc0b44580606e55222f11160b267eb"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestAnimationBank.cs",
+        "existed":  true,
+        "sha":  "39661e3fe03ce05097c05ca819c3f3301edd8ee22dbd0df32f24d50da4688534"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestAuthoredMotion.cs",
+        "existed":  false,
+        "sha":  "44890f5cabfdfa9a469e59df6ddb804752dd5995502aac752668b76badbda13a"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestAuthoredMotion.cs.meta",
+        "existed":  false,
+        "sha":  "446440e7d4cd471e565f57814e377db40378091dc9b7307e98c32f65878d7414"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestCorpsePhysics.cs",
+        "existed":  true,
+        "sha":  "a3075da5cd0fd0d599624baaa9973bbabaa87856690325e8fcdd987a8e4cd6f3"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestEnemy.cs",
+        "existed":  true,
+        "sha":  "f0d012d5da4858eb08ea19d9b4dc0cfd1d4a10a3276cffe221414f178096544d"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestEnemyAppearance.cs",
+        "existed":  true,
+        "sha":  "e6e63259dd76779e0ab97719acb1de555d0df6df70cd2a369b0881b500c79c7f"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestGoreFx.cs",
+        "existed":  false,
+        "sha":  "8214feb59975cbdc3d0c1dd959d0f5533ade24a2928d5b88afa7d7e73d013a8f"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestGoreFx.cs.meta",
+        "existed":  false,
+        "sha":  "1915ff1996e09668802a74b8e4d54c7f7a41c250d538e249e10fd1646de4e869"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestImpactSpray.cs",
+        "existed":  true,
+        "sha":  "c85c8d23abea2d890d85b639632d4e81b972ce3761901eba4859f035673df3e9"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestModelAnimation.cs",
+        "existed":  true,
+        "sha":  "2afcc69117a57f38302c26e9c417bb708276962f7d544445aef8fd8fd2057f6f"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTraversalContact.cs",
+        "existed":  false,
+        "sha":  "b70f7771f1de5b4496e1b671332e17f0be9608d07252a3f0c7a7a5adc26d9b3a"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTraversalContact.cs.meta",
+        "existed":  false,
+        "sha":  "e45f40907c9a487bc4ca262c8ac89a74693fd2806a157afb2a3301f30f03c9a1"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestWoundGeometry.cs",
+        "existed":  false,
+        "sha":  "3bb96e1ffde8fcafef706cfb35b555feb35287bf30ec18f0ae12c46b2bfb40a3"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestWoundGeometry.cs.meta",
+        "existed":  false,
+        "sha":  "d99bb0a1ca1a11d0059998ce4155cad04e0a5b1153d3ef979ce5adf2a1c5a236"
+    }
+]

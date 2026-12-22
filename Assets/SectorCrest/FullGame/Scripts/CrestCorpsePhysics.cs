@@ -149,24 +149,33 @@ namespace SectorCrest.FullGame
         void BuildFragments()
         {
             // Cut the posed surface into spatial regions. No model or texture is generated on disk.
-            int created=0;
+            int created=0;var fragmentCenters=new List<(Transform piece,Vector3 center)>();
+            var priorCaps=new List<SkinnedMeshRenderer>();
             foreach(var renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if(!renderer.sharedMesh)continue;var baked=new Mesh();renderer.BakeMesh(baked,true);
+                if(!renderer.sharedMesh)continue;
+                if(renderer.gameObject.name=="Crest - wound surface"){priorCaps.Add(renderer);continue;}
+                var baked=new Mesh();renderer.BakeMesh(baked,true);
                 var vertices=baked.vertices;var uv=baked.uv;var normals=baked.normals;
                 var toLocal=transform.worldToLocalMatrix*renderer.transform.localToWorldMatrix;
                 for(int index=0;index<vertices.Length;index++)vertices[index]=toLocal.MultiplyPoint3x4(vertices[index]);
+                int[][] cutTriangles=new int[baked.subMeshCount][],cutRegions=new int[baked.subMeshCount][];
+                for(int s=0;s<baked.subMeshCount;s++)
+                {
+                    var tr=cutTriangles[s]=baked.GetTriangles(s);var reg=cutRegions[s]=new int[tr.Length/3];
+                    for(int i=0;i<tr.Length;i+=3)reg[i/3]=Region((vertices[tr[i]]+vertices[tr[i+1]]+vertices[tr[i+2]])/3);
+                }
+                var weld=CrestWoundGeometry.Weld(vertices);
                 for(int region=0;region<6;region++)
                 {
                     var remap=new Dictionary<int,int>();var points=new List<Vector3>();var texcoords=new List<Vector2>();var faceNormals=new List<Vector3>();
                     var submeshes=new List<int[]>();
                     for(int submesh=0;submesh<baked.subMeshCount;submesh++)
                     {
-                        var triangles=baked.GetTriangles(submesh);var selected=new List<int>();
+                        var triangles=cutTriangles[submesh];var selected=new List<int>();
                         for(int tri=0;tri<triangles.Length;tri+=3)
                         {
-                            var centroid=(vertices[triangles[tri]]+vertices[triangles[tri+1]]+vertices[triangles[tri+2]])/3;
-                            if(Region(centroid)!=region)continue;
+                            if(cutRegions[submesh][tri/3]!=region)continue;
                             for(int corner=0;corner<3;corner++)
                             {
                                 int original=triangles[tri+corner];
@@ -185,11 +194,47 @@ namespace SectorCrest.FullGame
                     mesh.RecalculateBounds();mesh.RecalculateTangents();ownedMeshes.Add(mesh);
                     var piece=new GameObject("BomberFragment_"+region);piece.layer=2;piece.transform.SetParent(transform,false);piece.transform.localPosition=bounds.center;
                     piece.AddComponent<MeshFilter>().sharedMesh=mesh;piece.AddComponent<MeshRenderer>().sharedMaterials=renderer.sharedMaterials;
+                    fragmentCenters.Add((piece.transform,bounds.center));
+                    var cap=CrestWoundGeometry.Build(vertices,cutTriangles,cutRegions,z=>z==region,weld);
+                    if(cap!=null)
+                    {
+                        var wound=cap.Make(vertices,bounds.center);ownedMeshes.Add(wound);
+                        var cover=new GameObject("Crest - closed explosion fragment");cover.layer=2;cover.transform.SetParent(piece.transform,false);
+                        cover.AddComponent<MeshFilter>().sharedMesh=wound;
+                        var r=cover.AddComponent<MeshRenderer>();r.sharedMaterial=CrestGoreFx.TissueMaterial;
+                        r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                        CrestGoreFx.Fragment(transform.TransformPoint(cap.Center(vertices)),transform.TransformDirection(cap.Normal(vertices)),cap.Radius(vertices)*ScaleOf(transform));
+                    }
                     var collider=piece.AddComponent<BoxCollider>();collider.size=new Vector3(Mathf.Max(.04f,bounds.size.x*.85f),Mathf.Max(.04f,bounds.size.y*.85f),Mathf.Max(.04f,bounds.size.z*.85f));shapes.Add(collider);Body(piece.transform,Mathf.Max(.1f,bounds.size.sqrMagnitude));created++;
                 }
                 Destroy(baked);
             }
-            if(created>0)model.gameObject.SetActive(false);else BuildRagdoll();
+            if(created>0)
+            {
+                // Already severed surfaces still belong to the closest actual
+                // explosion fragment; never turn a wound cap into its own Rigidbody.
+                foreach(var cap in priorCaps)
+                {
+                    if(!cap || !cap.sharedMesh)continue;
+                    var baked=new Mesh();cap.BakeMesh(baked,true);
+                    Vector3[] v=baked.vertices;if(v.Length==0){Destroy(baked);continue;}
+                    var matrix=transform.worldToLocalMatrix*cap.transform.localToWorldMatrix;
+                    Vector3 center=Vector3.zero;
+                    for(int i=0;i<v.Length;i++){v[i]=matrix.MultiplyPoint3x4(v[i]);center+=v[i];}
+                    center/=v.Length;float best=float.MaxValue;Transform parent=null;Vector3 origin=default;
+                    foreach(var f in fragmentCenters)
+                    {
+                        float d=(f.center-center).sqrMagnitude;if(d<best){best=d;parent=f.piece;origin=f.center;}
+                    }
+                    if(!parent){Destroy(baked);continue;}
+                    for(int i=0;i<v.Length;i++)v[i]-=origin;
+                    baked.vertices=v;baked.RecalculateNormals();baked.RecalculateBounds();ownedMeshes.Add(baked);
+                    var go=new GameObject("Crest - inherited wound");go.layer=2;go.transform.SetParent(parent,false);
+                    go.AddComponent<MeshFilter>().sharedMesh=baked;var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=CrestGoreFx.TissueMaterial;
+                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                model.gameObject.SetActive(false);
+            }else BuildRagdoll();
         }
         Vector3 bank;
         public void ApplyImpulse(Vector3 direction,bool explosive,bool head)

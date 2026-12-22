@@ -10,6 +10,14 @@ namespace SectorCrest.FullGame
         AnimationClip[] clips=Array.Empty<AnimationClip>();Animation legacy;Animator animator;
         PlayableGraph graph;AnimationMixerPlayable mixer;AnimationClipPlayable current,previous;
         string playing;bool looping;float elapsed,length,speed,blend;
+        float evaluationInterval,evaluationElapsed;
+        public string Playing=>playing; public bool Finished=>playing!=null && !looping && elapsed>=length;
+        public float CurrentLength=>length;
+        public float NormalizedPhase=>length>.001f?(looping?Mathf.Repeat(elapsed/length,1):Mathf.Clamp01(elapsed/length)):0;
+        public string Exact(string name){if(string.IsNullOrEmpty(name))return null;foreach(var clip in clips)if(clip && Normal(clip.name)==Normal(name))return clip.name;return null;}
+        public float ClipLength(string name,float fallback=0){var c=Array.Find(clips,x=>x && x.name==name);return c?c.length:fallback;}
+        public void SetEvaluationInterval(float interval){evaluationInterval=Mathf.Clamp(interval,0,.05f);}
+        public void SeekRealTime(float seconds){if(playing==null)return;elapsed=Mathf.Max(0,seconds*speed);if(!looping)elapsed=Mathf.Min(elapsed,length);evaluationElapsed=evaluationInterval;}
         public bool Available=>clips.Length>0;
         public void Bind(AnimationClip[] source)
         {
@@ -33,7 +41,7 @@ namespace SectorCrest.FullGame
         {
             if(string.IsNullOrEmpty(name))return false;if(playing==name && looping==loop && !restart){speed=seconds>0?length/seconds:1;return true;}
             AnimationClip clip=Array.Find(clips,c=>c && c.name==name);if(!clip)return false;
-            playing=name;looping=loop;elapsed=0;length=Mathf.Max(.001f,clip.length);speed=seconds>0?length/seconds:1;blend=0;
+            playing=name;looping=loop;elapsed=0;evaluationElapsed=evaluationInterval;length=Mathf.Max(.001f,clip.length);speed=seconds>0?length/seconds:1;blend=0;
             if(legacy)
             {if(legacy.GetClip(name)!=clip){if(legacy.GetClip(name))legacy.RemoveClip(name);legacy.AddClip(clip,name);}legacy[name].wrapMode=loop?WrapMode.Loop:WrapMode.ClampForever;legacy[name].speed=0;legacy.Play(name);return true;}
             if(!graph.IsValid())return false;
@@ -64,9 +72,10 @@ namespace SectorCrest.FullGame
         public void Hold(bool end=false){speed=0;if(end)elapsed=length;}
         void Update()
         {
-            if(playing==null)return;elapsed+=Time.deltaTime*speed;float time=looping?Mathf.Repeat(elapsed,length):Mathf.Min(elapsed,length);
+            if(playing==null)return;elapsed+=Time.deltaTime*speed;evaluationElapsed+=Time.deltaTime;
+            if(evaluationInterval>0 && evaluationElapsed<evaluationInterval)return;float evaluationDelta=evaluationElapsed;evaluationElapsed=0;float time=looping?Mathf.Repeat(elapsed,length):Mathf.Min(elapsed,length);
             if(legacy){legacy[playing].time=time;legacy.Sample();return;}
-            if(!current.IsValid())return;current.SetTime(time);blend=Mathf.MoveTowards(blend,1,Time.deltaTime/(looping?.18f:.09f));
+            if(!current.IsValid())return;current.SetTime(time);blend=Mathf.MoveTowards(blend,1,evaluationDelta/(looping?.18f:.09f));
             float fade=Mathf.SmoothStep(0,1,blend);mixer.SetInputWeight(0,previous.IsValid()?fade:1);mixer.SetInputWeight(1,previous.IsValid()?1-fade:0);graph.Evaluate(0);
         }
         void OnDestroy(){if(graph.IsValid())graph.Destroy();}
