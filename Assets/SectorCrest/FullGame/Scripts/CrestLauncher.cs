@@ -23,7 +23,7 @@ namespace SectorCrest.FullGame
         }
         byte[] Fingerprint()
         {
-            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.5-ArsenalMotion2");foreach(var f in files)text.Append(f.name).Append(f.text);
+            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.6");foreach(var f in files)text.Append(f.name).Append(f.text);
             using(var sha=SHA256.Create())return sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
@@ -39,7 +39,7 @@ namespace SectorCrest.FullGame
             response.Reason=!same?"Разные версии игры или JSON баланса":!room?"Сессия заполнена (4 игрока)":"";if(response.Approved)admitted.Add(request.ClientNetworkId);
         }
         void Disconnected(ulong id){admitted.Remove(id);if(id==manager.LocalClientId)status="Отключено. "+manager.DisconnectReason;}
-        void OnDestroy(){if(manager){manager.OnClientDisconnectCallback-=Disconnected;manager.ConnectionApprovalCallback-=Approve;}}
+        void OnDestroy(){hud.Dispose();if(manager){manager.OnClientDisconnectCallback-=Disconnected;manager.ConnectionApprovalCallback-=Approve;}}
         void Host(bool campaign)
         {
             if(campaign && continueCampaign)CrestCampaignSave.Load();else CrestCampaignSave.Pending=null;
@@ -63,32 +63,9 @@ namespace SectorCrest.FullGame
             GUI.skin.label.fontSize=15;GUI.skin.button.fontSize=15;var player=CrestPlayer.Local;var session=CrestSession.Instance;
             if(manager.IsListening && player && session && session.Ready)
             {
-                GUILayout.BeginArea(new Rect(40,35,Mathf.Min(900,Screen.width-80),125));
-                GUILayout.Label("HP "+Mathf.CeilToInt(player.HP.Value)+" / "+player.MaxHP+"   БРОНЯ "+Mathf.CeilToInt(player.Armor.Value)+"   УБИТО "+session.Kills.Value+"   "+Mathf.FloorToInt(session.Clock.Value/60).ToString("00")+":"+Mathf.FloorToInt(session.Clock.Value%60).ToString("00"));
-                if(player.Magazines.Count>player.Selected.Value)GUILayout.Label(player.Gun["name"].S()+"   "+player.Magazines[player.Selected.Value]+" / "+player.Reserves[player.Selected.Value]+(player.Reloading.Value?"   ПЕРЕЗАРЯДКА":"")+"   Q: "+(player.AmmoMode.Value==1?"ОТТАЛКИВАЮЩИЕ "+player.PushCharges.Value:player.AmmoMode.Value==2?"ВЗРЫВНЫЕ "+player.BlastCharges.Value:"ОБЫЧНЫЕ"));
-                string phase=session.Phase.Value==1?"МОБЫ "+session.Spawned.Value+" / "+session.Total.Value:session.Phase.Value==2?"БОСС":session.Phase.Value==3?"ПЕРЕДЫШКА":session.Phase.Value==4?"ЗАВЕРШЕНО":session.Phase.Value==6?"ЗАЧИСТКА "+session.Spawned.Value+" / "+session.Total.Value+"   УДЕРЖАНИЕ "+Mathf.CeilToInt(session.Hold.Value)+" с":session.Phase.Value==7?"К ВЫХОДУ · E":"К ТЕРМИНАЛУ · E";
-                GUILayout.Label((session.Campaign?"МИССИЯ "+(session.Mission.Value+1)+" / "+CrestData.Load("config/modes/campaign.json").Items.Count+" · "+session.Plan["title"].S():"ВОЛНА "+(session.Wave.Value+1)+" / "+CrestData.Load("config/modes/waves.json").Items.Count)+"   "+phase);
-                if(session.Campaign && session.Task.Value<session.Plan["tasks"].Items.Count)GUILayout.Label(session.Plan["tasks"][session.Task.Value]["label"].S());
-                GUILayout.EndArea();GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-12,30,30),"+");
-                GUILayout.BeginArea(new Rect(40,Screen.height-120,Mathf.Min(1000,Screen.width-80),95));
-                GUILayout.Label("WASD · Shift · Space · R · колесо/1–0: оружие · Q: патроны · E: терминал · Esc: меню");
-                string guns="";for(int i=0;i<CrestData.WeaponIds.Length;i++)if((player.Owned.Value&(1<<i))!=0)guns+=(i==player.Selected.Value?"[":"")+CrestData.Weapon(i)["name"].S()+(i==player.Selected.Value?"]":"")+"  ";GUILayout.Label(guns);GUILayout.EndArea();
-                if(session.Phase.Value==4)GUI.Box(new Rect(Screen.width/2-180,Screen.height/2-75,360,70),session.Campaign?"КАМПАНИЯ ЗАВЕРШЕНА":"СЕКТОР ЗАЧИЩЕН");
-                for(int i=0;i<session.Pickups.Count && i<CrestMap.Loot.Count;i++)if(session.Pickups[i]/100==4 && Vector3.Distance(player.transform.position,CrestMap.Loot[i])<2)GUI.Label(new Rect(Screen.width/2-140,Screen.height/2+35,350,35),"E · ВЗЯТЬ "+CrestData.Weapon(session.Pickups[i]%100)["name"].S());
-                if(!session.Campaign && Vector3.Distance(player.transform.position,CrestSession.Siren)<2.5f)GUI.Label(new Rect(Screen.width/2-140,Screen.height/2+35,350,35),"E · СИРЕНА "+(session.Clock.Value<session.SirenCooldown.Value?Mathf.CeilToInt(session.SirenCooldown.Value-session.Clock.Value)+" с":""));
-                if(!player.Alive)GUI.Box(new Rect(Screen.width/2-160,Screen.height/2+30,320,45),"ВОЗРОЖДЕНИЕ");
+                hud.Draw(player,session);
                 if(Cursor.lockState!=CursorLockMode.Locked){if(GUI.Button(new Rect(40,180,180,35),"Отключиться"))manager.Shutdown();musicVolume=GUI.HorizontalSlider(new Rect(40,235,180,25),musicVolume,0,1);music.volume=musicVolume;}
-                foreach(var boss in CrestEnemy.All)if(boss.Alive && boss.Boss){
-                    float w=Mathf.Min(Screen.width*.52f,560),x=(Screen.width-w)/2;
-                    GUI.Box(new Rect(x,142,w,38),boss.Data["name"].S()+"  ·  ФАЗА "+boss.Phase.Value);
-                    var saved=GUI.color;
-                    GUI.color=new Color(.94f,.16f,.09f);
-                    GUI.DrawTexture(new Rect(x+4,169,(w-8)*Mathf.Clamp01(boss.HP.Value/Mathf.Max(1,boss.MaxHP.Value)),7),Texture2D.whiteTexture);
-                    GUI.color=saved;break;
-                }
-                if(player.Alive && !string.IsNullOrEmpty(player.LadderHint))
-                    GUI.Box(new Rect(Screen.width*.5f-182,Screen.height*.68f,364,27),player.LadderHint);
-                DrawMap(player,session);return;
+                return;
             }
             GUILayout.BeginArea(new Rect(45,65,500,390),GUI.skin.box);GUILayout.Label(status);
             if(!manager.IsListening)
@@ -102,30 +79,6 @@ namespace SectorCrest.FullGame
             }
             else if(GUILayout.Button("Отмена"))manager.Shutdown();GUILayout.EndArea();
         }
-        Texture2D dot;
-        void DrawMap(CrestPlayer player,CrestSession session)
-        {
-            if(!dot){dot=new Texture2D(1,1);dot.SetPixel(0,0,Color.white);dot.Apply();}
-            var rect=new Rect(Screen.width-205,Screen.height-280,160,160);GUI.Box(rect,"");
-            float scale=session.Campaign?1:.83f;
-            float north=session.Campaign?1:-1;
-            if(!session.Campaign)
-            {
-                void Footprint(List<Rect> cells,Color tint){
-                    GUI.color=tint;
-                    foreach(var cell in cells)GUI.DrawTexture(new Rect(rect.center.x+cell.xMin*scale,rect.center.y-cell.yMax*scale,cell.width*scale,cell.height*scale),dot);
-                }
-                Footprint(CrestMap.Ground,new Color(.25f,.37f,.43f,.88f));
-                Footprint(CrestMap.Machinery,new Color(.07f,.13f,.16f));
-                Footprint(CrestMap.Gallery,new Color(.5f,.77f,.85f,player.transform.position.y>4?.95f:.48f));
-                Footprint(CrestMap.Rises,new Color(1,.66f,.18f));
-                GUI.color=Color.white;
-            }
-            foreach(var p in CrestPlayer.All)if(p.Alive){var point=new Vector2(rect.center.x+p.transform.position.x*scale,rect.center.y+north*p.transform.position.z*scale);GUI.color=p==player?Color.cyan:Color.white;GUI.DrawTexture(new Rect(point.x-2,point.y-2,4,4),dot);}
-            foreach(var e in CrestEnemy.All)if(e.Alive && e.Revealed.Value){var point=new Vector2(rect.center.x+e.transform.position.x*scale,rect.center.y+north*e.transform.position.z*scale);GUI.color=e.Boss?Color.magenta:Color.red;GUI.DrawTexture(new Rect(point.x-1,point.y-1,3,3),dot);}
-            if(session.Campaign){Vector3 target=session.Phase.Value==7?CrestMap.Exit:CrestMap.Terminals[Mathf.Clamp(session.Task.Value,0,CrestMap.Terminals.Count-1)];GUI.color=Color.green;GUI.DrawTexture(new Rect(rect.center.x+target.x-3,rect.center.y+target.z-3,6,6),dot);}
-            GUI.color=Color.yellow;foreach(var ladder in CrestMap.Ladders)GUI.Label(new Rect(rect.center.x+ladder.bottom.x*scale-4,rect.center.y+north*ladder.bottom.z*scale-6,14,18),"H");
-            GUI.color=Color.white;
-        }
+        readonly CrestHud hud=new CrestHud();
     }
 }

@@ -28,7 +28,7 @@ namespace SectorCrest.FullGame
                 {
                     var delta=e.transform.position-from;float dist=delta.magnitude;
                     if(dist<gun["range"].F(7.6f) && Vector3.Dot(delta.normalized,direction)>gun["coneDot"].F(0.93f) && Visible(from,e.transform.position,p.transform))
-                    {e.Hurt(damage,direction,false,false);if(charges==1)e.Push(direction*8);if(charges==2)Explosion(e.transform.position,2.4f,48,false,p.transform);e.Burn(gun["burnDuration"].F(2.1f),gun["burnDamage"].F(12),gun["burnInterval"].F(0.42f));}
+                    {e.Hurt(damage,direction,false,false,source:p);if(charges==1)e.Push(direction*8);if(charges==2)Explosion(e.transform.position,2.4f,48,false,p.transform);e.Burn(gun["burnDuration"].F(2.1f),gun["burnDamage"].F(12),gun["burnInterval"].F(0.42f),p);}
                 }
                 if(CrestData.Load("config/network.json")["friendlyFire"].B())foreach(var other in CrestPlayer.All)if(other!=p && other.Alive){var delta=other.transform.position-from;if(delta.magnitude<gun["range"].F(7.6f) && Vector3.Dot(delta.normalized,direction)>gun["coneDot"].F(0.93f) && Visible(from,other.transform.position,p.transform))other.Hurt(damage,false);}
                 return System.Array.Empty<Vector3>();
@@ -52,7 +52,7 @@ namespace SectorCrest.FullGame
                         string effect=gun["effect"].S();
                         if(effect=="ice")enemy.Freeze(enemy.Boss?gun["bossFreezeDuration"].F(1.45f):gun["freezeDuration"].F(3.25f));
                         if(effect=="plasma")Explosion(hit.point,gun["splashRadius"].F(2.8f),gun["splashDamage"].F(43),false,p.transform,color);
-                        if(effect=="chain")Chain(enemy,gun["chainJumps"].I(2),gun["chainRange"].F(5.5f),gun["chainDamage"].F(38),gun["chainDamageDrop"].F(10));
+                        if(effect=="chain")Chain(p,enemy,gun["chainJumps"].I(2),gun["chainRange"].F(5.5f),gun["chainDamage"].F(38),gun["chainDamageDrop"].F(10));
                         if(charges==2 && !blastDone){blastDone=true;Explosion(hit.point,2.4f,48,false,p.transform,0xff7844);}
                         if(--penetration<=0)break;
                     }
@@ -62,21 +62,22 @@ namespace SectorCrest.FullGame
             }
             return endpoints;
         }
-        static void Chain(CrestEnemy first,int jumps,float range,float damage,float drop)
+        static void Chain(CrestPlayer shooter,CrestEnemy first,int jumps,float range,float damage,float drop)
         {
             var seen=new HashSet<CrestEnemy>{first};Vector3 last=first.transform.position;
             for(int i=0;i<jumps;i++)
             {
                 CrestEnemy target=null;float best=range*range;
                 foreach(var e in CrestEnemy.All)if(e && e.Alive && !seen.Contains(e) && (e.transform.position-last).sqrMagnitude<best && Visible(last,e.transform.position)){target=e;best=(e.transform.position-last).sqrMagnitude;}
-                if(!target)break;seen.Add(target);CrestSession.Instance.Line(last,target.transform.position,0x66ccff);target.Hurt(Mathf.Max(1,damage-i*drop),target.transform.position-last,false,false);last=target.transform.position;
+                if(!target)break;seen.Add(target);CrestSession.Instance.Line(last,target.transform.position,0x66ccff);target.Hurt(Mathf.Max(1,damage-i*drop),target.transform.position-last,false,false,source:shooter);last=target.transform.position;
             }
         }
-        public static void Explosion(Vector3 at,float radius,float damage,bool hurtPlayers,Transform ignore=null,int color=0xff7944)
+        public static void Explosion(Vector3 at,float radius,float damage,bool hurtPlayers,Transform ignore=null,int color=0xff7944,CrestPlayer credit=null)
         {
+            if(!credit && ignore)credit=ignore.GetComponentInParent<CrestPlayer>();
             CrestEnemy.Noise(at,30);
             foreach(var e in new List<CrestEnemy>(CrestEnemy.All))if(e && e.Alive && e.transform!=ignore)
-            {float dist=Vector3.Distance(at,e.transform.position);if(dist<radius && Visible(at+Vector3.up*0.15f,e.transform.position))e.Hurt(damage*(1-dist/radius*0.7f),(e.transform.position-at).normalized,true,false);}
+            {float dist=Vector3.Distance(at,e.transform.position);if(dist<radius && Visible(at+Vector3.up*0.15f,e.transform.position))e.Hurt(damage*(1-dist/radius*0.7f),(e.transform.position-at).normalized,true,false,source:credit);}
             if(hurtPlayers)foreach(var p in CrestPlayer.All)if(p.Alive)
             {float dist=Vector3.Distance(at,p.transform.position);if(dist<radius && Visible(at+Vector3.up*0.15f,p.transform.position))p.Hurt(damage*(1-dist/radius*0.65f),!ignore || ignore.GetComponent<CrestEnemy>());}
             CrestSession.Instance.Effect(1,at,Vector3.zero,color,0.45f,radius);
