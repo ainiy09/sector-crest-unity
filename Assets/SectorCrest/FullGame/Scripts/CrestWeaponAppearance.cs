@@ -6,6 +6,17 @@ namespace SectorCrest.FullGame
     {
         CrestPlayer actor;Transform mount;GameObject model;CrestModelAnimation animationPlayer;int selected=-1;bool wasReloading;float shotAt=-10,reloadAt,drawAt;bool emptyReload;Vector3 at;
         CrestReloadMotion motion;
+        CrestIskraView importedIskra;
+        bool IskraAim=>Owner && (lab || Cursor.lockState==CursorLockMode.Locked) && UnityEngine.InputSystem.Mouse.current!=null && UnityEngine.InputSystem.Mouse.current.rightButton.isPressed;
+        bool IskraSprint
+        {
+            get
+            {
+                if(lab)return lab.speed>5.7f;
+                var k=UnityEngine.InputSystem.Keyboard.current;
+                return k!=null && Cursor.lockState==CursorLockMode.Locked && k.leftShiftKey.isPressed && (k.wKey.isPressed||k.aKey.isPressed||k.sKey.isPressed||k.dKey.isPressed);
+            }
+        }
         Transform shotMuzzle,secondMuzzle,reloadPart;
         int barrelPhase;
         Vector3 partHome,partContact;
@@ -197,7 +208,7 @@ namespace SectorCrest.FullGame
         float Seconds=>lab?lab.Duration:actor.ReloadSeconds;
         int Choice=>lab?lab.index:actor.Selected.Value;
         J Gun=>CrestData.Weapon(selected);
-        public bool HasHands=>right!=null;
+        public bool HasHands=>right!=null||importedIskra!=null;
         Vector3 baseScale;
         void FrameWeapon()
         {
@@ -292,13 +303,14 @@ namespace SectorCrest.FullGame
         }
         public bool TryShotMuzzle(int index,out Transform point)
         {
+            if(importedIskra!=null){point=index==selected&&model&&model.activeInHierarchy?importedIskra.Muzzle:null;return point!=null;}
             point=index==selected && model && model.activeInHierarchy?(secondMuzzle && (barrelPhase&1)!=0?secondMuzzle:shotMuzzle):null;
             return point!=null;
         }
         void OnDestroy(){FreeMotionMeshes();}
         void LateUpdate()
         {
-            if(!Loaded || !Owner || !mount)return;
+            if(importedIskra!=null || !Loaded || !Owner || !mount)return;
             if(right!=null){right.holder.gameObject.SetActive(Live);left.holder.gameObject.SetActive(Live);}
             if(!Live)return;
             float dt=Time.deltaTime;
@@ -347,6 +359,16 @@ namespace SectorCrest.FullGame
             {
                 selected=Choice;activeFit=Fit.For(selected);profile=lab?lab.Draft:Tuning.Read(selected);shotAt=-10;if(mount){mount.gameObject.SetActive(false);Destroy(mount.gameObject);}FreeMotionMeshes();if(actor && actor.weapon)actor.weapon.gameObject.SetActive(false);if(actor && actor.iskraClips)actor.iskraClips.enabled=false;
                 mount=CrestVisualFactory.Group(Owner?View.transform:transform,"WeaponAppearance",Vector3.zero);
+                importedIskra=null;right=left=null;
+                if(Owner && CrestData.WeaponIds[selected]=="iskra")
+                {
+                    importedIskra=CrestIskraView.Create(mount,View);
+                    if(importedIskra!=null)
+                    {
+                        model=importedIskra.Model;animationPlayer=null;shotMuzzle=importedIskra.Muzzle;secondMuzzle=reloadPart=null;wasReloading=false;
+                    }
+                }
+                if(importedIskra!=null){importedIskra.Tick(Live,Reload,Seconds,IskraSprint,IskraAim);return;}
                 model=CrestVisualFactory.Weapon(selected,mount,Owner);animationPlayer=model.GetComponentInChildren<CrestModelAnimation>();
                 if(!CrestVisualFactory.CustomGun(selected) && selected>=2 && selected<=4 && CrestVisualLibrary.Current.Find("weapon/"+CrestData.WeaponIds[selected])?.prefab)
                     model.transform.localRotation=Quaternion.Euler(0,180,0)*model.transform.localRotation;
@@ -361,6 +383,7 @@ namespace SectorCrest.FullGame
                 else{at=new Vector3(.30f,.25f,.40f);mount.localScale=Vector3.one*.85f;}
                 wasReloading=false;
             }
+            if(importedIskra!=null){importedIskra.Tick(Live,Reload,Seconds,IskraSprint,IskraAim);return;}
             model.SetActive(Live);
             if(!Owner){mount.localPosition=at;return;}
             if(Reload && !wasReloading)
@@ -375,6 +398,6 @@ namespace SectorCrest.FullGame
             mount.localRotation=Quaternion.Euler(profile.angles)*Quaternion.Euler(frame.GunEuler*profile.reloadRoll+Vector3.left*(kick*180*profile.rise));
         }
         public void Fire(bool lastRound)
-        {shotAt=Time.time;barrelPhase++;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(lastRound?"FireEmpty":"Fire","Fire"),false,.14f,true);}
+        {if(importedIskra!=null){importedIskra.Fire(IskraAim);return;}shotAt=Time.time;barrelPhase++;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(lastRound?"FireEmpty":"Fire","Fire"),false,.14f,true);}
     }
 }

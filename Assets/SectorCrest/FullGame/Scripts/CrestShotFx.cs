@@ -37,7 +37,7 @@ namespace SectorCrest.FullGame
         {
             switch(CrestData.WeaponIds[index])
             {
-                case "iskra": return new Profile(Style.Pistol,.047f,.24f,.050f,.009f,4,Amber);
+                case "iskra": return new Profile(Style.Pistol,.047f,.24f,.050f,.0045f,4,Amber);
                 case "grom": return new Profile(Style.Shotgun,.115f,.37f,.077f,.006f,9,new Color(1f,.39f,.08f));
                 case "vihr": return new Profile(Style.Rapid,.056f,.22f,.039f,.007f,3,new Color(1f,.62f,.22f));
                 case "impuls": return new Profile(Style.Rapid,.069f,.31f,.060f,.011f,5,new Color(.15f,.74f,1f));
@@ -225,6 +225,7 @@ namespace SectorCrest.FullGame
         public static void Burst(int index,Transform muzzle,Vector3 aim,Transform shooter)
         {
             if(!muzzle || (uint)index>=CrestData.WeaponIds.Length || aim.sqrMagnitude<.01f)return;
+            if(CrestData.WeaponIds[index]=="iskra" && CrestIskraFx.Burst(muzzle,aim,shooter))return;
             var fx=Get();if(!fx)return;
             aim.Normalize();
             // The very first flash points out of the model's muzzle. World effects and traces

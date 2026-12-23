@@ -34,6 +34,7 @@ namespace SectorCrest.FullGame
                 drafts[i]=Tune.Read(i);
                 saved[i]=JsonUtility.ToJson(drafts[i]);
             }
+            if(cam && !cam.GetComponent<AudioListener>())cam.gameObject.AddComponent<AudioListener>();
             Cursor.visible=true; Cursor.lockState=CursorLockMode.None;
             rig=gameObject.AddComponent<CrestWeaponAppearance>();
             rig.lab=this;
@@ -63,6 +64,10 @@ namespace SectorCrest.FullGame
                     CrestShotFx.Trace(index,muzzle,muzzle.position+muzzle.forward*10f);
             }
             rig.Fire(false);
+            if(CrestData.WeaponIds[index]=="iskra")
+            {
+                var clip=CrestAudio.Shot(index);var source=GetComponent<AudioSource>();if(!source){source=gameObject.AddComponent<AudioSource>();source.playOnAwake=false;}if(clip)source.PlayOneShot(clip,.6f);
+            }
         }
         void Update()
         {
