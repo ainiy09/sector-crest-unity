@@ -1,0 +1,599 @@
+﻿id;name;event;variant;path;seconds;peak_dBFS;rms_dBFS
+grunt;Зомби;ambient;0;01_Infected/grunt/ambient-00.wav;0.9111;-16;-27.55
+grunt;Зомби;ambient;1;01_Infected/grunt/ambient-01.wav;1.0684;-16;-28.3
+grunt;Зомби;ambient;2;01_Infected/grunt/ambient-02.wav;0.8431;-16;-28.91
+grunt;Зомби;ambient;3;01_Infected/grunt/ambient-03.wav;1.1067;-16;-27.47
+grunt;Зомби;ambient;4;01_Infected/grunt/ambient-04.wav;1.0546;-16;-29.44
+grunt;Зомби;ambient;5;01_Infected/grunt/ambient-05.wav;1.181;-16;-30.37
+grunt;Зомби;attack;0;01_Infected/grunt/attack-00.wav;0.7939;-8;-17.59
+grunt;Зомби;attack;1;01_Infected/grunt/attack-01.wav;0.7604;-8;-16.35
+grunt;Зомби;attack;2;01_Infected/grunt/attack-02.wav;0.7803;-8;-18.04
+grunt;Зомби;attack;3;01_Infected/grunt/attack-03.wav;0.9124;-8;-17.43
+grunt;Зомби;hit;0;01_Infected/grunt/hit-00.wav;0.263;-11;-23.67
+grunt;Зомби;hit;1;01_Infected/grunt/hit-01.wav;0.408;-11;-25.11
+grunt;Зомби;hit;2;01_Infected/grunt/hit-02.wav;0.2971;-11;-23.68
+grunt;Зомби;hit;3;01_Infected/grunt/hit-03.wav;0.4397;-11;-20.18
+grunt;Зомби;dead;0;01_Infected/grunt/dead-00.wav;1.7288;-9;-23.36
+grunt;Зомби;dead;1;01_Infected/grunt/dead-01.wav;1.7518;-9;-23.08
+grunt;Зомби;dead;2;01_Infected/grunt/dead-02.wav;1.6182;-9;-23.23
+grunt;Зомби;ability_alert;0;01_Infected/grunt/ability_alert-00.wav;0.9188;-7;-16.48
+grunt;Зомби;ability_alert;1;01_Infected/grunt/ability_alert-01.wav;0.9989;-7;-16.26
+grunt;Зомби;ability_alert;2;01_Infected/grunt/ability_alert-02.wav;1.1269;-7;-20.8
+runner;Бегун;ambient;0;01_Infected/runner/ambient-00.wav;0.8767;-16;-31.18
+runner;Бегун;ambient;1;01_Infected/runner/ambient-01.wav;0.9524;-16;-33.45
+runner;Бегун;ambient;2;01_Infected/runner/ambient-02.wav;0.8351;-16;-30.02
+runner;Бегун;ambient;3;01_Infected/runner/ambient-03.wav;0.9595;-16;-32.42
+runner;Бегун;ambient;4;01_Infected/runner/ambient-04.wav;0.9415;-16;-32.61
+runner;Бегун;ambient;5;01_Infected/runner/ambient-05.wav;0.8151;-16;-32.54
+runner;Бегун;attack;0;01_Infected/runner/attack-00.wav;0.6096;-8;-20.34
+runner;Бегун;attack;1;01_Infected/runner/attack-01.wav;0.6347;-8;-21.58
+runner;Бегун;attack;2;01_Infected/runner/attack-02.wav;0.614;-8;-20.26
+runner;Бегун;attack;3;01_Infected/runner/attack-03.wav;0.6021;-8;-20.45
+runner;Бегун;hit;0;01_Infected/runner/hit-00.wav;0.2177;-11;-23.92
+runner;Бегун;hit;1;01_Infected/runner/hit-01.wav;0.2854;-11;-24.59
+runner;Бегун;hit;2;01_Infected/runner/hit-02.wav;0.2296;-11;-22.41
+runner;Бегун;hit;3;01_Infected/runner/hit-03.wav;0.2759;-11;-22.79
+runner;Бегун;dead;0;01_Infected/runner/dead-00.wav;1.1481;-9;-24.41
+runner;Бегун;dead;1;01_Infected/runner/dead-01.wav;1.1145;-9;-24.9
+runner;Бегун;dead;2;01_Infected/runner/dead-02.wav;1.1009;-9;-24.18
+runner;Бегун;ability_sprint;0;01_Infected/runner/ability_sprint-00.wav;0.7666;-7;-20.23
+runner;Бегун;ability_sprint;1;01_Infected/runner/ability_sprint-01.wav;0.7321;-7;-19.95
+runner;Бегун;ability_sprint;2;01_Infected/runner/ability_sprint-02.wav;1.0666;-7;-21.19
+bomber;Взрывник;ambient;0;01_Infected/bomber/ambient-00.wav;1.18;-16;-28.35
+bomber;Взрывник;ambient;1;01_Infected/bomber/ambient-01.wav;1.1674;-16;-30.12
+bomber;Взрывник;ambient;2;01_Infected/bomber/ambient-02.wav;1.2942;-16;-29.8
+bomber;Взрывник;ambient;3;01_Infected/bomber/ambient-03.wav;1.3061;-16;-30.01
+bomber;Взрывник;ambient;4;01_Infected/bomber/ambient-04.wav;1.3247;-16;-28.96
+bomber;Взрывник;ambient;5;01_Infected/bomber/ambient-05.wav;1.1455;-16;-29.66
+bomber;Взрывник;attack;0;01_Infected/bomber/attack-00.wav;0.7746;-8;-17.77
+bomber;Взрывник;attack;1;01_Infected/bomber/attack-01.wav;0.7276;-8;-16.59
+bomber;Взрывник;attack;2;01_Infected/bomber/attack-02.wav;0.7908;-8;-16.54
+bomber;Взрывник;attack;3;01_Infected/bomber/attack-03.wav;0.8687;-8;-17.52
+bomber;Взрывник;hit;0;01_Infected/bomber/hit-00.wav;0.305;-11;-21.62
+bomber;Взрывник;hit;1;01_Infected/bomber/hit-01.wav;0.3642;-11;-22.17
+bomber;Взрывник;hit;2;01_Infected/bomber/hit-02.wav;0.3209;-11;-21.94
+bomber;Взрывник;hit;3;01_Infected/bomber/hit-03.wav;0.4188;-11;-21.65
+bomber;Взрывник;dead;0;01_Infected/bomber/dead-00.wav;1.9262;-9;-22.6
+bomber;Взрывник;dead;1;01_Infected/bomber/dead-01.wav;1.8205;-9;-22.93
+bomber;Взрывник;dead;2;01_Infected/bomber/dead-02.wav;1.7339;-9;-22.06
+bomber;Взрывник;ability_fuse;0;01_Infected/bomber/ability_fuse-00.wav;1.1134;-7;-18.11
+bomber;Взрывник;ability_fuse;1;01_Infected/bomber/ability_fuse-01.wav;1.2616;-7;-17.71
+bomber;Взрывник;ability_fuse;2;01_Infected/bomber/ability_fuse-02.wav;1.2434;-7;-19.9
+bomber;Взрывник;ability_rupture;0;01_Infected/bomber/ability_rupture-00.wav;1.1795;-7;-18.36
+bomber;Взрывник;ability_rupture;1;01_Infected/bomber/ability_rupture-01.wav;1.3036;-7;-18.26
+bomber;Взрывник;ability_rupture;2;01_Infected/bomber/ability_rupture-02.wav;1.1047;-7;-18.58
+spitter;Кислотник;ambient;0;01_Infected/spitter/ambient-00.wav;1.276;-16;-28.81
+spitter;Кислотник;ambient;1;01_Infected/spitter/ambient-01.wav;1.3564;-16;-32.03
+spitter;Кислотник;ambient;2;01_Infected/spitter/ambient-02.wav;1.1137;-16;-30.53
+spitter;Кислотник;ambient;3;01_Infected/spitter/ambient-03.wav;1.2325;-16;-30.48
+spitter;Кислотник;ambient;4;01_Infected/spitter/ambient-04.wav;1.3646;-16;-27.85
+spitter;Кислотник;ambient;5;01_Infected/spitter/ambient-05.wav;1.1421;-16;-28.91
+spitter;Кислотник;attack;0;01_Infected/spitter/attack-00.wav;0.8835;-8;-18.9
+spitter;Кислотник;attack;1;01_Infected/spitter/attack-01.wav;0.7555;-8;-16.98
+spitter;Кислотник;attack;2;01_Infected/spitter/attack-02.wav;0.8229;-8;-18.32
+spitter;Кислотник;attack;3;01_Infected/spitter/attack-03.wav;0.9119;-8;-18.19
+spitter;Кислотник;hit;0;01_Infected/spitter/hit-00.wav;0.3623;-11;-23.07
+spitter;Кислотник;hit;1;01_Infected/spitter/hit-01.wav;0.4007;-11;-22.6
+spitter;Кислотник;hit;2;01_Infected/spitter/hit-02.wav;0.3211;-11;-24.16
+spitter;Кислотник;hit;3;01_Infected/spitter/hit-03.wav;0.3924;-11;-20.61
+spitter;Кислотник;dead;0;01_Infected/spitter/dead-00.wav;1.7021;-9;-23.13
+spitter;Кислотник;dead;1;01_Infected/spitter/dead-01.wav;1.7336;-9;-22.66
+spitter;Кислотник;dead;2;01_Infected/spitter/dead-02.wav;1.793;-9;-22.22
+spitter;Кислотник;ability_spit;0;01_Infected/spitter/ability_spit-00.wav;1.1474;-7;-18.15
+spitter;Кислотник;ability_spit;1;01_Infected/spitter/ability_spit-01.wav;1.1037;-7;-17.03
+spitter;Кислотник;ability_spit;2;01_Infected/spitter/ability_spit-02.wav;1.0981;-7;-18.29
+brute;Громила;ambient;0;01_Infected/brute/ambient-00.wav;1.1285;-16;-26.53
+brute;Громила;ambient;1;01_Infected/brute/ambient-01.wav;1.2807;-16;-28.23
+brute;Громила;ambient;2;01_Infected/brute/ambient-02.wav;0.8976;-16;-25.77
+brute;Громила;ambient;3;01_Infected/brute/ambient-03.wav;1.1374;-16;-31.46
+brute;Громила;ambient;4;01_Infected/brute/ambient-04.wav;1.4094;-16;-27.38
+brute;Громила;ambient;5;01_Infected/brute/ambient-05.wav;1.4201;-16;-25.83
+brute;Громила;attack;0;01_Infected/brute/attack-00.wav;0.8048;-8;-16.61
+brute;Громила;attack;1;01_Infected/brute/attack-01.wav;0.7452;-8;-16.52
+brute;Громила;attack;2;01_Infected/brute/attack-02.wav;0.8028;-8;-16.02
+brute;Громила;attack;3;01_Infected/brute/attack-03.wav;0.8003;-8;-16.63
+brute;Громила;hit;0;01_Infected/brute/hit-00.wav;0.324;-11;-20.39
+brute;Громила;hit;1;01_Infected/brute/hit-01.wav;0.3974;-11;-21.11
+brute;Громила;hit;2;01_Infected/brute/hit-02.wav;0.4186;-11;-22.14
+brute;Громила;hit;3;01_Infected/brute/hit-03.wav;0.3619;-11;-20.95
+brute;Громила;dead;0;01_Infected/brute/dead-00.wav;1.7069;-9;-20.55
+brute;Громила;dead;1;01_Infected/brute/dead-01.wav;1.9382;-9;-20.42
+brute;Громила;dead;2;01_Infected/brute/dead-02.wav;1.8485;-9;-21.32
+brute;Громила;ability_heavy_swing;0;01_Infected/brute/ability_heavy_swing-00.wav;1.143;-7;-16.03
+brute;Громила;ability_heavy_swing;1;01_Infected/brute/ability_heavy_swing-01.wav;1.1074;-7;-18.2
+brute;Громила;ability_heavy_swing;2;01_Infected/brute/ability_heavy_swing-02.wav;1.2602;-7;-15.78
+stalker;Фантом • Тень;ambient;0;01_Infected/stalker/ambient-00.wav;0.9701;-23;-35.16
+stalker;Фантом • Тень;ambient;1;01_Infected/stalker/ambient-01.wav;1.1305;-23;-35.72
+stalker;Фантом • Тень;ambient;2;01_Infected/stalker/ambient-02.wav;0.9019;-23;-35.4
+stalker;Фантом • Тень;ambient;3;01_Infected/stalker/ambient-03.wav;1.1394;-23;-36.07
+stalker;Фантом • Тень;ambient;4;01_Infected/stalker/ambient-04.wav;0.9461;-23;-36.76
+stalker;Фантом • Тень;ambient;5;01_Infected/stalker/ambient-05.wav;0.9765;-23;-35.51
+stalker;Фантом • Тень;attack;0;01_Infected/stalker/attack-00.wav;0.7775;-8;-18.41
+stalker;Фантом • Тень;attack;1;01_Infected/stalker/attack-01.wav;0.7501;-8;-20.13
+stalker;Фантом • Тень;attack;2;01_Infected/stalker/attack-02.wav;0.6916;-8;-19.6
+stalker;Фантом • Тень;attack;3;01_Infected/stalker/attack-03.wav;0.8516;-8;-19.13
+stalker;Фантом • Тень;hit;0;01_Infected/stalker/hit-00.wav;0.2911;-11;-20.09
+stalker;Фантом • Тень;hit;1;01_Infected/stalker/hit-01.wav;0.438;-11;-21.27
+stalker;Фантом • Тень;hit;2;01_Infected/stalker/hit-02.wav;0.2682;-11;-20.07
+stalker;Фантом • Тень;hit;3;01_Infected/stalker/hit-03.wav;0.3985;-11;-20.78
+stalker;Фантом • Тень;dead;0;01_Infected/stalker/dead-00.wav;1.5275;-9;-23.27
+stalker;Фантом • Тень;dead;1;01_Infected/stalker/dead-01.wav;1.7146;-9;-22.84
+stalker;Фантом • Тень;dead;2;01_Infected/stalker/dead-02.wav;1.4478;-9;-23.77
+stalker;Фантом • Тень;ability_reveal;0;01_Infected/stalker/ability_reveal-00.wav;0.8894;-7;-18.95
+stalker;Фантом • Тень;ability_reveal;1;01_Infected/stalker/ability_reveal-01.wav;0.9849;-7;-19.42
+stalker;Фантом • Тень;ability_reveal;2;01_Infected/stalker/ability_reveal-02.wav;1.0256;-7;-19.29
+stalker;Фантом • Тень;ability_leap;0;01_Infected/stalker/ability_leap-00.wav;0.7882;-7;-17.92
+stalker;Фантом • Тень;ability_leap;1;01_Infected/stalker/ability_leap-01.wav;0.8839;-7;-18.14
+stalker;Фантом • Тень;ability_leap;2;01_Infected/stalker/ability_leap-02.wav;0.8613;-7;-19.59
+biohead;Биоголова 228;ambient;0;01_Infected/biohead/ambient-00.wav;0.9844;-16;-27.45
+biohead;Биоголова 228;ambient;1;01_Infected/biohead/ambient-01.wav;0.8077;-16;-28.39
+biohead;Биоголова 228;ambient;2;01_Infected/biohead/ambient-02.wav;0.8908;-16;-28.51
+biohead;Биоголова 228;ambient;3;01_Infected/biohead/ambient-03.wav;0.8474;-16;-26.77
+biohead;Биоголова 228;ambient;4;01_Infected/biohead/ambient-04.wav;0.9276;-16;-27.5
+biohead;Биоголова 228;ambient;5;01_Infected/biohead/ambient-05.wav;1.0543;-16;-27.34
+biohead;Биоголова 228;attack;0;01_Infected/biohead/attack-00.wav;0.6841;-8;-19.45
+biohead;Биоголова 228;attack;1;01_Infected/biohead/attack-01.wav;0.6301;-8;-18.12
+biohead;Биоголова 228;attack;2;01_Infected/biohead/attack-02.wav;0.6344;-8;-18.3
+biohead;Биоголова 228;attack;3;01_Infected/biohead/attack-03.wav;0.6493;-8;-17.89
+biohead;Биоголова 228;hit;0;01_Infected/biohead/hit-00.wav;0.2772;-11;-24.02
+biohead;Биоголова 228;hit;1;01_Infected/biohead/hit-01.wav;0.2899;-11;-25.47
+biohead;Биоголова 228;hit;2;01_Infected/biohead/hit-02.wav;0.2881;-11;-23.6
+biohead;Биоголова 228;hit;3;01_Infected/biohead/hit-03.wav;0.3416;-11;-21.24
+biohead;Биоголова 228;dead;0;01_Infected/biohead/dead-00.wav;1.3655;-9;-22.13
+biohead;Биоголова 228;dead;1;01_Infected/biohead/dead-01.wav;1.52;-9;-21.27
+biohead;Биоголова 228;dead;2;01_Infected/biohead/dead-02.wav;1.3747;-9;-23.09
+biohead;Биоголова 228;ability_dive;0;01_Infected/biohead/ability_dive-00.wav;0.7734;-7;-18.71
+biohead;Биоголова 228;ability_dive;1;01_Infected/biohead/ability_dive-01.wav;0.8109;-7;-18.69
+biohead;Биоголова 228;ability_dive;2;01_Infected/biohead/ability_dive-02.wav;1.0251;-7;-18.99
+biohead;Биоголова 228;ability_wing_hit;0;01_Infected/biohead/ability_wing_hit-00.wav;0.49;-7;-17.16
+biohead;Биоголова 228;ability_wing_hit;1;01_Infected/biohead/ability_wing_hit-01.wav;0.49;-7;-17.56
+biohead;Биоголова 228;ability_wing_hit;2;01_Infected/biohead/ability_wing_hit-02.wav;0.49;-7;-17.66
+screecher;Крикун • Резонатор;ambient;0;01_Infected/screecher/ambient-00.wav;1.1411;-16;-24.83
+screecher;Крикун • Резонатор;ambient;1;01_Infected/screecher/ambient-01.wav;0.8488;-16;-29.4
+screecher;Крикун • Резонатор;ambient;2;01_Infected/screecher/ambient-02.wav;1.2716;-16;-26.06
+screecher;Крикун • Резонатор;ambient;3;01_Infected/screecher/ambient-03.wav;0.9452;-16;-29.45
+screecher;Крикун • Резонатор;ambient;4;01_Infected/screecher/ambient-04.wav;1.3205;-16;-24.27
+screecher;Крикун • Резонатор;ambient;5;01_Infected/screecher/ambient-05.wav;1.1583;-16;-24.79
+screecher;Крикун • Резонатор;attack;0;01_Infected/screecher/attack-00.wav;0.8121;-8;-15.61
+screecher;Крикун • Резонатор;attack;1;01_Infected/screecher/attack-01.wav;0.7748;-8;-15.28
+screecher;Крикун • Резонатор;attack;2;01_Infected/screecher/attack-02.wav;0.7387;-8;-16.13
+screecher;Крикун • Резонатор;attack;3;01_Infected/screecher/attack-03.wav;0.8065;-8;-15.48
+screecher;Крикун • Резонатор;hit;0;01_Infected/screecher/hit-00.wav;0.3524;-11;-18.96
+screecher;Крикун • Резонатор;hit;1;01_Infected/screecher/hit-01.wav;0.3447;-11;-18.54
+screecher;Крикун • Резонатор;hit;2;01_Infected/screecher/hit-02.wav;0.329;-11;-19.24
+screecher;Крикун • Резонатор;hit;3;01_Infected/screecher/hit-03.wav;0.3751;-11;-20.24
+screecher;Крикун • Резонатор;dead;0;01_Infected/screecher/dead-00.wav;1.8451;-9;-18.58
+screecher;Крикун • Резонатор;dead;1;01_Infected/screecher/dead-01.wav;1.6307;-9;-18.67
+screecher;Крикун • Резонатор;dead;2;01_Infected/screecher/dead-02.wav;1.6325;-9;-19.49
+screecher;Крикун • Резонатор;ability_cone;0;01_Infected/screecher/ability_cone-00.wav;1.0516;-7;-16.45
+screecher;Крикун • Резонатор;ability_cone;1;01_Infected/screecher/ability_cone-01.wav;1.0471;-7;-15.75
+screecher;Крикун • Резонатор;ability_cone;2;01_Infected/screecher/ability_cone-02.wav;1.1334;-7;-17.35
+screecher-support;Крикун • Хор;ambient;0;01_Infected/screecher-support/ambient-00.wav;1.2076;-16;-23.72
+screecher-support;Крикун • Хор;ambient;1;01_Infected/screecher-support/ambient-01.wav;1.2581;-16;-29.08
+screecher-support;Крикун • Хор;ambient;2;01_Infected/screecher-support/ambient-02.wav;1.3151;-16;-24.75
+screecher-support;Крикун • Хор;ambient;3;01_Infected/screecher-support/ambient-03.wav;1.3789;-16;-28.84
+screecher-support;Крикун • Хор;ambient;4;01_Infected/screecher-support/ambient-04.wav;1.4072;-16;-24.5
+screecher-support;Крикун • Хор;ambient;5;01_Infected/screecher-support/ambient-05.wav;1.2788;-16;-24.55
+screecher-support;Крикун • Хор;attack;0;01_Infected/screecher-support/attack-00.wav;0.7887;-8;-16.05
+screecher-support;Крикун • Хор;attack;1;01_Infected/screecher-support/attack-01.wav;0.741;-8;-16.42
+screecher-support;Крикун • Хор;attack;2;01_Infected/screecher-support/attack-02.wav;0.8795;-8;-16.39
+screecher-support;Крикун • Хор;attack;3;01_Infected/screecher-support/attack-03.wav;0.7604;-8;-16.06
+screecher-support;Крикун • Хор;hit;0;01_Infected/screecher-support/hit-00.wav;0.3842;-11;-18.46
+screecher-support;Крикун • Хор;hit;1;01_Infected/screecher-support/hit-01.wav;0.3386;-11;-17.5
+screecher-support;Крикун • Хор;hit;2;01_Infected/screecher-support/hit-02.wav;0.3464;-11;-18.48
+screecher-support;Крикун • Хор;hit;3;01_Infected/screecher-support/hit-03.wav;0.4336;-11;-20.79
+screecher-support;Крикун • Хор;dead;0;01_Infected/screecher-support/dead-00.wav;1.6233;-9;-18.09
+screecher-support;Крикун • Хор;dead;1;01_Infected/screecher-support/dead-01.wav;1.9239;-9;-19.07
+screecher-support;Крикун • Хор;dead;2;01_Infected/screecher-support/dead-02.wav;1.9515;-9;-19.39
+screecher-support;Крикун • Хор;ability_buff;0;01_Infected/screecher-support/ability_buff-00.wav;1.6887;-7;-17.93
+screecher-support;Крикун • Хор;ability_buff;1;01_Infected/screecher-support/ability_buff-01.wav;1.6916;-7;-16.91
+screecher-support;Крикун • Хор;ability_buff;2;01_Infected/screecher-support/ability_buff-02.wav;1.8079;-7;-16.44
+drummer;Барабанщик • гигант;ambient;0;01_Infected/drummer/ambient-00.wav;1.114;-16;-27.03
+drummer;Барабанщик • гигант;ambient;1;01_Infected/drummer/ambient-01.wav;1.278;-16;-29.91
+drummer;Барабанщик • гигант;ambient;2;01_Infected/drummer/ambient-02.wav;0.9109;-16;-27.5
+drummer;Барабанщик • гигант;ambient;3;01_Infected/drummer/ambient-03.wav;1.3519;-16;-32.73
+drummer;Барабанщик • гигант;ambient;4;01_Infected/drummer/ambient-04.wav;1.2819;-16;-26.57
+drummer;Барабанщик • гигант;ambient;5;01_Infected/drummer/ambient-05.wav;1.1785;-16;-27.19
+drummer;Барабанщик • гигант;attack;0;01_Infected/drummer/attack-00.wav;0.7304;-8;-19.17
+drummer;Барабанщик • гигант;attack;1;01_Infected/drummer/attack-01.wav;0.9049;-8;-18.41
+drummer;Барабанщик • гигант;attack;2;01_Infected/drummer/attack-02.wav;0.7557;-8;-17.94
+drummer;Барабанщик • гигант;attack;3;01_Infected/drummer/attack-03.wav;0.8405;-8;-17.73
+drummer;Барабанщик • гигант;hit;0;01_Infected/drummer/hit-00.wav;0.3697;-11;-21.79
+drummer;Барабанщик • гигант;hit;1;01_Infected/drummer/hit-01.wav;0.3858;-11;-21.66
+drummer;Барабанщик • гигант;hit;2;01_Infected/drummer/hit-02.wav;0.3556;-11;-19.57
+drummer;Барабанщик • гигант;hit;3;01_Infected/drummer/hit-03.wav;0.3681;-11;-22.83
+drummer;Барабанщик • гигант;dead;0;01_Infected/drummer/dead-00.wav;1.8094;-9;-22.21
+drummer;Барабанщик • гигант;dead;1;01_Infected/drummer/dead-01.wav;1.6049;-9;-21.64
+drummer;Барабанщик • гигант;dead;2;01_Infected/drummer/dead-02.wav;1.9111;-9;-21.35
+drummer;Барабанщик • гигант;ability_slam;0;01_Infected/drummer/ability_slam-00.wav;1.0656;-7;-17.72
+drummer;Барабанщик • гигант;ability_slam;1;01_Infected/drummer/ability_slam-01.wav;1.1658;-7;-18.22
+drummer;Барабанщик • гигант;ability_slam;2;01_Infected/drummer/ability_slam-02.wav;1.217;-7;-15.86
+drummer-piston;Барабанщик • поршень;ambient;0;01_Infected/drummer-piston/ambient-00.wav;1.2903;-16;-33.95
+drummer-piston;Барабанщик • поршень;ambient;1;01_Infected/drummer-piston/ambient-01.wav;1.1785;-16;-31.47
+drummer-piston;Барабанщик • поршень;ambient;2;01_Infected/drummer-piston/ambient-02.wav;1.3028;-16;-30.81
+drummer-piston;Барабанщик • поршень;ambient;3;01_Infected/drummer-piston/ambient-03.wav;1.2678;-16;-32.26
+drummer-piston;Барабанщик • поршень;ambient;4;01_Infected/drummer-piston/ambient-04.wav;1.1875;-16;-28.31
+drummer-piston;Барабанщик • поршень;ambient;5;01_Infected/drummer-piston/ambient-05.wav;1.2165;-16;-28.49
+drummer-piston;Барабанщик • поршень;attack;0;01_Infected/drummer-piston/attack-00.wav;0.8497;-8;-18.47
+drummer-piston;Барабанщик • поршень;attack;1;01_Infected/drummer-piston/attack-01.wav;0.8007;-8;-19.16
+drummer-piston;Барабанщик • поршень;attack;2;01_Infected/drummer-piston/attack-02.wav;0.7608;-8;-17.59
+drummer-piston;Барабанщик • поршень;attack;3;01_Infected/drummer-piston/attack-03.wav;0.8783;-8;-17.98
+drummer-piston;Барабанщик • поршень;hit;0;01_Infected/drummer-piston/hit-00.wav;0.379;-11;-24.62
+drummer-piston;Барабанщик • поршень;hit;1;01_Infected/drummer-piston/hit-01.wav;0.3971;-11;-22.49
+drummer-piston;Барабанщик • поршень;hit;2;01_Infected/drummer-piston/hit-02.wav;0.3239;-11;-21.43
+drummer-piston;Барабанщик • поршень;hit;3;01_Infected/drummer-piston/hit-03.wav;0.3838;-11;-23.62
+drummer-piston;Барабанщик • поршень;dead;0;01_Infected/drummer-piston/dead-00.wav;1.7502;-9;-24.0
+drummer-piston;Барабанщик • поршень;dead;1;01_Infected/drummer-piston/dead-01.wav;1.7713;-9;-23.01
+drummer-piston;Барабанщик • поршень;dead;2;01_Infected/drummer-piston/dead-02.wav;1.8593;-9;-22.21
+drummer-piston;Барабанщик • поршень;ability_pulse;0;01_Infected/drummer-piston/ability_pulse-00.wav;0.4898;-7;-16.66
+drummer-piston;Барабанщик • поршень;ability_pulse;1;01_Infected/drummer-piston/ability_pulse-01.wav;0.4893;-7;-17.37
+drummer-piston;Барабанщик • поршень;ability_pulse;2;01_Infected/drummer-piston/ability_pulse-02.wav;0.49;-7;-17.2
+shield;Ставень • Щитоносец;ambient;0;01_Infected/shield/ambient-00.wav;1.2451;-16;-28.85
+shield;Ставень • Щитоносец;ambient;1;01_Infected/shield/ambient-01.wav;1.0237;-16;-29.65
+shield;Ставень • Щитоносец;ambient;2;01_Infected/shield/ambient-02.wav;1.3142;-16;-29.38
+shield;Ставень • Щитоносец;ambient;3;01_Infected/shield/ambient-03.wav;1.2353;-16;-28.07
+shield;Ставень • Щитоносец;ambient;4;01_Infected/shield/ambient-04.wav;1.3236;-16;-31.57
+shield;Ставень • Щитоносец;ambient;5;01_Infected/shield/ambient-05.wav;1.2028;-16;-28.36
+shield;Ставень • Щитоносец;attack;0;01_Infected/shield/attack-00.wav;0.839;-8;-18.89
+shield;Ставень • Щитоносец;attack;1;01_Infected/shield/attack-01.wav;0.8858;-8;-17.84
+shield;Ставень • Щитоносец;attack;2;01_Infected/shield/attack-02.wav;0.8694;-8;-18.06
+shield;Ставень • Щитоносец;attack;3;01_Infected/shield/attack-03.wav;0.8836;-8;-19.51
+shield;Ставень • Щитоносец;hit;0;01_Infected/shield/hit-00.wav;0.2823;-11;-24.88
+shield;Ставень • Щитоносец;hit;1;01_Infected/shield/hit-01.wav;0.3416;-11;-23.27
+shield;Ставень • Щитоносец;hit;2;01_Infected/shield/hit-02.wav;0.3474;-11;-22.68
+shield;Ставень • Щитоносец;hit;3;01_Infected/shield/hit-03.wav;0.4077;-11;-21.91
+shield;Ставень • Щитоносец;dead;0;01_Infected/shield/dead-00.wav;1.722;-9;-25.85
+shield;Ставень • Щитоносец;dead;1;01_Infected/shield/dead-01.wav;1.5846;-9;-24.19
+shield;Ставень • Щитоносец;dead;2;01_Infected/shield/dead-02.wav;1.927;-9;-24.83
+shield;Ставень • Щитоносец;ability_guard;0;01_Infected/shield/ability_guard-00.wav;0.4893;-7;-17.74
+shield;Ставень • Щитоносец;ability_guard;1;01_Infected/shield/ability_guard-01.wav;0.4888;-7;-17.98
+shield;Ставень • Щитоносец;ability_guard;2;01_Infected/shield/ability_guard-02.wav;0.49;-7;-17.34
+shield;Ставень • Щитоносец;ability_shield_break;0;01_Infected/shield/ability_shield_break-00.wav;0.4889;-7;-17.97
+shield;Ставень • Щитоносец;ability_shield_break;1;01_Infected/shield/ability_shield_break-01.wav;0.4886;-7;-18.98
+shield;Ставень • Щитоносец;ability_shield_break;2;01_Infected/shield/ability_shield_break-02.wav;0.4886;-7;-17.81
+shield-heavy;Ставень • Панцирноголовый;ambient;0;01_Infected/shield-heavy/ambient-00.wav;1.0431;-16;-25.86
+shield-heavy;Ставень • Панцирноголовый;ambient;1;01_Infected/shield-heavy/ambient-01.wav;1.2491;-16;-25.97
+shield-heavy;Ставень • Панцирноголовый;ambient;2;01_Infected/shield-heavy/ambient-02.wav;0.7319;-16;-25.83
+shield-heavy;Ставень • Панцирноголовый;ambient;3;01_Infected/shield-heavy/ambient-03.wav;1.1383;-16;-24.15
+shield-heavy;Ставень • Панцирноголовый;ambient;4;01_Infected/shield-heavy/ambient-04.wav;1.3027;-16;-22.26
+shield-heavy;Ставень • Панцирноголовый;ambient;5;01_Infected/shield-heavy/ambient-05.wav;1.2386;-16;-22.17
+shield-heavy;Ставень • Панцирноголовый;attack;0;01_Infected/shield-heavy/attack-00.wav;0.799;-8;-16.3
+shield-heavy;Ставень • Панцирноголовый;attack;1;01_Infected/shield-heavy/attack-01.wav;0.8878;-8;-16.19
+shield-heavy;Ставень • Панцирноголовый;attack;2;01_Infected/shield-heavy/attack-02.wav;0.9081;-8;-16.74
+shield-heavy;Ставень • Панцирноголовый;attack;3;01_Infected/shield-heavy/attack-03.wav;0.874;-8;-15.98
+shield-heavy;Ставень • Панцирноголовый;hit;0;01_Infected/shield-heavy/hit-00.wav;0.3529;-11;-19.57
+shield-heavy;Ставень • Панцирноголовый;hit;1;01_Infected/shield-heavy/hit-01.wav;0.3935;-11;-20.25
+shield-heavy;Ставень • Панцирноголовый;hit;2;01_Infected/shield-heavy/hit-02.wav;0.3611;-11;-20.3
+shield-heavy;Ставень • Панцирноголовый;hit;3;01_Infected/shield-heavy/hit-03.wav;0.3971;-11;-20.6
+shield-heavy;Ставень • Панцирноголовый;dead;0;01_Infected/shield-heavy/dead-00.wav;1.7222;-9;-16.63
+shield-heavy;Ставень • Панцирноголовый;dead;1;01_Infected/shield-heavy/dead-01.wav;1.9615;-9;-15.69
+shield-heavy;Ставень • Панцирноголовый;dead;2;01_Infected/shield-heavy/dead-02.wav;1.801;-9;-18.03
+shield-heavy;Ставень • Панцирноголовый;ability_brace;0;01_Infected/shield-heavy/ability_brace-00.wav;1.0815;-7;-16.03
+shield-heavy;Ставень • Панцирноголовый;ability_brace;1;01_Infected/shield-heavy/ability_brace-01.wav;1.1875;-7;-15.21
+shield-heavy;Ставень • Панцирноголовый;ability_brace;2;01_Infected/shield-heavy/ability_brace-02.wav;1.1864;-7;-13.9
+shield-heavy;Ставень • Панцирноголовый;ability_head_block;0;01_Infected/shield-heavy/ability_head_block-00.wav;0.49;-7;-15.02
+shield-heavy;Ставень • Панцирноголовый;ability_head_block;1;01_Infected/shield-heavy/ability_head_block-01.wav;0.49;-7;-16.48
+shield-heavy;Ставень • Панцирноголовый;ability_head_block;2;01_Infected/shield-heavy/ability_head_block-02.wav;0.4898;-7;-13.77
+hook;Крюкарь;ambient;0;01_Infected/hook/ambient-00.wav;1.1852;-16;-29.76
+hook;Крюкарь;ambient;1;01_Infected/hook/ambient-01.wav;1.1177;-16;-31.48
+hook;Крюкарь;ambient;2;01_Infected/hook/ambient-02.wav;1.3855;-16;-29.85
+hook;Крюкарь;ambient;3;01_Infected/hook/ambient-03.wav;1.1398;-16;-30.61
+hook;Крюкарь;ambient;4;01_Infected/hook/ambient-04.wav;1.3426;-16;-29.84
+hook;Крюкарь;ambient;5;01_Infected/hook/ambient-05.wav;0.9972;-16;-30.07
+hook;Крюкарь;attack;0;01_Infected/hook/attack-00.wav;0.8725;-8;-19.51
+hook;Крюкарь;attack;1;01_Infected/hook/attack-01.wav;0.8822;-8;-19.75
+hook;Крюкарь;attack;2;01_Infected/hook/attack-02.wav;0.8286;-8;-18.87
+hook;Крюкарь;attack;3;01_Infected/hook/attack-03.wav;0.75;-8;-20.08
+hook;Крюкарь;hit;0;01_Infected/hook/hit-00.wav;0.3746;-11;-24.01
+hook;Крюкарь;hit;1;01_Infected/hook/hit-01.wav;0.3727;-11;-22.33
+hook;Крюкарь;hit;2;01_Infected/hook/hit-02.wav;0.3502;-11;-21.41
+hook;Крюкарь;hit;3;01_Infected/hook/hit-03.wav;0.4369;-11;-21.06
+hook;Крюкарь;dead;0;01_Infected/hook/dead-00.wav;1.6846;-9;-23.33
+hook;Крюкарь;dead;1;01_Infected/hook/dead-01.wav;1.4703;-9;-22.73
+hook;Крюкарь;dead;2;01_Infected/hook/dead-02.wav;1.9144;-9;-22.91
+hook;Крюкарь;ability_cast;0;01_Infected/hook/ability_cast-00.wav;1.0792;-7;-18.94
+hook;Крюкарь;ability_cast;1;01_Infected/hook/ability_cast-01.wav;1.0765;-7;-18.62
+hook;Крюкарь;ability_cast;2;01_Infected/hook/ability_cast-02.wav;1.1151;-7;-19.12
+hook;Крюкарь;ability_pull;0;01_Infected/hook/ability_pull-00.wav;1.2959;-7;-18.83
+hook;Крюкарь;ability_pull;1;01_Infected/hook/ability_pull-01.wav;1.095;-7;-18.34
+hook;Крюкарь;ability_pull;2;01_Infected/hook/ability_pull-02.wav;1.0823;-7;-21.17
+hook;Крюкарь;ability_chain_break;0;01_Infected/hook/ability_chain_break-00.wav;0.4864;-7;-17.63
+hook;Крюкарь;ability_chain_break;1;01_Infected/hook/ability_chain_break-01.wav;0.4857;-7;-17.22
+hook;Крюкарь;ability_chain_break;2;01_Infected/hook/ability_chain_break-02.wav;0.4867;-7;-16.96
+healer;Шовник • Распылитель;ambient;0;01_Infected/healer/ambient-00.wav;1.3306;-16;-29.47
+healer;Шовник • Распылитель;ambient;1;01_Infected/healer/ambient-01.wav;1.1181;-16;-29.77
+healer;Шовник • Распылитель;ambient;2;01_Infected/healer/ambient-02.wav;1.2606;-16;-28.67
+healer;Шовник • Распылитель;ambient;3;01_Infected/healer/ambient-03.wav;1.3237;-16;-30.65
+healer;Шовник • Распылитель;ambient;4;01_Infected/healer/ambient-04.wav;1.3501;-16;-29.25
+healer;Шовник • Распылитель;ambient;5;01_Infected/healer/ambient-05.wav;1.3816;-16;-28.79
+healer;Шовник • Распылитель;attack;0;01_Infected/healer/attack-00.wav;0.905;-8;-18.26
+healer;Шовник • Распылитель;attack;1;01_Infected/healer/attack-01.wav;0.8853;-8;-18.38
+healer;Шовник • Распылитель;attack;2;01_Infected/healer/attack-02.wav;0.7378;-8;-18.13
+healer;Шовник • Распылитель;attack;3;01_Infected/healer/attack-03.wav;0.8439;-8;-17.98
+healer;Шовник • Распылитель;hit;0;01_Infected/healer/hit-00.wav;0.3129;-11;-21.82
+healer;Шовник • Распылитель;hit;1;01_Infected/healer/hit-01.wav;0.4361;-11;-23.27
+healer;Шовник • Распылитель;hit;2;01_Infected/healer/hit-02.wav;0.2902;-11;-21.61
+healer;Шовник • Распылитель;hit;3;01_Infected/healer/hit-03.wav;0.376;-11;-22.2
+healer;Шовник • Распылитель;dead;0;01_Infected/healer/dead-00.wav;1.9102;-9;-22.98
+healer;Шовник • Распылитель;dead;1;01_Infected/healer/dead-01.wav;1.9677;-9;-22.75
+healer;Шовник • Распылитель;dead;2;01_Infected/healer/dead-02.wav;1.8754;-9;-21.44
+healer;Шовник • Распылитель;ability_spray;0;01_Infected/healer/ability_spray-00.wav;1.1677;-7;-18.88
+healer;Шовник • Распылитель;ability_spray;1;01_Infected/healer/ability_spray-01.wav;1.1574;-7;-17.82
+healer;Шовник • Распылитель;ability_spray;2;01_Infected/healer/ability_spray-02.wav;1.0997;-7;-17.85
+healer-bug;Шовник • Жук;ambient;0;01_Infected/healer-bug/ambient-00.wav;1.1786;-16;-34.42
+healer-bug;Шовник • Жук;ambient;1;01_Infected/healer-bug/ambient-01.wav;1.131;-16;-35.26
+healer-bug;Шовник • Жук;ambient;2;01_Infected/healer-bug/ambient-02.wav;1.0529;-16;-31.38
+healer-bug;Шовник • Жук;ambient;3;01_Infected/healer-bug/ambient-03.wav;1.2251;-16;-34.3
+healer-bug;Шовник • Жук;ambient;4;01_Infected/healer-bug/ambient-04.wav;1.1534;-16;-30.51
+healer-bug;Шовник • Жук;ambient;5;01_Infected/healer-bug/ambient-05.wav;1.0172;-16;-29.69
+healer-bug;Шовник • Жук;attack;0;01_Infected/healer-bug/attack-00.wav;0.8476;-8;-19.62
+healer-bug;Шовник • Жук;attack;1;01_Infected/healer-bug/attack-01.wav;0.8803;-8;-19.95
+healer-bug;Шовник • Жук;attack;2;01_Infected/healer-bug/attack-02.wav;0.7581;-8;-19.36
+healer-bug;Шовник • Жук;attack;3;01_Infected/healer-bug/attack-03.wav;0.8141;-8;-18.66
+healer-bug;Шовник • Жук;hit;0;01_Infected/healer-bug/hit-00.wav;0.4104;-11;-28.63
+healer-bug;Шовник • Жук;hit;1;01_Infected/healer-bug/hit-01.wav;0.3313;-11;-26.61
+healer-bug;Шовник • Жук;hit;2;01_Infected/healer-bug/hit-02.wav;0.2594;-11;-23.2
+healer-bug;Шовник • Жук;hit;3;01_Infected/healer-bug/hit-03.wav;0.4059;-11;-22.04
+healer-bug;Шовник • Жук;dead;0;01_Infected/healer-bug/dead-00.wav;1.5005;-9;-23.1
+healer-bug;Шовник • Жук;dead;1;01_Infected/healer-bug/dead-01.wav;1.6661;-9;-24.14
+healer-bug;Шовник • Жук;dead;2;01_Infected/healer-bug/dead-02.wav;1.6067;-9;-23.83
+healer-bug;Шовник • Жук;ability_heal;0;01_Infected/healer-bug/ability_heal-00.wav;1.1624;-7;-18.25
+healer-bug;Шовник • Жук;ability_heal;1;01_Infected/healer-bug/ability_heal-01.wav;1.2124;-7;-18.19
+healer-bug;Шовник • Жук;ability_heal;2;01_Infected/healer-bug/ability_heal-02.wav;1.0704;-7;-17.21
+healer-bug;Шовник • Жук;ability_cloud;0;01_Infected/healer-bug/ability_cloud-00.wav;1.2486;-7;-19.7
+healer-bug;Шовник • Жук;ability_cloud;1;01_Infected/healer-bug/ability_cloud-01.wav;1.2098;-7;-20.66
+healer-bug;Шовник • Жук;ability_cloud;2;01_Infected/healer-bug/ability_cloud-02.wav;1.208;-7;-19.39
+healer-beam;Шовник • Заклинатель;ambient;0;01_Infected/healer-beam/ambient-00.wav;1.2067;-16;-28.55
+healer-beam;Шовник • Заклинатель;ambient;1;01_Infected/healer-beam/ambient-01.wav;1.1197;-16;-27.95
+healer-beam;Шовник • Заклинатель;ambient;2;01_Infected/healer-beam/ambient-02.wav;1.2715;-16;-28.57
+healer-beam;Шовник • Заклинатель;ambient;3;01_Infected/healer-beam/ambient-03.wav;1.1342;-16;-26.53
+healer-beam;Шовник • Заклинатель;ambient;4;01_Infected/healer-beam/ambient-04.wav;1.1783;-16;-29.51
+healer-beam;Шовник • Заклинатель;ambient;5;01_Infected/healer-beam/ambient-05.wav;1.1125;-16;-29.78
+healer-beam;Шовник • Заклинатель;attack;0;01_Infected/healer-beam/attack-00.wav;0.7955;-8;-20.21
+healer-beam;Шовник • Заклинатель;attack;1;01_Infected/healer-beam/attack-01.wav;0.7541;-8;-20.02
+healer-beam;Шовник • Заклинатель;attack;2;01_Infected/healer-beam/attack-02.wav;0.8582;-8;-20.14
+healer-beam;Шовник • Заклинатель;attack;3;01_Infected/healer-beam/attack-03.wav;0.8051;-8;-20.35
+healer-beam;Шовник • Заклинатель;hit;0;01_Infected/healer-beam/hit-00.wav;0.4127;-11;-24.07
+healer-beam;Шовник • Заклинатель;hit;1;01_Infected/healer-beam/hit-01.wav;0.4241;-11;-21.65
+healer-beam;Шовник • Заклинатель;hit;2;01_Infected/healer-beam/hit-02.wav;0.303;-11;-20.92
+healer-beam;Шовник • Заклинатель;hit;3;01_Infected/healer-beam/hit-03.wav;0.4146;-11;-21.85
+healer-beam;Шовник • Заклинатель;dead;0;01_Infected/healer-beam/dead-00.wav;1.8171;-9;-24.74
+healer-beam;Шовник • Заклинатель;dead;1;01_Infected/healer-beam/dead-01.wav;1.6487;-9;-25.02
+healer-beam;Шовник • Заклинатель;dead;2;01_Infected/healer-beam/dead-02.wav;2.0;-9;-22.89
+healer-beam;Шовник • Заклинатель;ability_beam;0;01_Infected/healer-beam/ability_beam-00.wav;1.2425;-7;-19.31
+healer-beam;Шовник • Заклинатель;ability_beam;1;01_Infected/healer-beam/ability_beam-01.wav;1.05;-7;-17.39
+healer-beam;Шовник • Заклинатель;ability_beam;2;01_Infected/healer-beam/ability_beam-02.wav;1.0897;-7;-16.59
+mimic;Мимик • Аптечка;ambient;0;01_Infected/mimic/ambient-00.wav;1.2337;-23;-34.14
+mimic;Мимик • Аптечка;ambient;1;01_Infected/mimic/ambient-01.wav;1.0613;-23;-35.55
+mimic;Мимик • Аптечка;ambient;2;01_Infected/mimic/ambient-02.wav;1.1672;-23;-34.89
+mimic;Мимик • Аптечка;ambient;3;01_Infected/mimic/ambient-03.wav;1.1614;-23;-34.27
+mimic;Мимик • Аптечка;ambient;4;01_Infected/mimic/ambient-04.wav;1.1911;-23;-35.52
+mimic;Мимик • Аптечка;ambient;5;01_Infected/mimic/ambient-05.wav;1.2464;-23;-34.48
+mimic;Мимик • Аптечка;attack;0;01_Infected/mimic/attack-00.wav;0.8165;-8;-18.07
+mimic;Мимик • Аптечка;attack;1;01_Infected/mimic/attack-01.wav;0.8823;-8;-18.72
+mimic;Мимик • Аптечка;attack;2;01_Infected/mimic/attack-02.wav;0.7462;-8;-18.16
+mimic;Мимик • Аптечка;attack;3;01_Infected/mimic/attack-03.wav;0.7814;-8;-17.04
+mimic;Мимик • Аптечка;hit;0;01_Infected/mimic/hit-00.wav;0.3796;-11;-23.5
+mimic;Мимик • Аптечка;hit;1;01_Infected/mimic/hit-01.wav;0.3799;-11;-24.99
+mimic;Мимик • Аптечка;hit;2;01_Infected/mimic/hit-02.wav;0.3651;-11;-23.8
+mimic;Мимик • Аптечка;hit;3;01_Infected/mimic/hit-03.wav;0.3587;-11;-20.29
+mimic;Мимик • Аптечка;dead;0;01_Infected/mimic/dead-00.wav;1.7095;-9;-20.65
+mimic;Мимик • Аптечка;dead;1;01_Infected/mimic/dead-01.wav;1.698;-9;-21.43
+mimic;Мимик • Аптечка;dead;2;01_Infected/mimic/dead-02.wav;1.6235;-9;-21.46
+mimic;Мимик • Аптечка;ability_reveal;0;01_Infected/mimic/ability_reveal-00.wav;1.1244;-7;-17.93
+mimic;Мимик • Аптечка;ability_reveal;1;01_Infected/mimic/ability_reveal-01.wav;1.0606;-7;-17.36
+mimic;Мимик • Аптечка;ability_reveal;2;01_Infected/mimic/ability_reveal-02.wav;1.0492;-7;-17.73
+mimic;Мимик • Аптечка;ability_snap;0;01_Infected/mimic/ability_snap-00.wav;0.49;-7;-17.53
+mimic;Мимик • Аптечка;ability_snap;1;01_Infected/mimic/ability_snap-01.wav;0.49;-7;-16.13
+mimic;Мимик • Аптечка;ability_snap;2;01_Infected/mimic/ability_snap-02.wav;0.49;-7;-16.98
+mimic-armor;Мимик • Броня;ambient;0;01_Infected/mimic-armor/ambient-00.wav;1.2731;-23;-42.68
+mimic-armor;Мимик • Броня;ambient;1;01_Infected/mimic-armor/ambient-01.wav;1.3479;-23;-41.98
+mimic-armor;Мимик • Броня;ambient;2;01_Infected/mimic-armor/ambient-02.wav;1.1829;-23;-39.32
+mimic-armor;Мимик • Броня;ambient;3;01_Infected/mimic-armor/ambient-03.wav;1.1633;-23;-37.91
+mimic-armor;Мимик • Броня;ambient;4;01_Infected/mimic-armor/ambient-04.wav;1.1825;-23;-36.45
+mimic-armor;Мимик • Броня;ambient;5;01_Infected/mimic-armor/ambient-05.wav;1.1274;-23;-36.89
+mimic-armor;Мимик • Броня;attack;0;01_Infected/mimic-armor/attack-00.wav;0.8662;-8;-18.43
+mimic-armor;Мимик • Броня;attack;1;01_Infected/mimic-armor/attack-01.wav;0.8171;-8;-18.69
+mimic-armor;Мимик • Броня;attack;2;01_Infected/mimic-armor/attack-02.wav;0.7765;-8;-19.1
+mimic-armor;Мимик • Броня;attack;3;01_Infected/mimic-armor/attack-03.wav;0.9111;-8;-19.32
+mimic-armor;Мимик • Броня;hit;0;01_Infected/mimic-armor/hit-00.wav;0.2356;-11;-23.8
+mimic-armor;Мимик • Броня;hit;1;01_Infected/mimic-armor/hit-01.wav;0.3937;-11;-25.35
+mimic-armor;Мимик • Броня;hit;2;01_Infected/mimic-armor/hit-02.wav;0.2649;-11;-21.84
+mimic-armor;Мимик • Броня;hit;3;01_Infected/mimic-armor/hit-03.wav;0.379;-11;-22.49
+mimic-armor;Мимик • Броня;dead;0;01_Infected/mimic-armor/dead-00.wav;1.6402;-9;-23.86
+mimic-armor;Мимик • Броня;dead;1;01_Infected/mimic-armor/dead-01.wav;1.6709;-9;-23.77
+mimic-armor;Мимик • Броня;dead;2;01_Infected/mimic-armor/dead-02.wav;1.4842;-9;-22.58
+mimic-armor;Мимик • Броня;ability_reveal;0;01_Infected/mimic-armor/ability_reveal-00.wav;1.0914;-7;-18.42
+mimic-armor;Мимик • Броня;ability_reveal;1;01_Infected/mimic-armor/ability_reveal-01.wav;1.0615;-7;-18.48
+mimic-armor;Мимик • Броня;ability_reveal;2;01_Infected/mimic-armor/ability_reveal-02.wav;1.1908;-7;-20.73
+mimic-armor;Мимик • Броня;ability_snap;0;01_Infected/mimic-armor/ability_snap-00.wav;0.49;-7;-18.8
+mimic-armor;Мимик • Броня;ability_snap;1;01_Infected/mimic-armor/ability_snap-01.wav;0.49;-7;-17.64
+mimic-armor;Мимик • Броня;ability_snap;2;01_Infected/mimic-armor/ability_snap-02.wav;0.49;-7;-18.64
+brood;Паразит Инкубатора;ambient;0;01_Infected/brood/ambient-00.wav;0.9376;-16;-33.83
+brood;Паразит Инкубатора;ambient;1;01_Infected/brood/ambient-01.wav;0.8665;-16;-33.29
+brood;Паразит Инкубатора;ambient;2;01_Infected/brood/ambient-02.wav;1.005;-16;-31.23
+brood;Паразит Инкубатора;ambient;3;01_Infected/brood/ambient-03.wav;0.9438;-16;-31.92
+brood;Паразит Инкубатора;ambient;4;01_Infected/brood/ambient-04.wav;0.88;-16;-30.39
+brood;Паразит Инкубатора;ambient;5;01_Infected/brood/ambient-05.wav;0.9042;-16;-31.2
+brood;Паразит Инкубатора;attack;0;01_Infected/brood/attack-00.wav;0.574;-8;-20.14
+brood;Паразит Инкубатора;attack;1;01_Infected/brood/attack-01.wav;0.5978;-8;-19.57
+brood;Паразит Инкубатора;attack;2;01_Infected/brood/attack-02.wav;0.5651;-8;-19.35
+brood;Паразит Инкубатора;attack;3;01_Infected/brood/attack-03.wav;0.6443;-8;-19.36
+brood;Паразит Инкубатора;hit;0;01_Infected/brood/hit-00.wav;0.2891;-11;-26.05
+brood;Паразит Инкубатора;hit;1;01_Infected/brood/hit-01.wav;0.2701;-11;-24.88
+brood;Паразит Инкубатора;hit;2;01_Infected/brood/hit-02.wav;0.2337;-11;-22.59
+brood;Паразит Инкубатора;hit;3;01_Infected/brood/hit-03.wav;0.303;-11;-21.85
+brood;Паразит Инкубатора;dead;0;01_Infected/brood/dead-00.wav;1.2018;-9;-24.36
+brood;Паразит Инкубатора;dead;1;01_Infected/brood/dead-01.wav;1.2145;-9;-22.65
+brood;Паразит Инкубатора;dead;2;01_Infected/brood/dead-02.wav;1.1922;-9;-23.28
+brood;Паразит Инкубатора;ability_hatch;0;01_Infected/brood/ability_hatch-00.wav;1.0522;-7;-20.45
+brood;Паразит Инкубатора;ability_hatch;1;01_Infected/brood/ability_hatch-01.wav;0.8026;-7;-20.91
+brood;Паразит Инкубатора;ability_hatch;2;01_Infected/brood/ability_hatch-02.wav;0.9851;-7;-19.45
+brood;Паразит Инкубатора;ability_jump;0;01_Infected/brood/ability_jump-00.wav;0.8077;-7;-21.16
+brood;Паразит Инкубатора;ability_jump;1;01_Infected/brood/ability_jump-01.wav;0.8749;-7;-20.64
+brood;Паразит Инкубатора;ability_jump;2;01_Infected/brood/ability_jump-02.wav;1.0795;-7;-20.77
+armor;Броненосец;ambient;0;02_Bosses/armor/ambient-00.wav;1.25;-15;-26.09
+armor;Броненосец;ambient;1;02_Bosses/armor/ambient-01.wav;1.5701;-15;-25.91
+armor;Броненосец;ambient;2;02_Bosses/armor/ambient-02.wav;0.9862;-15;-25.46
+armor;Броненосец;ambient;3;02_Bosses/armor/ambient-03.wav;1.6324;-15;-25.51
+armor;Броненосец;ambient;4;02_Bosses/armor/ambient-04.wav;1.7517;-15;-23.21
+armor;Броненосец;ambient;5;02_Bosses/armor/ambient-05.wav;1.4924;-15;-23.3
+armor;Броненосец;attack;0;02_Bosses/armor/attack-00.wav;1.123;-7;-17.16
+armor;Броненосец;attack;1;02_Bosses/armor/attack-01.wav;0.9317;-7;-17.68
+armor;Броненосец;attack;2;02_Bosses/armor/attack-02.wav;0.9394;-7;-17.92
+armor;Броненосец;attack;3;02_Bosses/armor/attack-03.wav;1.009;-7;-16.65
+armor;Броненосец;hit;0;02_Bosses/armor/hit-00.wav;0.4206;-10;-21.73
+armor;Броненосец;hit;1;02_Bosses/armor/hit-01.wav;0.4183;-10;-20.1
+armor;Броненосец;hit;2;02_Bosses/armor/hit-02.wav;0.406;-10;-18.65
+armor;Броненосец;hit;3;02_Bosses/armor/hit-03.wav;0.4365;-10;-22.43
+armor;Броненосец;dead;0;02_Bosses/armor/dead-00.wav;2.3613;-8;-18.64
+armor;Броненосец;dead;1;02_Bosses/armor/dead-01.wav;2.0435;-8;-16.68
+armor;Броненосец;dead;2;02_Bosses/armor/dead-02.wav;2.0433;-8;-18.04
+armor;Броненосец;ability_slam;0;02_Bosses/armor/ability_slam-00.wav;1.0818;-6;-16.47
+armor;Броненосец;ability_slam;1;02_Bosses/armor/ability_slam-01.wav;1.1984;-6;-15.73
+armor;Броненосец;ability_slam;2;02_Bosses/armor/ability_slam-02.wav;1.2485;-6;-15.25
+armor;Броненосец;ability_charge;0;02_Bosses/armor/ability_charge-00.wav;1.4917;-6;-16.95
+armor;Броненосец;ability_charge;1;02_Bosses/armor/ability_charge-01.wav;1.6704;-6;-16.84
+armor;Броненосец;ability_charge;2;02_Bosses/armor/ability_charge-02.wav;1.7885;-6;-16.28
+armor;Броненосец;ability_phase2;0;02_Bosses/armor/ability_phase2-00.wav;1.81;-6;-17.52
+armor;Броненосец;ability_phase2;1;02_Bosses/armor/ability_phase2-01.wav;1.81;-6;-16.88
+armor;Броненосец;ability_phase2;2;02_Bosses/armor/ability_phase2-02.wav;1.804;-6;-14.65
+venom;Кислотный Матриарх;ambient;0;02_Bosses/venom/ambient-00.wav;1.6419;-15;-25.18
+venom;Кислотный Матриарх;ambient;1;02_Bosses/venom/ambient-01.wav;1.3314;-15;-27.56
+venom;Кислотный Матриарх;ambient;2;02_Bosses/venom/ambient-02.wav;1.7453;-15;-27.11
+venom;Кислотный Матриарх;ambient;3;02_Bosses/venom/ambient-03.wav;1.4407;-15;-27.51
+venom;Кислотный Матриарх;ambient;4;02_Bosses/venom/ambient-04.wav;1.5005;-15;-27.16
+venom;Кислотный Матриарх;ambient;5;02_Bosses/venom/ambient-05.wav;1.5551;-15;-27.26
+venom;Кислотный Матриарх;attack;0;02_Bosses/venom/attack-00.wav;1.1118;-7;-17.02
+venom;Кислотный Матриарх;attack;1;02_Bosses/venom/attack-01.wav;0.9423;-7;-16.31
+venom;Кислотный Матриарх;attack;2;02_Bosses/venom/attack-02.wav;1.0016;-7;-17.02
+venom;Кислотный Матриарх;attack;3;02_Bosses/venom/attack-03.wav;0.9842;-7;-16.03
+venom;Кислотный Матриарх;hit;0;02_Bosses/venom/hit-00.wav;0.4202;-10;-19.67
+venom;Кислотный Матриарх;hit;1;02_Bosses/venom/hit-01.wav;0.3721;-10;-20.1
+venom;Кислотный Матриарх;hit;2;02_Bosses/venom/hit-02.wav;0.3197;-10;-20.52
+venom;Кислотный Матриарх;hit;3;02_Bosses/venom/hit-03.wav;0.4234;-10;-20.46
+venom;Кислотный Матриарх;dead;0;02_Bosses/venom/dead-00.wav;2.1696;-8;-21.2
+venom;Кислотный Матриарх;dead;1;02_Bosses/venom/dead-01.wav;2.2225;-8;-21.45
+venom;Кислотный Матриарх;dead;2;02_Bosses/venom/dead-02.wav;2.4403;-8;-20.35
+venom;Кислотный Матриарх;ability_spray;0;02_Bosses/venom/ability_spray-00.wav;1.1382;-6;-16.14
+venom;Кислотный Матриарх;ability_spray;1;02_Bosses/venom/ability_spray-01.wav;1.2727;-6;-16.86
+venom;Кислотный Матриарх;ability_spray;2;02_Bosses/venom/ability_spray-02.wav;1.2967;-6;-17.99
+venom;Кислотный Матриарх;ability_volley;0;02_Bosses/venom/ability_volley-00.wav;1.073;-6;-16.37
+venom;Кислотный Матриарх;ability_volley;1;02_Bosses/venom/ability_volley-01.wav;1.2276;-6;-17.85
+venom;Кислотный Матриарх;ability_volley;2;02_Bosses/venom/ability_volley-02.wav;1.1111;-6;-18.72
+venom;Кислотный Матриарх;ability_phase2;0;02_Bosses/venom/ability_phase2-00.wav;1.797;-6;-18.22
+venom;Кислотный Матриарх;ability_phase2;1;02_Bosses/venom/ability_phase2-01.wav;1.7913;-6;-17.03
+venom;Кислотный Матриарх;ability_phase2;2;02_Bosses/venom/ability_phase2-02.wav;1.8054;-6;-17.25
+venom;Кислотный Матриарх;ability_vapor_death;0;02_Bosses/venom/ability_vapor_death-00.wav;1.8057;-6;-18.7
+venom;Кислотный Матриарх;ability_vapor_death;1;02_Bosses/venom/ability_vapor_death-01.wav;1.8083;-6;-18.03
+venom;Кислотный Матриарх;ability_vapor_death;2;02_Bosses/venom/ability_vapor_death-02.wav;1.807;-6;-17.75
+crusher;Ретранслятор;ambient;0;02_Bosses/crusher/ambient-00.wav;1.6275;-15;-28.37
+crusher;Ретранслятор;ambient;1;02_Bosses/crusher/ambient-01.wav;1.1989;-15;-26.9
+crusher;Ретранслятор;ambient;2;02_Bosses/crusher/ambient-02.wav;1.4566;-15;-27.9
+crusher;Ретранслятор;ambient;3;02_Bosses/crusher/ambient-03.wav;1.3598;-15;-23.65
+crusher;Ретранслятор;ambient;4;02_Bosses/crusher/ambient-04.wav;1.6047;-15;-28.2
+crusher;Ретранслятор;ambient;5;02_Bosses/crusher/ambient-05.wav;1.443;-15;-27.56
+crusher;Ретранслятор;attack;0;02_Bosses/crusher/attack-00.wav;0.9564;-7;-17.66
+crusher;Ретранслятор;attack;1;02_Bosses/crusher/attack-01.wav;1.067;-7;-18.41
+crusher;Ретранслятор;attack;2;02_Bosses/crusher/attack-02.wav;0.9337;-7;-16.76
+crusher;Ретранслятор;attack;3;02_Bosses/crusher/attack-03.wav;1.0607;-7;-17.04
+crusher;Ретранслятор;hit;0;02_Bosses/crusher/hit-00.wav;0.3165;-10;-20.57
+crusher;Ретранслятор;hit;1;02_Bosses/crusher/hit-01.wav;0.3514;-10;-20.17
+crusher;Ретранслятор;hit;2;02_Bosses/crusher/hit-02.wav;0.3697;-10;-19.45
+crusher;Ретранслятор;hit;3;02_Bosses/crusher/hit-03.wav;0.4189;-10;-20.01
+crusher;Ретранслятор;dead;0;02_Bosses/crusher/dead-00.wav;2.3954;-8;-23.87
+crusher;Ретранслятор;dead;1;02_Bosses/crusher/dead-01.wav;2.1672;-8;-23.27
+crusher;Ретранслятор;dead;2;02_Bosses/crusher/dead-02.wav;1.9919;-8;-21.89
+crusher;Ретранслятор;ability_deploy;0;02_Bosses/crusher/ability_deploy-00.wav;1.2471;-6;-15.16
+crusher;Ретранслятор;ability_deploy;1;02_Bosses/crusher/ability_deploy-01.wav;1.2471;-6;-16.92
+crusher;Ретранслятор;ability_deploy;2;02_Bosses/crusher/ability_deploy-02.wav;1.1093;-6;-16.76
+crusher;Ретранслятор;ability_shield_down;0;02_Bosses/crusher/ability_shield_down-00.wav;1.2002;-6;-16.56
+crusher;Ретранслятор;ability_shield_down;1;02_Bosses/crusher/ability_shield_down-01.wav;1.2635;-6;-16.12
+crusher;Ретранслятор;ability_shield_down;2;02_Bosses/crusher/ability_shield_down-02.wav;1.0745;-6;-20.09
+crusher;Ретранслятор;ability_phase2;0;02_Bosses/crusher/ability_phase2-00.wav;1.6689;-6;-16.94
+crusher;Ретранслятор;ability_phase2;1;02_Bosses/crusher/ability_phase2-01.wav;1.702;-6;-16.96
+crusher;Ретранслятор;ability_phase2;2;02_Bosses/crusher/ability_phase2-02.wav;1.7866;-6;-18.55
+phantom;Инкубатор;ambient;0;02_Bosses/phantom/ambient-00.wav;1.3665;-15;-26.25
+phantom;Инкубатор;ambient;1;02_Bosses/phantom/ambient-01.wav;1.2389;-15;-24.49
+phantom;Инкубатор;ambient;2;02_Bosses/phantom/ambient-02.wav;1.1354;-15;-28.61
+phantom;Инкубатор;ambient;3;02_Bosses/phantom/ambient-03.wav;1.4404;-15;-26.37
+phantom;Инкубатор;ambient;4;02_Bosses/phantom/ambient-04.wav;1.498;-15;-23.09
+phantom;Инкубатор;ambient;5;02_Bosses/phantom/ambient-05.wav;1.5183;-15;-23.1
+phantom;Инкубатор;attack;0;02_Bosses/phantom/attack-00.wav;0.9716;-7;-17.33
+phantom;Инкубатор;attack;1;02_Bosses/phantom/attack-01.wav;1.1319;-7;-16.08
+phantom;Инкубатор;attack;2;02_Bosses/phantom/attack-02.wav;0.999;-7;-16.17
+phantom;Инкубатор;attack;3;02_Bosses/phantom/attack-03.wav;1.1095;-7;-17.04
+phantom;Инкубатор;hit;0;02_Bosses/phantom/hit-00.wav;0.3695;-10;-20.66
+phantom;Инкубатор;hit;1;02_Bosses/phantom/hit-01.wav;0.3855;-10;-19.45
+phantom;Инкубатор;hit;2;02_Bosses/phantom/hit-02.wav;0.3964;-10;-20.57
+phantom;Инкубатор;hit;3;02_Bosses/phantom/hit-03.wav;0.407;-10;-20.47
+phantom;Инкубатор;dead;0;02_Bosses/phantom/dead-00.wav;2.2024;-8;-17.75
+phantom;Инкубатор;dead;1;02_Bosses/phantom/dead-01.wav;2.1395;-8;-16.91
+phantom;Инкубатор;dead;2;02_Bosses/phantom/dead-02.wav;1.9279;-8;-18.04
+phantom;Инкубатор;ability_lay;0;02_Bosses/phantom/ability_lay-00.wav;1.2209;-6;-16.06
+phantom;Инкубатор;ability_lay;1;02_Bosses/phantom/ability_lay-01.wav;1.1638;-6;-16.35
+phantom;Инкубатор;ability_lay;2;02_Bosses/phantom/ability_lay-02.wav;1.2985;-6;-14.56
+phantom;Инкубатор;ability_hatch;0;02_Bosses/phantom/ability_hatch-00.wav;1.202;-6;-16.8
+phantom;Инкубатор;ability_hatch;1;02_Bosses/phantom/ability_hatch-01.wav;1.0871;-6;-16.28
+phantom;Инкубатор;ability_hatch;2;02_Bosses/phantom/ability_hatch-02.wav;1.2515;-6;-14.04
+phantom;Инкубатор;ability_phase2;0;02_Bosses/phantom/ability_phase2-00.wav;1.5081;-6;-16.51
+phantom;Инкубатор;ability_phase2;1;02_Bosses/phantom/ability_phase2-01.wav;1.7281;-6;-17.23
+phantom;Инкубатор;ability_phase2;2;02_Bosses/phantom/ability_phase2-02.wav;1.7946;-6;-15.76
+oracle;Полюс;ambient;0;02_Bosses/oracle/ambient-00.wav;1.6364;-15;-27.69
+oracle;Полюс;ambient;1;02_Bosses/oracle/ambient-01.wav;1.3638;-15;-26.02
+oracle;Полюс;ambient;2;02_Bosses/oracle/ambient-02.wav;1.185;-15;-28.44
+oracle;Полюс;ambient;3;02_Bosses/oracle/ambient-03.wav;1.4208;-15;-26.22
+oracle;Полюс;ambient;4;02_Bosses/oracle/ambient-04.wav;1.4249;-15;-29.48
+oracle;Полюс;ambient;5;02_Bosses/oracle/ambient-05.wav;1.3953;-15;-29.27
+oracle;Полюс;attack;0;02_Bosses/oracle/attack-00.wav;1.1125;-7;-18.7
+oracle;Полюс;attack;1;02_Bosses/oracle/attack-01.wav;1.1115;-7;-17.69
+oracle;Полюс;attack;2;02_Bosses/oracle/attack-02.wav;1.0307;-7;-17.7
+oracle;Полюс;attack;3;02_Bosses/oracle/attack-03.wav;1.1147;-7;-18.55
+oracle;Полюс;hit;0;02_Bosses/oracle/hit-00.wav;0.321;-10;-22.14
+oracle;Полюс;hit;1;02_Bosses/oracle/hit-01.wav;0.4114;-10;-20.91
+oracle;Полюс;hit;2;02_Bosses/oracle/hit-02.wav;0.3139;-10;-19.64
+oracle;Полюс;hit;3;02_Bosses/oracle/hit-03.wav;0.3742;-10;-19.68
+oracle;Полюс;dead;0;02_Bosses/oracle/dead-00.wav;2.1306;-8;-23.53
+oracle;Полюс;dead;1;02_Bosses/oracle/dead-01.wav;2.1803;-8;-23.26
+oracle;Полюс;dead;2;02_Bosses/oracle/dead-02.wav;2.1832;-8;-22.77
+oracle;Полюс;ability_pull;0;02_Bosses/oracle/ability_pull-00.wav;1.2748;-6;-18.2
+oracle;Полюс;ability_pull;1;02_Bosses/oracle/ability_pull-01.wav;1.1216;-6;-16.0
+oracle;Полюс;ability_pull;2;02_Bosses/oracle/ability_pull-02.wav;1.0661;-6;-16.96
+oracle;Полюс;ability_push;0;02_Bosses/oracle/ability_push-00.wav;1.163;-6;-16.66
+oracle;Полюс;ability_push;1;02_Bosses/oracle/ability_push-01.wav;1.0785;-6;-15.96
+oracle;Полюс;ability_push;2;02_Bosses/oracle/ability_push-02.wav;1.1775;-6;-17.65
+oracle;Полюс;ability_dual_field;0;02_Bosses/oracle/ability_dual_field-00.wav;1.0442;-6;-16.24
+oracle;Полюс;ability_dual_field;1;02_Bosses/oracle/ability_dual_field-01.wav;1.1462;-6;-16.39
+oracle;Полюс;ability_dual_field;2;02_Bosses/oracle/ability_dual_field-02.wav;1.2408;-6;-16.9
+oracle;Полюс;ability_phase2;0;02_Bosses/oracle/ability_phase2-00.wav;1.4403;-6;-19.72
+oracle;Полюс;ability_phase2;1;02_Bosses/oracle/ability_phase2-01.wav;1.72;-6;-17.98
+oracle;Полюс;ability_phase2;2;02_Bosses/oracle/ability_phase2-02.wav;1.8008;-6;-17.21
+titan;Отголосок;ambient;0;02_Bosses/titan/ambient-00.wav;1.3804;-15;-26.55
+titan;Отголосок;ambient;1;02_Bosses/titan/ambient-01.wav;1.4218;-15;-25.28
+titan;Отголосок;ambient;2;02_Bosses/titan/ambient-02.wav;1.0114;-15;-25.98
+titan;Отголосок;ambient;3;02_Bosses/titan/ambient-03.wav;1.5723;-15;-24.96
+titan;Отголосок;ambient;4;02_Bosses/titan/ambient-04.wav;1.5589;-15;-25.74
+titan;Отголосок;ambient;5;02_Bosses/titan/ambient-05.wav;1.4575;-15;-27.93
+titan;Отголосок;attack;0;02_Bosses/titan/attack-00.wav;0.9109;-7;-17.55
+titan;Отголосок;attack;1;02_Bosses/titan/attack-01.wav;0.9465;-7;-18.47
+titan;Отголосок;attack;2;02_Bosses/titan/attack-02.wav;1.1078;-7;-16.24
+titan;Отголосок;attack;3;02_Bosses/titan/attack-03.wav;0.9136;-7;-17.17
+titan;Отголосок;hit;0;02_Bosses/titan/hit-00.wav;0.3744;-10;-19.95
+titan;Отголосок;hit;1;02_Bosses/titan/hit-01.wav;0.3577;-10;-18.42
+titan;Отголосок;hit;2;02_Bosses/titan/hit-02.wav;0.3967;-10;-19.23
+titan;Отголосок;hit;3;02_Bosses/titan/hit-03.wav;0.4437;-10;-19.61
+titan;Отголосок;dead;0;02_Bosses/titan/dead-00.wav;2.0257;-8;-22.15
+titan;Отголосок;dead;1;02_Bosses/titan/dead-01.wav;1.9075;-8;-21.08
+titan;Отголосок;dead;2;02_Bosses/titan/dead-02.wav;2.0936;-8;-19.72
+titan;Отголосок;ability_cast;0;02_Bosses/titan/ability_cast-00.wav;1.2651;-6;-17.36
+titan;Отголосок;ability_cast;1;02_Bosses/titan/ability_cast-01.wav;1.2379;-6;-18.97
+titan;Отголосок;ability_cast;2;02_Bosses/titan/ability_cast-02.wav;1.1055;-6;-15.42
+titan;Отголосок;ability_multi_cast;0;02_Bosses/titan/ability_multi_cast-00.wav;1.6928;-6;-17.93
+titan;Отголосок;ability_multi_cast;1;02_Bosses/titan/ability_multi_cast-01.wav;1.7531;-6;-17.91
+titan;Отголосок;ability_multi_cast;2;02_Bosses/titan/ability_multi_cast-02.wav;1.7873;-6;-15.86
+titan;Отголосок;ability_core_open;0;02_Bosses/titan/ability_core_open-00.wav;1.3011;-6;-17.44
+titan;Отголосок;ability_core_open;1;02_Bosses/titan/ability_core_open-01.wav;1.288;-6;-16.29
+titan;Отголосок;ability_core_open;2;02_Bosses/titan/ability_core_open-02.wav;1.2149;-6;-15.29
+titan;Отголосок;ability_phase2;0;02_Bosses/titan/ability_phase2-00.wav;1.8073;-6;-17.77
+titan;Отголосок;ability_phase2;1;02_Bosses/titan/ability_phase2-01.wav;1.638;-6;-16.38
+titan;Отголосок;ability_phase2;2;02_Bosses/titan/ability_phase2-02.wav;1.8056;-6;-15.14

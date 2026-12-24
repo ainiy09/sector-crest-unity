@@ -1,0 +1,98 @@
+{
+  "iskra": {
+    "release": 0.16,
+    "out": 0.31,
+    "in_motion": 0.53,
+    "seat": 0.7,
+    "check": 0.84,
+    "recovery": 0.92
+  },
+  "shmel": {
+    "release": 0.18,
+    "out": 0.34,
+    "in_motion": 0.51,
+    "seat": 0.72,
+    "check": 0.82,
+    "recovery": 0.92
+  },
+  "grom": {
+    "release": 0.18,
+    "out": 0.34,
+    "in_motion": 0.5,
+    "seat": 0.69,
+    "check": 0.82,
+    "recovery": 0.9
+  },
+  "impuls": {
+    "release": 0.17,
+    "out": 0.34,
+    "in_motion": 0.52,
+    "seat": 0.71,
+    "check": 0.81,
+    "recovery": 0.91
+  },
+  "razlom": {
+    "release": 0.22,
+    "out": 0.39,
+    "in_motion": 0.53,
+    "seat": 0.74,
+    "check": 0.85,
+    "recovery": 0.93
+  },
+  "relsa": {
+    "release": 0.21,
+    "out": 0.36,
+    "in_motion": 0.51,
+    "seat": 0.76,
+    "check": 0.84,
+    "recovery": 0.93
+  },
+  "vihr": {
+    "release": 0.25,
+    "out": 0.4,
+    "in_motion": 0.54,
+    "seat": 0.75,
+    "check": 0.86,
+    "recovery": 0.94
+  },
+  "granit": {
+    "release": 0.21,
+    "out": 0.37,
+    "in_motion": 0.54,
+    "seat": 0.73,
+    "check": 0.84,
+    "recovery": 0.94
+  },
+  "peklo": {
+    "release": 0.22,
+    "out": 0.39,
+    "in_motion": 0.53,
+    "seat": 0.74,
+    "check": 0.85,
+    "recovery": 0.93
+  },
+  "plazmator": {
+    "release": 0.21,
+    "out": 0.4,
+    "in_motion": 0.55,
+    "seat": 0.76,
+    "check": 0.88,
+    "recovery": 0.95
+  },
+  "kriostaz": {
+    "release": 0.2,
+    "out": 0.38,
+    "in_motion": 0.51,
+    "seat": 0.73,
+    "check": 0.87,
+    "recovery": 0.95
+  },
+  "grozovoy-kontur": {
+    "release": 0.19,
+    "out": 0.35,
+    "in_motion": 0.48,
+    "seat": 0.69,
+    "check": 0.84,
+    "recovery": 0.94
+  }
+}

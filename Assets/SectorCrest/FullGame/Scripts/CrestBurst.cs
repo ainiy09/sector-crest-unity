@@ -33,7 +33,7 @@ namespace SectorCrest.FullGame
                 var root=new GameObject("Crest pooled VFX");root.transform.SetParent(CrestMap.Root.transform,false);
                 instance=root.AddComponent<CrestBurst>();
             }
-            if(kind==1)instance.Blast(at,radius,code==0x9cff22);
+            if(kind==1 || kind==181)instance.Blast(at,radius,code==0x9cff22,kind==181);
             if(kind==65){
                 instance.jets.Add(new Jet{id=code,from=at,v=v,end=life});
                 instance.Spray(at,v,.7f,15);
@@ -93,10 +93,10 @@ namespace SectorCrest.FullGame
             var a=voices[sequence%voices.Length];a.transform.position=at;a.pitch=.9f+R()*.17f;
             if(boom){a.clip=boom;a.volume=.82f;a.Play();}
         }
-        void Blast(Vector3 at,float radius,bool acid)
+        void Blast(Vector3 at,float radius,bool acid,bool grenade)
         {
             float r=Mathf.Clamp(radius,2.4f,8);
-            BlastAudio(at);
+            if(!grenade || !CrestSoundBank.Play("granit_explosion",at,.55f))BlastAudio(at);
             var l=flash[sequence%flash.Length];sequence++;
             l.transform.position=at;l.color=acid?Color.green:new Color(1,.38f,.06f);l.range=r*2.35f;l.intensity=8;l.enabled=true;
             Color hot=acid?new Color(.78f,1,.28f):new Color(1,.91f,.52f);

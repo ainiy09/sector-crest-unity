@@ -23,6 +23,7 @@ namespace SectorCrest.FullGame
             this.shells=shells;
         }
         static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
+        internal float[] AudioMarks()=>new[]{seize,outAt,seat,check};
         internal static CrestReloadMotion For(string id)
         {
             switch(id)

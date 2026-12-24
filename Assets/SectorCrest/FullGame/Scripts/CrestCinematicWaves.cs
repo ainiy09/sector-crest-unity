@@ -27,7 +27,7 @@ namespace SectorCrest.FullGame
         readonly Wave[] waves = new Wave[Capacity];
         readonly Matrix4x4[] grains = new Matrix4x4[GrainCount];
         readonly Matrix4x4[] rocks = new Matrix4x4[RockCount];
-        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        MaterialPropertyBlock block;
         readonly RaycastHit[] groundHits = new RaycastHit[24];
         Mesh ring, ribbon, cone, cracks, grain, stone;
         Material material;
@@ -45,7 +45,7 @@ namespace SectorCrest.FullGame
                 obj.transform.SetParent(CrestMap.Root.transform, false);
                 current = obj.AddComponent<CrestCinematicWaves>();
             }
-            if (!current.material) { Legacy(kind, at, direction, seconds, radius); return; }
+            if (current.block == null || !current.material) { Legacy(kind, at, direction, seconds, radius); return; }
             current.Add(kind, at, direction, color, seconds, radius);
         }
         static void Legacy(int kind, Vector3 at, Vector3 direction, float seconds, float radius)
@@ -107,6 +107,7 @@ namespace SectorCrest.FullGame
         {
             var shader = Resources.Load<Shader>("SectorCrest/FullGame/CrestWavePressure");
             if (!shader || !shader.isSupported) { Debug.LogWarning("Sector Crest: cinematic wave shader is unavailable."); return; }
+            block = new MaterialPropertyBlock();
             material = new Material(shader) { name = "Crest cinematic pressure material", enableInstancing = true };
             ring = Ring(false); ribbon = Ring(true);
             cone = Cone(); cracks = Cracks(); grain = PolySphere(false); stone = PolySphere(true);
@@ -260,7 +261,7 @@ namespace SectorCrest.FullGame
         }
         void LateUpdate()
         {
-            if (!material || !CrestMap.Root) return;
+            if (block == null || !material || !CrestMap.Root) return;
             for (int i = 0; i < waves.Length; ++i)
             {
                 Wave w = waves[i]; if (!w.Active) continue;

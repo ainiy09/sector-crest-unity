@@ -1,0 +1,1214 @@
+{
+  "grunt": {
+    "label": "Зомби",
+    "role": "grunt",
+    "variants": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/grunt/ambient-00.wav",
+        "01_Infected/grunt/ambient-01.wav",
+        "01_Infected/grunt/ambient-02.wav",
+        "01_Infected/grunt/ambient-03.wav",
+        "01_Infected/grunt/ambient-04.wav",
+        "01_Infected/grunt/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/grunt/attack-00.wav",
+        "01_Infected/grunt/attack-01.wav",
+        "01_Infected/grunt/attack-02.wav",
+        "01_Infected/grunt/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/grunt/hit-00.wav",
+        "01_Infected/grunt/hit-01.wav",
+        "01_Infected/grunt/hit-02.wav",
+        "01_Infected/grunt/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/grunt/dead-00.wav",
+        "01_Infected/grunt/dead-01.wav",
+        "01_Infected/grunt/dead-02.wav"
+      ],
+      "ability_alert": [
+        "01_Infected/grunt/ability_alert-00.wav",
+        "01_Infected/grunt/ability_alert-01.wav",
+        "01_Infected/grunt/ability_alert-02.wav"
+      ]
+    }
+  },
+  "runner": {
+    "label": "Бегун",
+    "role": "runner",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/runner/ambient-00.wav",
+        "01_Infected/runner/ambient-01.wav",
+        "01_Infected/runner/ambient-02.wav",
+        "01_Infected/runner/ambient-03.wav",
+        "01_Infected/runner/ambient-04.wav",
+        "01_Infected/runner/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/runner/attack-00.wav",
+        "01_Infected/runner/attack-01.wav",
+        "01_Infected/runner/attack-02.wav",
+        "01_Infected/runner/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/runner/hit-00.wav",
+        "01_Infected/runner/hit-01.wav",
+        "01_Infected/runner/hit-02.wav",
+        "01_Infected/runner/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/runner/dead-00.wav",
+        "01_Infected/runner/dead-01.wav",
+        "01_Infected/runner/dead-02.wav"
+      ],
+      "ability_sprint": [
+        "01_Infected/runner/ability_sprint-00.wav",
+        "01_Infected/runner/ability_sprint-01.wav",
+        "01_Infected/runner/ability_sprint-02.wav"
+      ]
+    }
+  },
+  "bomber": {
+    "label": "Взрывник",
+    "role": "bomber",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/bomber/ambient-00.wav",
+        "01_Infected/bomber/ambient-01.wav",
+        "01_Infected/bomber/ambient-02.wav",
+        "01_Infected/bomber/ambient-03.wav",
+        "01_Infected/bomber/ambient-04.wav",
+        "01_Infected/bomber/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/bomber/attack-00.wav",
+        "01_Infected/bomber/attack-01.wav",
+        "01_Infected/bomber/attack-02.wav",
+        "01_Infected/bomber/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/bomber/hit-00.wav",
+        "01_Infected/bomber/hit-01.wav",
+        "01_Infected/bomber/hit-02.wav",
+        "01_Infected/bomber/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/bomber/dead-00.wav",
+        "01_Infected/bomber/dead-01.wav",
+        "01_Infected/bomber/dead-02.wav"
+      ],
+      "ability_fuse": [
+        "01_Infected/bomber/ability_fuse-00.wav",
+        "01_Infected/bomber/ability_fuse-01.wav",
+        "01_Infected/bomber/ability_fuse-02.wav"
+      ],
+      "ability_rupture": [
+        "01_Infected/bomber/ability_rupture-00.wav",
+        "01_Infected/bomber/ability_rupture-01.wav",
+        "01_Infected/bomber/ability_rupture-02.wav"
+      ]
+    }
+  },
+  "spitter": {
+    "label": "Кислотник",
+    "role": "spitter",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/spitter/ambient-00.wav",
+        "01_Infected/spitter/ambient-01.wav",
+        "01_Infected/spitter/ambient-02.wav",
+        "01_Infected/spitter/ambient-03.wav",
+        "01_Infected/spitter/ambient-04.wav",
+        "01_Infected/spitter/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/spitter/attack-00.wav",
+        "01_Infected/spitter/attack-01.wav",
+        "01_Infected/spitter/attack-02.wav",
+        "01_Infected/spitter/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/spitter/hit-00.wav",
+        "01_Infected/spitter/hit-01.wav",
+        "01_Infected/spitter/hit-02.wav",
+        "01_Infected/spitter/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/spitter/dead-00.wav",
+        "01_Infected/spitter/dead-01.wav",
+        "01_Infected/spitter/dead-02.wav"
+      ],
+      "ability_spit": [
+        "01_Infected/spitter/ability_spit-00.wav",
+        "01_Infected/spitter/ability_spit-01.wav",
+        "01_Infected/spitter/ability_spit-02.wav"
+      ]
+    }
+  },
+  "brute": {
+    "label": "Громила",
+    "role": "brute",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/brute/ambient-00.wav",
+        "01_Infected/brute/ambient-01.wav",
+        "01_Infected/brute/ambient-02.wav",
+        "01_Infected/brute/ambient-03.wav",
+        "01_Infected/brute/ambient-04.wav",
+        "01_Infected/brute/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/brute/attack-00.wav",
+        "01_Infected/brute/attack-01.wav",
+        "01_Infected/brute/attack-02.wav",
+        "01_Infected/brute/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/brute/hit-00.wav",
+        "01_Infected/brute/hit-01.wav",
+        "01_Infected/brute/hit-02.wav",
+        "01_Infected/brute/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/brute/dead-00.wav",
+        "01_Infected/brute/dead-01.wav",
+        "01_Infected/brute/dead-02.wav"
+      ],
+      "ability_heavy_swing": [
+        "01_Infected/brute/ability_heavy_swing-00.wav",
+        "01_Infected/brute/ability_heavy_swing-01.wav",
+        "01_Infected/brute/ability_heavy_swing-02.wav"
+      ]
+    }
+  },
+  "stalker": {
+    "label": "Фантом • Тень",
+    "role": "stalker",
+    "variants": [],
+    "ambient_interval_seconds": [
+      9,
+      16
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/stalker/ambient-00.wav",
+        "01_Infected/stalker/ambient-01.wav",
+        "01_Infected/stalker/ambient-02.wav",
+        "01_Infected/stalker/ambient-03.wav",
+        "01_Infected/stalker/ambient-04.wav",
+        "01_Infected/stalker/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/stalker/attack-00.wav",
+        "01_Infected/stalker/attack-01.wav",
+        "01_Infected/stalker/attack-02.wav",
+        "01_Infected/stalker/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/stalker/hit-00.wav",
+        "01_Infected/stalker/hit-01.wav",
+        "01_Infected/stalker/hit-02.wav",
+        "01_Infected/stalker/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/stalker/dead-00.wav",
+        "01_Infected/stalker/dead-01.wav",
+        "01_Infected/stalker/dead-02.wav"
+      ],
+      "ability_reveal": [
+        "01_Infected/stalker/ability_reveal-00.wav",
+        "01_Infected/stalker/ability_reveal-01.wav",
+        "01_Infected/stalker/ability_reveal-02.wav"
+      ],
+      "ability_leap": [
+        "01_Infected/stalker/ability_leap-00.wav",
+        "01_Infected/stalker/ability_leap-01.wav",
+        "01_Infected/stalker/ability_leap-02.wav"
+      ]
+    }
+  },
+  "biohead": {
+    "label": "Биоголова 228",
+    "role": "biohead",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/biohead/ambient-00.wav",
+        "01_Infected/biohead/ambient-01.wav",
+        "01_Infected/biohead/ambient-02.wav",
+        "01_Infected/biohead/ambient-03.wav",
+        "01_Infected/biohead/ambient-04.wav",
+        "01_Infected/biohead/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/biohead/attack-00.wav",
+        "01_Infected/biohead/attack-01.wav",
+        "01_Infected/biohead/attack-02.wav",
+        "01_Infected/biohead/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/biohead/hit-00.wav",
+        "01_Infected/biohead/hit-01.wav",
+        "01_Infected/biohead/hit-02.wav",
+        "01_Infected/biohead/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/biohead/dead-00.wav",
+        "01_Infected/biohead/dead-01.wav",
+        "01_Infected/biohead/dead-02.wav"
+      ],
+      "ability_dive": [
+        "01_Infected/biohead/ability_dive-00.wav",
+        "01_Infected/biohead/ability_dive-01.wav",
+        "01_Infected/biohead/ability_dive-02.wav"
+      ],
+      "ability_wing_hit": [
+        "01_Infected/biohead/ability_wing_hit-00.wav",
+        "01_Infected/biohead/ability_wing_hit-01.wav",
+        "01_Infected/biohead/ability_wing_hit-02.wav"
+      ]
+    }
+  },
+  "screecher": {
+    "label": "Крикун • Резонатор",
+    "role": "screecher",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/screecher/ambient-00.wav",
+        "01_Infected/screecher/ambient-01.wav",
+        "01_Infected/screecher/ambient-02.wav",
+        "01_Infected/screecher/ambient-03.wav",
+        "01_Infected/screecher/ambient-04.wav",
+        "01_Infected/screecher/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/screecher/attack-00.wav",
+        "01_Infected/screecher/attack-01.wav",
+        "01_Infected/screecher/attack-02.wav",
+        "01_Infected/screecher/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/screecher/hit-00.wav",
+        "01_Infected/screecher/hit-01.wav",
+        "01_Infected/screecher/hit-02.wav",
+        "01_Infected/screecher/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/screecher/dead-00.wav",
+        "01_Infected/screecher/dead-01.wav",
+        "01_Infected/screecher/dead-02.wav"
+      ],
+      "ability_cone": [
+        "01_Infected/screecher/ability_cone-00.wav",
+        "01_Infected/screecher/ability_cone-01.wav",
+        "01_Infected/screecher/ability_cone-02.wav"
+      ]
+    }
+  },
+  "screecher-support": {
+    "label": "Крикун • Хор",
+    "role": "screecher-support",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/screecher-support/ambient-00.wav",
+        "01_Infected/screecher-support/ambient-01.wav",
+        "01_Infected/screecher-support/ambient-02.wav",
+        "01_Infected/screecher-support/ambient-03.wav",
+        "01_Infected/screecher-support/ambient-04.wav",
+        "01_Infected/screecher-support/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/screecher-support/attack-00.wav",
+        "01_Infected/screecher-support/attack-01.wav",
+        "01_Infected/screecher-support/attack-02.wav",
+        "01_Infected/screecher-support/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/screecher-support/hit-00.wav",
+        "01_Infected/screecher-support/hit-01.wav",
+        "01_Infected/screecher-support/hit-02.wav",
+        "01_Infected/screecher-support/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/screecher-support/dead-00.wav",
+        "01_Infected/screecher-support/dead-01.wav",
+        "01_Infected/screecher-support/dead-02.wav"
+      ],
+      "ability_buff": [
+        "01_Infected/screecher-support/ability_buff-00.wav",
+        "01_Infected/screecher-support/ability_buff-01.wav",
+        "01_Infected/screecher-support/ability_buff-02.wav"
+      ]
+    }
+  },
+  "drummer": {
+    "label": "Барабанщик • гигант",
+    "role": "drummer",
+    "variants": [
+      6
+    ],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/drummer/ambient-00.wav",
+        "01_Infected/drummer/ambient-01.wav",
+        "01_Infected/drummer/ambient-02.wav",
+        "01_Infected/drummer/ambient-03.wav",
+        "01_Infected/drummer/ambient-04.wav",
+        "01_Infected/drummer/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/drummer/attack-00.wav",
+        "01_Infected/drummer/attack-01.wav",
+        "01_Infected/drummer/attack-02.wav",
+        "01_Infected/drummer/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/drummer/hit-00.wav",
+        "01_Infected/drummer/hit-01.wav",
+        "01_Infected/drummer/hit-02.wav",
+        "01_Infected/drummer/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/drummer/dead-00.wav",
+        "01_Infected/drummer/dead-01.wav",
+        "01_Infected/drummer/dead-02.wav"
+      ],
+      "ability_slam": [
+        "01_Infected/drummer/ability_slam-00.wav",
+        "01_Infected/drummer/ability_slam-01.wav",
+        "01_Infected/drummer/ability_slam-02.wav"
+      ]
+    }
+  },
+  "drummer-piston": {
+    "label": "Барабанщик • поршень",
+    "role": "drummer",
+    "variants": [
+      7
+    ],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/drummer-piston/ambient-00.wav",
+        "01_Infected/drummer-piston/ambient-01.wav",
+        "01_Infected/drummer-piston/ambient-02.wav",
+        "01_Infected/drummer-piston/ambient-03.wav",
+        "01_Infected/drummer-piston/ambient-04.wav",
+        "01_Infected/drummer-piston/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/drummer-piston/attack-00.wav",
+        "01_Infected/drummer-piston/attack-01.wav",
+        "01_Infected/drummer-piston/attack-02.wav",
+        "01_Infected/drummer-piston/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/drummer-piston/hit-00.wav",
+        "01_Infected/drummer-piston/hit-01.wav",
+        "01_Infected/drummer-piston/hit-02.wav",
+        "01_Infected/drummer-piston/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/drummer-piston/dead-00.wav",
+        "01_Infected/drummer-piston/dead-01.wav",
+        "01_Infected/drummer-piston/dead-02.wav"
+      ],
+      "ability_pulse": [
+        "01_Infected/drummer-piston/ability_pulse-00.wav",
+        "01_Infected/drummer-piston/ability_pulse-01.wav",
+        "01_Infected/drummer-piston/ability_pulse-02.wav"
+      ]
+    }
+  },
+  "shield": {
+    "label": "Ставень • Щитоносец",
+    "role": "shield",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/shield/ambient-00.wav",
+        "01_Infected/shield/ambient-01.wav",
+        "01_Infected/shield/ambient-02.wav",
+        "01_Infected/shield/ambient-03.wav",
+        "01_Infected/shield/ambient-04.wav",
+        "01_Infected/shield/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/shield/attack-00.wav",
+        "01_Infected/shield/attack-01.wav",
+        "01_Infected/shield/attack-02.wav",
+        "01_Infected/shield/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/shield/hit-00.wav",
+        "01_Infected/shield/hit-01.wav",
+        "01_Infected/shield/hit-02.wav",
+        "01_Infected/shield/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/shield/dead-00.wav",
+        "01_Infected/shield/dead-01.wav",
+        "01_Infected/shield/dead-02.wav"
+      ],
+      "ability_guard": [
+        "01_Infected/shield/ability_guard-00.wav",
+        "01_Infected/shield/ability_guard-01.wav",
+        "01_Infected/shield/ability_guard-02.wav"
+      ],
+      "ability_shield_break": [
+        "01_Infected/shield/ability_shield_break-00.wav",
+        "01_Infected/shield/ability_shield_break-01.wav",
+        "01_Infected/shield/ability_shield_break-02.wav"
+      ]
+    }
+  },
+  "shield-heavy": {
+    "label": "Ставень • Панцирноголовый",
+    "role": "shield-heavy",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/shield-heavy/ambient-00.wav",
+        "01_Infected/shield-heavy/ambient-01.wav",
+        "01_Infected/shield-heavy/ambient-02.wav",
+        "01_Infected/shield-heavy/ambient-03.wav",
+        "01_Infected/shield-heavy/ambient-04.wav",
+        "01_Infected/shield-heavy/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/shield-heavy/attack-00.wav",
+        "01_Infected/shield-heavy/attack-01.wav",
+        "01_Infected/shield-heavy/attack-02.wav",
+        "01_Infected/shield-heavy/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/shield-heavy/hit-00.wav",
+        "01_Infected/shield-heavy/hit-01.wav",
+        "01_Infected/shield-heavy/hit-02.wav",
+        "01_Infected/shield-heavy/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/shield-heavy/dead-00.wav",
+        "01_Infected/shield-heavy/dead-01.wav",
+        "01_Infected/shield-heavy/dead-02.wav"
+      ],
+      "ability_brace": [
+        "01_Infected/shield-heavy/ability_brace-00.wav",
+        "01_Infected/shield-heavy/ability_brace-01.wav",
+        "01_Infected/shield-heavy/ability_brace-02.wav"
+      ],
+      "ability_head_block": [
+        "01_Infected/shield-heavy/ability_head_block-00.wav",
+        "01_Infected/shield-heavy/ability_head_block-01.wav",
+        "01_Infected/shield-heavy/ability_head_block-02.wav"
+      ]
+    }
+  },
+  "hook": {
+    "label": "Крюкарь",
+    "role": "hook",
+    "variants": [
+      5
+    ],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/hook/ambient-00.wav",
+        "01_Infected/hook/ambient-01.wav",
+        "01_Infected/hook/ambient-02.wav",
+        "01_Infected/hook/ambient-03.wav",
+        "01_Infected/hook/ambient-04.wav",
+        "01_Infected/hook/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/hook/attack-00.wav",
+        "01_Infected/hook/attack-01.wav",
+        "01_Infected/hook/attack-02.wav",
+        "01_Infected/hook/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/hook/hit-00.wav",
+        "01_Infected/hook/hit-01.wav",
+        "01_Infected/hook/hit-02.wav",
+        "01_Infected/hook/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/hook/dead-00.wav",
+        "01_Infected/hook/dead-01.wav",
+        "01_Infected/hook/dead-02.wav"
+      ],
+      "ability_cast": [
+        "01_Infected/hook/ability_cast-00.wav",
+        "01_Infected/hook/ability_cast-01.wav",
+        "01_Infected/hook/ability_cast-02.wav"
+      ],
+      "ability_pull": [
+        "01_Infected/hook/ability_pull-00.wav",
+        "01_Infected/hook/ability_pull-01.wav",
+        "01_Infected/hook/ability_pull-02.wav"
+      ],
+      "ability_chain_break": [
+        "01_Infected/hook/ability_chain_break-00.wav",
+        "01_Infected/hook/ability_chain_break-01.wav",
+        "01_Infected/hook/ability_chain_break-02.wav"
+      ]
+    }
+  },
+  "healer": {
+    "label": "Шовник • Распылитель",
+    "role": "healer",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/healer/ambient-00.wav",
+        "01_Infected/healer/ambient-01.wav",
+        "01_Infected/healer/ambient-02.wav",
+        "01_Infected/healer/ambient-03.wav",
+        "01_Infected/healer/ambient-04.wav",
+        "01_Infected/healer/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/healer/attack-00.wav",
+        "01_Infected/healer/attack-01.wav",
+        "01_Infected/healer/attack-02.wav",
+        "01_Infected/healer/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/healer/hit-00.wav",
+        "01_Infected/healer/hit-01.wav",
+        "01_Infected/healer/hit-02.wav",
+        "01_Infected/healer/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/healer/dead-00.wav",
+        "01_Infected/healer/dead-01.wav",
+        "01_Infected/healer/dead-02.wav"
+      ],
+      "ability_spray": [
+        "01_Infected/healer/ability_spray-00.wav",
+        "01_Infected/healer/ability_spray-01.wav",
+        "01_Infected/healer/ability_spray-02.wav"
+      ]
+    }
+  },
+  "healer-bug": {
+    "label": "Шовник • Жук",
+    "role": "healer-bug",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/healer-bug/ambient-00.wav",
+        "01_Infected/healer-bug/ambient-01.wav",
+        "01_Infected/healer-bug/ambient-02.wav",
+        "01_Infected/healer-bug/ambient-03.wav",
+        "01_Infected/healer-bug/ambient-04.wav",
+        "01_Infected/healer-bug/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/healer-bug/attack-00.wav",
+        "01_Infected/healer-bug/attack-01.wav",
+        "01_Infected/healer-bug/attack-02.wav",
+        "01_Infected/healer-bug/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/healer-bug/hit-00.wav",
+        "01_Infected/healer-bug/hit-01.wav",
+        "01_Infected/healer-bug/hit-02.wav",
+        "01_Infected/healer-bug/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/healer-bug/dead-00.wav",
+        "01_Infected/healer-bug/dead-01.wav",
+        "01_Infected/healer-bug/dead-02.wav"
+      ],
+      "ability_heal": [
+        "01_Infected/healer-bug/ability_heal-00.wav",
+        "01_Infected/healer-bug/ability_heal-01.wav",
+        "01_Infected/healer-bug/ability_heal-02.wav"
+      ],
+      "ability_cloud": [
+        "01_Infected/healer-bug/ability_cloud-00.wav",
+        "01_Infected/healer-bug/ability_cloud-01.wav",
+        "01_Infected/healer-bug/ability_cloud-02.wav"
+      ]
+    }
+  },
+  "healer-beam": {
+    "label": "Шовник • Заклинатель",
+    "role": "healer-beam",
+    "variants": [],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/healer-beam/ambient-00.wav",
+        "01_Infected/healer-beam/ambient-01.wav",
+        "01_Infected/healer-beam/ambient-02.wav",
+        "01_Infected/healer-beam/ambient-03.wav",
+        "01_Infected/healer-beam/ambient-04.wav",
+        "01_Infected/healer-beam/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/healer-beam/attack-00.wav",
+        "01_Infected/healer-beam/attack-01.wav",
+        "01_Infected/healer-beam/attack-02.wav",
+        "01_Infected/healer-beam/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/healer-beam/hit-00.wav",
+        "01_Infected/healer-beam/hit-01.wav",
+        "01_Infected/healer-beam/hit-02.wav",
+        "01_Infected/healer-beam/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/healer-beam/dead-00.wav",
+        "01_Infected/healer-beam/dead-01.wav",
+        "01_Infected/healer-beam/dead-02.wav"
+      ],
+      "ability_beam": [
+        "01_Infected/healer-beam/ability_beam-00.wav",
+        "01_Infected/healer-beam/ability_beam-01.wav",
+        "01_Infected/healer-beam/ability_beam-02.wav"
+      ]
+    }
+  },
+  "mimic": {
+    "label": "Мимик • Аптечка",
+    "role": "mimic",
+    "variants": [],
+    "ambient_interval_seconds": [
+      9,
+      16
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/mimic/ambient-00.wav",
+        "01_Infected/mimic/ambient-01.wav",
+        "01_Infected/mimic/ambient-02.wav",
+        "01_Infected/mimic/ambient-03.wav",
+        "01_Infected/mimic/ambient-04.wav",
+        "01_Infected/mimic/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/mimic/attack-00.wav",
+        "01_Infected/mimic/attack-01.wav",
+        "01_Infected/mimic/attack-02.wav",
+        "01_Infected/mimic/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/mimic/hit-00.wav",
+        "01_Infected/mimic/hit-01.wav",
+        "01_Infected/mimic/hit-02.wav",
+        "01_Infected/mimic/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/mimic/dead-00.wav",
+        "01_Infected/mimic/dead-01.wav",
+        "01_Infected/mimic/dead-02.wav"
+      ],
+      "ability_reveal": [
+        "01_Infected/mimic/ability_reveal-00.wav",
+        "01_Infected/mimic/ability_reveal-01.wav",
+        "01_Infected/mimic/ability_reveal-02.wav"
+      ],
+      "ability_snap": [
+        "01_Infected/mimic/ability_snap-00.wav",
+        "01_Infected/mimic/ability_snap-01.wav",
+        "01_Infected/mimic/ability_snap-02.wav"
+      ]
+    }
+  },
+  "mimic-armor": {
+    "label": "Мимик • Броня",
+    "role": "mimic-armor",
+    "variants": [],
+    "ambient_interval_seconds": [
+      9,
+      16
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/mimic-armor/ambient-00.wav",
+        "01_Infected/mimic-armor/ambient-01.wav",
+        "01_Infected/mimic-armor/ambient-02.wav",
+        "01_Infected/mimic-armor/ambient-03.wav",
+        "01_Infected/mimic-armor/ambient-04.wav",
+        "01_Infected/mimic-armor/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/mimic-armor/attack-00.wav",
+        "01_Infected/mimic-armor/attack-01.wav",
+        "01_Infected/mimic-armor/attack-02.wav",
+        "01_Infected/mimic-armor/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/mimic-armor/hit-00.wav",
+        "01_Infected/mimic-armor/hit-01.wav",
+        "01_Infected/mimic-armor/hit-02.wav",
+        "01_Infected/mimic-armor/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/mimic-armor/dead-00.wav",
+        "01_Infected/mimic-armor/dead-01.wav",
+        "01_Infected/mimic-armor/dead-02.wav"
+      ],
+      "ability_reveal": [
+        "01_Infected/mimic-armor/ability_reveal-00.wav",
+        "01_Infected/mimic-armor/ability_reveal-01.wav",
+        "01_Infected/mimic-armor/ability_reveal-02.wav"
+      ],
+      "ability_snap": [
+        "01_Infected/mimic-armor/ability_snap-00.wav",
+        "01_Infected/mimic-armor/ability_snap-01.wav",
+        "01_Infected/mimic-armor/ability_snap-02.wav"
+      ]
+    }
+  },
+  "brood": {
+    "label": "Паразит Инкубатора",
+    "role": "healer-bug",
+    "variants": [
+      9
+    ],
+    "ambient_interval_seconds": [
+      5,
+      12
+    ],
+    "events": {
+      "ambient": [
+        "01_Infected/brood/ambient-00.wav",
+        "01_Infected/brood/ambient-01.wav",
+        "01_Infected/brood/ambient-02.wav",
+        "01_Infected/brood/ambient-03.wav",
+        "01_Infected/brood/ambient-04.wav",
+        "01_Infected/brood/ambient-05.wav"
+      ],
+      "attack": [
+        "01_Infected/brood/attack-00.wav",
+        "01_Infected/brood/attack-01.wav",
+        "01_Infected/brood/attack-02.wav",
+        "01_Infected/brood/attack-03.wav"
+      ],
+      "hit": [
+        "01_Infected/brood/hit-00.wav",
+        "01_Infected/brood/hit-01.wav",
+        "01_Infected/brood/hit-02.wav",
+        "01_Infected/brood/hit-03.wav"
+      ],
+      "dead": [
+        "01_Infected/brood/dead-00.wav",
+        "01_Infected/brood/dead-01.wav",
+        "01_Infected/brood/dead-02.wav"
+      ],
+      "ability_hatch": [
+        "01_Infected/brood/ability_hatch-00.wav",
+        "01_Infected/brood/ability_hatch-01.wav",
+        "01_Infected/brood/ability_hatch-02.wav"
+      ],
+      "ability_jump": [
+        "01_Infected/brood/ability_jump-00.wav",
+        "01_Infected/brood/ability_jump-01.wav",
+        "01_Infected/brood/ability_jump-02.wav"
+      ]
+    }
+  },
+  "armor": {
+    "label": "Броненосец",
+    "role": "armor",
+    "variants": [],
+    "ambient_interval_seconds": [
+      4,
+      8
+    ],
+    "events": {
+      "ambient": [
+        "02_Bosses/armor/ambient-00.wav",
+        "02_Bosses/armor/ambient-01.wav",
+        "02_Bosses/armor/ambient-02.wav",
+        "02_Bosses/armor/ambient-03.wav",
+        "02_Bosses/armor/ambient-04.wav",
+        "02_Bosses/armor/ambient-05.wav"
+      ],
+      "attack": [
+        "02_Bosses/armor/attack-00.wav",
+        "02_Bosses/armor/attack-01.wav",
+        "02_Bosses/armor/attack-02.wav",
+        "02_Bosses/armor/attack-03.wav"
+      ],
+      "hit": [
+        "02_Bosses/armor/hit-00.wav",
+        "02_Bosses/armor/hit-01.wav",
+        "02_Bosses/armor/hit-02.wav",
+        "02_Bosses/armor/hit-03.wav"
+      ],
+      "dead": [
+        "02_Bosses/armor/dead-00.wav",
+        "02_Bosses/armor/dead-01.wav",
+        "02_Bosses/armor/dead-02.wav"
+      ],
+      "ability_slam": [
+        "02_Bosses/armor/ability_slam-00.wav",
+        "02_Bosses/armor/ability_slam-01.wav",
+        "02_Bosses/armor/ability_slam-02.wav"
+      ],
+      "ability_charge": [
+        "02_Bosses/armor/ability_charge-00.wav",
+        "02_Bosses/armor/ability_charge-01.wav",
+        "02_Bosses/armor/ability_charge-02.wav"
+      ],
+      "ability_phase2": [
+        "02_Bosses/armor/ability_phase2-00.wav",
+        "02_Bosses/armor/ability_phase2-01.wav",
+        "02_Bosses/armor/ability_phase2-02.wav"
+      ]
+    }
+  },
+  "venom": {
+    "label": "Кислотный Матриарх",
+    "role": "venom",
+    "variants": [],
+    "ambient_interval_seconds": [
+      4,
+      8
+    ],
+    "events": {
+      "ambient": [
+        "02_Bosses/venom/ambient-00.wav",
+        "02_Bosses/venom/ambient-01.wav",
+        "02_Bosses/venom/ambient-02.wav",
+        "02_Bosses/venom/ambient-03.wav",
+        "02_Bosses/venom/ambient-04.wav",
+        "02_Bosses/venom/ambient-05.wav"
+      ],
+      "attack": [
+        "02_Bosses/venom/attack-00.wav",
+        "02_Bosses/venom/attack-01.wav",
+        "02_Bosses/venom/attack-02.wav",
+        "02_Bosses/venom/attack-03.wav"
+      ],
+      "hit": [
+        "02_Bosses/venom/hit-00.wav",
+        "02_Bosses/venom/hit-01.wav",
+        "02_Bosses/venom/hit-02.wav",
+        "02_Bosses/venom/hit-03.wav"
+      ],
+      "dead": [
+        "02_Bosses/venom/dead-00.wav",
+        "02_Bosses/venom/dead-01.wav",
+        "02_Bosses/venom/dead-02.wav"
+      ],
+      "ability_spray": [
+        "02_Bosses/venom/ability_spray-00.wav",
+        "02_Bosses/venom/ability_spray-01.wav",
+        "02_Bosses/venom/ability_spray-02.wav"
+      ],
+      "ability_volley": [
+        "02_Bosses/venom/ability_volley-00.wav",
+        "02_Bosses/venom/ability_volley-01.wav",
+        "02_Bosses/venom/ability_volley-02.wav"
+      ],
+      "ability_phase2": [
+        "02_Bosses/venom/ability_phase2-00.wav",
+        "02_Bosses/venom/ability_phase2-01.wav",
+        "02_Bosses/venom/ability_phase2-02.wav"
+      ],
+      "ability_vapor_death": [
+        "02_Bosses/venom/ability_vapor_death-00.wav",
+        "02_Bosses/venom/ability_vapor_death-01.wav",
+        "02_Bosses/venom/ability_vapor_death-02.wav"
+      ]
+    }
+  },
+  "crusher": {
+    "label": "Ретранслятор",
+    "role": "crusher",
+    "variants": [
+      8
+    ],
+    "ambient_interval_seconds": [
+      4,
+      8
+    ],
+    "events": {
+      "ambient": [
+        "02_Bosses/crusher/ambient-00.wav",
+        "02_Bosses/crusher/ambient-01.wav",
+        "02_Bosses/crusher/ambient-02.wav",
+        "02_Bosses/crusher/ambient-03.wav",
+        "02_Bosses/crusher/ambient-04.wav",
+        "02_Bosses/crusher/ambient-05.wav"
+      ],
+      "attack": [
+        "02_Bosses/crusher/attack-00.wav",
+        "02_Bosses/crusher/attack-01.wav",
+        "02_Bosses/crusher/attack-02.wav",
+        "02_Bosses/crusher/attack-03.wav"
+      ],
+      "hit": [
+        "02_Bosses/crusher/hit-00.wav",
+        "02_Bosses/crusher/hit-01.wav",
+        "02_Bosses/crusher/hit-02.wav",
+        "02_Bosses/crusher/hit-03.wav"
+      ],
+      "dead": [
+        "02_Bosses/crusher/dead-00.wav",
+        "02_Bosses/crusher/dead-01.wav",
+        "02_Bosses/crusher/dead-02.wav"
+      ],
+      "ability_deploy": [
+        "02_Bosses/crusher/ability_deploy-00.wav",
+        "02_Bosses/crusher/ability_deploy-01.wav",
+        "02_Bosses/crusher/ability_deploy-02.wav"
+      ],
+      "ability_shield_down": [
+        "02_Bosses/crusher/ability_shield_down-00.wav",
+        "02_Bosses/crusher/ability_shield_down-01.wav",
+        "02_Bosses/crusher/ability_shield_down-02.wav"
+      ],
+      "ability_phase2": [
+        "02_Bosses/crusher/ability_phase2-00.wav",
+        "02_Bosses/crusher/ability_phase2-01.wav",
+        "02_Bosses/crusher/ability_phase2-02.wav"
+      ]
+    }
+  },
+  "phantom": {
+    "label": "Инкубатор",
+    "role": "phantom",
+    "variants": [],
+    "ambient_interval_seconds": [
+      4,
+      8
+    ],
+    "events": {
+      "ambient": [
+        "02_Bosses/phantom/ambient-00.wav",
+        "02_Bosses/phantom/ambient-01.wav",
+        "02_Bosses/phantom/ambient-02.wav",
+        "02_Bosses/phantom/ambient-03.wav",
+        "02_Bosses/phantom/ambient-04.wav",
+        "02_Bosses/phantom/ambient-05.wav"
+      ],
+      "attack": [
+        "02_Bosses/phantom/attack-00.wav",
+        "02_Bosses/phantom/attack-01.wav",
+        "02_Bosses/phantom/attack-02.wav",
+        "02_Bosses/phantom/attack-03.wav"
+      ],
+      "hit": [
+        "02_Bosses/phantom/hit-00.wav",
+        "02_Bosses/phantom/hit-01.wav",
+        "02_Bosses/phantom/hit-02.wav",
+        "02_Bosses/phantom/hit-03.wav"
+      ],
+      "dead": [
+        "02_Bosses/phantom/dead-00.wav",
+        "02_Bosses/phantom/dead-01.wav",
+        "02_Bosses/phantom/dead-02.wav"
+      ],
+      "ability_lay": [
+        "02_Bosses/phantom/ability_lay-00.wav",
+        "02_Bosses/phantom/ability_lay-01.wav",
+        "02_Bosses/phantom/ability_lay-02.wav"
+      ],
+      "ability_hatch": [
+        "02_Bosses/phantom/ability_hatch-00.wav",
+        "02_Bosses/phantom/ability_hatch-01.wav",
+        "02_Bosses/phantom/ability_hatch-02.wav"
+      ],
+      "ability_phase2": [
+        "02_Bosses/phantom/ability_phase2-00.wav",
+        "02_Bosses/phantom/ability_phase2-01.wav",
+        "02_Bosses/phantom/ability_phase2-02.wav"
+      ]
+    }
+  },
+  "oracle": {
+    "label": "Полюс",
+    "role": "oracle",
+    "variants": [],
+    "ambient_interval_seconds": [
+      4,
+      8
+    ],
+    "events": {
+      "ambient": [
+        "02_Bosses/oracle/ambient-00.wav",
+        "02_Bosses/oracle/ambient-01.wav",
+        "02_Bosses/oracle/ambient-02.wav",
+        "02_Bosses/oracle/ambient-03.wav",
+        "02_Bosses/oracle/ambient-04.wav",
+        "02_Bosses/oracle/ambient-05.wav"
+      ],
+      "attack": [
+        "02_Bosses/oracle/attack-00.wav",
+        "02_Bosses/oracle/attack-01.wav",
+        "02_Bosses/oracle/attack-02.wav",
+        "02_Bosses/oracle/attack-03.wav"
+      ],
+      "hit": [
+        "02_Bosses/oracle/hit-00.wav",
+        "02_Bosses/oracle/hit-01.wav",
+        "02_Bosses/oracle/hit-02.wav",
+        "02_Bosses/oracle/hit-03.wav"
+      ],
+      "dead": [
+        "02_Bosses/oracle/dead-00.wav",
+        "02_Bosses/oracle/dead-01.wav",
+        "02_Bosses/oracle/dead-02.wav"
+      ],
+      "ability_pull": [
+        "02_Bosses/oracle/ability_pull-00.wav",
+        "02_Bosses/oracle/ability_pull-01.wav",
+        "02_Bosses/oracle/ability_pull-02.wav"
+      ],
+      "ability_push": [
+        "02_Bosses/oracle/ability_push-00.wav",
+        "02_Bosses/oracle/ability_push-01.wav",
+        "02_Bosses/oracle/ability_push-02.wav"
+      ],
+      "ability_dual_field": [
+        "02_Bosses/oracle/ability_dual_field-00.wav",
+        "02_Bosses/oracle/ability_dual_field-01.wav",
+        "02_Bosses/oracle/ability_dual_field-02.wav"
+      ],
+      "ability_phase2": [
+        "02_Bosses/oracle/ability_phase2-00.wav",
+        "02_Bosses/oracle/ability_phase2-01.wav",
+        "02_Bosses/oracle/ability_phase2-02.wav"
+      ]
+    }
+  },
+  "titan": {
+    "label": "Отголосок",
+    "role": "titan",
+    "variants": [],
+    "ambient_interval_seconds": [
+      4,
+      8
+    ],
+    "events": {
+      "ambient": [
+        "02_Bosses/titan/ambient-00.wav",
+        "02_Bosses/titan/ambient-01.wav",
+        "02_Bosses/titan/ambient-02.wav",
+        "02_Bosses/titan/ambient-03.wav",
+        "02_Bosses/titan/ambient-04.wav",
+        "02_Bosses/titan/ambient-05.wav"
+      ],
+      "attack": [
+        "02_Bosses/titan/attack-00.wav",
+        "02_Bosses/titan/attack-01.wav",
+        "02_Bosses/titan/attack-02.wav",
+        "02_Bosses/titan/attack-03.wav"
+      ],
+      "hit": [
+        "02_Bosses/titan/hit-00.wav",
+        "02_Bosses/titan/hit-01.wav",
+        "02_Bosses/titan/hit-02.wav",
+        "02_Bosses/titan/hit-03.wav"
+      ],
+      "dead": [
+        "02_Bosses/titan/dead-00.wav",
+        "02_Bosses/titan/dead-01.wav",
+        "02_Bosses/titan/dead-02.wav"
+      ],
+      "ability_cast": [
+        "02_Bosses/titan/ability_cast-00.wav",
+        "02_Bosses/titan/ability_cast-01.wav",
+        "02_Bosses/titan/ability_cast-02.wav"
+      ],
+      "ability_multi_cast": [
+        "02_Bosses/titan/ability_multi_cast-00.wav",
+        "02_Bosses/titan/ability_multi_cast-01.wav",
+        "02_Bosses/titan/ability_multi_cast-02.wav"
+      ],
+      "ability_core_open": [
+        "02_Bosses/titan/ability_core_open-00.wav",
+        "02_Bosses/titan/ability_core_open-01.wav",
+        "02_Bosses/titan/ability_core_open-02.wav"
+      ],
+      "ability_phase2": [
+        "02_Bosses/titan/ability_phase2-00.wav",
+        "02_Bosses/titan/ability_phase2-01.wav",
+        "02_Bosses/titan/ability_phase2-02.wav"
+      ]
+    }
+  }
+}

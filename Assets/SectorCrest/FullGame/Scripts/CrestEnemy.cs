@@ -38,6 +38,7 @@ namespace SectorCrest.FullGame
         }
         public override void OnNetworkSpawn()
         {
+            heardDeath=false;heardHP=-1;nextAlert=nextPain=0;
             All.Add(this);CrestCorpsePhysics.IgnoreNewActor(gameObject);audioSource=gameObject.AddComponent<AudioSource>();audioSource.playOnAwake=false;audioSource.spatialBlend=1;audioSource.minDistance=2;audioSource.maxDistance=30;ambientAt=Time.time+Random.Range(4,10);agent=GetComponent<NavMeshAgent>();hitbox=GetComponent<CapsuleCollider>();flight=Id=="biohead";hasAuthoredMotion=CrestAuthoredMotion.Enabled(this);
             agent.enabled=false;hitbox.center=Vector3.zero;hitbox.direction=1;hitbox.height=Mathf.Max(0.7f,Height);hitbox.radius=Mathf.Clamp(Height*0.2f,0.28f,0.7f);
             if(detailed)detailed.gameObject.SetActive(false);
@@ -273,6 +274,7 @@ namespace SectorCrest.FullGame
         IEnumerator Slam(float delay,int count,float range,float damage,float speed)
         {
             busy=true;SetAction(Id=="armor" && count>1 && CrestAuthoredMotion.Has(this,"SC_SlamTriple")?CrestAuthoredMotion.SlamTriple:22,delay+count*Ability["waveInterval"].F(.25f));CrestSession.Instance.Effect(6,transform.position-Vector3.up*Height/2,Vector3.zero,0xff8844,delay,range);yield return new WaitForSeconds(delay);
+            if(Alive && count>0)CrestSession.Instance.Effect(182,transform.position,Vector3.zero,Boss?1:0,0,0);
             for(int i=0;i<count && Alive;i++){CrestCombat.Wave(transform.position-Vector3.up*Height/2,range,speed,damage);yield return new WaitForSeconds(Ability["waveInterval"].F(0.25f));}busy=false;
         }
         IEnumerator Dash(bool armor)
@@ -663,18 +665,98 @@ namespace SectorCrest.FullGame
             if(!IsSpawned || !IsServer)yield break;
             {var d=Ability["death"];CrestCombat.Explosion(transform.position,d["radius"].F(7),d["blastDamage"].F(29),true,transform,0x9cff22);CrestCombat.Cloud(transform.position-Vector3.up*Height/2,d["radius"].F(7),d["duration"].F(7),d["tickDamage"].F(9));}
         }
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void DeathRpc(Vector3 direction,bool explosive,bool head,bool shred){ruptured=shred;if(hitbox)hitbox.enabled=false;var appearance=GetComponent<CrestEnemyAppearance>();if(appearance)appearance.ReceiveDeath(direction,explosive,head);}
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void DeathRpc(Vector3 direction,bool explosive,bool head,bool shred){DeathSound(shred);ruptured=shred;if(hitbox)hitbox.enabled=false;var appearance=GetComponent<CrestEnemyAppearance>();if(appearance)appearance.ReceiveDeath(direction,explosive,head);}
+        float heardHP=-1,heardShield,nextPain,nextAlert;
+        int heardPhase,heardModules;
+        bool heardGuard,heardCore,heardDeath;
+        string SoundId=>Variant.Value==6?"drummer":Variant.Value==8?"crusher":Profile;
+        bool Voice(string cue,float gain=.29f){
+            return CrestSoundBank.Play(SoundId+"/"+cue,transform.position,gain,false,Boss?3:2,0,cue=="dead"?null:transform);
+        }
+        void DeathSound(bool shred){
+            if(heardDeath)return;
+            heardDeath=true;
+            if(!Voice("dead",.37f)){
+                var old=CrestAudio.Enemy(Id,"dead");if(old && audioSource)audioSource.PlayOneShot(old,.6f);
+            }
+            if(SoundId=="healer-bug")Voice("ability_cloud");
+            if(Id=="venom")Voice("ability_vapor_death");
+            if(Id=="bomber" && shred)Voice("ability_rupture");
+        }
+        string CastVoice(int a){
+            if(a==HookReleaseAction)return "cast";
+            if(a==HookPullAction)return "pull";
+            if(a==9)return "reveal";
+            if(a==CrestAuthoredMotion.ChargeStart)return "charge";
+            if(a==CrestAuthoredMotion.SlamTriple)return "slam";
+            if(a==22)return Id=="oracle"?"push":"slam";
+            if(a!=20)return null;
+            switch(SoundId){
+                case "bomber":return "fuse";
+                case "spitter":return "spit";
+                case "stalker":return "leap";
+                case "screecher":return "cone";
+                case "screecher-support":return "buff";
+                case "healer":return "spray";
+                case "healer-bug":return "heal";
+                case "healer-beam":return "beam";
+                case "brood":return "jump";
+                case "armor":return "charge";
+                case "venom":return Phase.Value==2?"volley":"spray";
+                case "crusher":return "deploy";
+                case "phantom":return "lay";
+                case "oracle":return Phase.Value==2?"dual_field":"pull";
+                case "titan":return Phase.Value==2?"multi_cast":"cast";
+                default:return null;
+            }
+        }
+        void SoundState(bool changed){
+            if(!Alive || heardDeath)return;
+            if(heardHP>=0){
+                if(HP.Value<heardHP && Time.time>=nextPain){
+                    nextPain=Time.time+.34f;
+                    if(!Voice("hit",.21f)){
+                        var old=CrestAudio.Enemy(Id,"hit");if(old)audioSource.PlayOneShot(old,.4f);
+                    }
+                }
+                if(Phase.Value==2 && heardPhase!=2)Voice("ability_phase2",.48f);
+                if(Guarding.Value && !heardGuard)Voice(Id=="shield"?"ability_guard":"ability_brace");
+                if(heardShield>0 && Shield.Value<=0 && Id=="shield")Voice("ability_shield_break");
+                if(heardModules!=0 && Modules.Value==0 && Id=="crusher")Voice("ability_shield_down");
+                if(!heardCore && Exposed.Value && Id=="titan")Voice("ability_core_open");
+            }else if(SoundId=="brood")Voice("ability_hatch");
+            heardHP=HP.Value;heardShield=Shield.Value;heardGuard=Guarding.Value;
+            heardModules=Modules.Value;heardCore=Exposed.Value;heardPhase=Phase.Value;
+            if(!changed)return;
+            int a=Action.Value;
+            if(a==1 && Time.time>=nextAlert && (Id=="grunt" || Id=="runner")){
+                nextAlert=Time.time+13;
+                Voice(Id=="grunt"?"ability_alert":"ability_sprint",.14f);
+            }
+            string cue=CastVoice(a);
+            if(a==2 && Sequence.Value%2==0){
+                if(Id=="brute")cue="heavy_swing";
+                if(Id=="biohead")cue="dive";
+                if(Id.StartsWith("mimic"))cue="snap";
+            }
+            if(cue!=null && Voice("ability_"+cue,.35f))return;
+            if((a==2 || a==20 || a==22) && !Voice("attack")){
+                var old=Id=="grunt"?CrestRoster.Attack:CrestAudio.Enemy(Id,"attack");
+                if(old)audioSource.PlayOneShot(old,.6f);
+            }
+        }
         void Visual()
         {
             if(!Alive && hitbox)hitbox.enabled=false;
             bool changed=lastAction!=Action.Value || lastSeq!=Sequence.Value;
-            if(changed && audioSource)
-            {
-                string action=Action.Value==4 || Action.Value==5?"dead":Action.Value==3?"hit":Action.Value==2 || Action.Value==20 || Action.Value==HookWindupAction?"attack":"";
-                if(action!=""){var clip=Id=="grunt" && action=="attack"?CrestRoster.Attack:CrestAudio.Enemy(Id,action);if(clip)audioSource.PlayOneShot(clip,0.6f);}
+            if(audioSource)SoundState(changed);
+            if(Alive && Revealed.Value && audioSource && Time.time>=ambientAt){
+                ambientAt=Time.time+Random.Range(5f,11f);
+                if(!Voice("ambient",.125f)){
+                    if(Id=="grunt")CrestRoster.Growl(audioSource);
+                    else {var clip=CrestAudio.Enemy(Id,"ambient");if(clip)audioSource.PlayOneShot(clip,.25f);}
+                }
             }
-            if(Alive && Id=="grunt" && Action.Value==1 && Time.time>=ambientAt && audioSource){ambientAt=Time.time+Random.Range(4f,10f);CrestRoster.Growl(audioSource);}
-            if(Alive && Id!="grunt" && audioSource && Time.time>=ambientAt){ambientAt=Time.time+Random.Range(6,12);var clip=CrestAudio.Enemy(Id,"ambient");if(clip)audioSource.PlayOneShot(clip,0.25f);}
             lastAction=Action.Value;lastSeq=Sequence.Value;
         }
     }

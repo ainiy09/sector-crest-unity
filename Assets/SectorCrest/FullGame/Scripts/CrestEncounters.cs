@@ -140,6 +140,7 @@ namespace SectorCrest.FullGame {
             if(Id=="phantom"){
                 Exposed.Value=LateStage;
                 if(Modules.Value!=0 && now>=release){
+                    CrestSession.Instance.Effect(183,transform.position,Vector3.zero,0,0,0);
                     for(int i=0;i<3;i++)if((Modules.Value&(1<<i))!=0)CrestSession.Instance.Hatch(Module(i).Value);
                     Modules.Value=0;
                 }

@@ -303,7 +303,7 @@ namespace SectorCrest.FullGame
         void CollectLoot()
         {
             for(int i=0;i<Pickups.Count;i++)if(Pickups[i]>0 && i<CrestMap.Loot.Count && !MimicBlocks(i))foreach(var p in CrestPlayer.All)if(p.Alive && Vector3.Distance(p.transform.position,CrestMap.Loot[i])<1.6f)
-            {if(p.Collect(Pickups[i]/100,Pickups[i]%100)){Pickups[i]=0;break;}}
+            {if(p.Collect(Pickups[i]/100,Pickups[i]%100)){p.PickupSoundRpc(Pickups[i]/100);Pickups[i]=0;break;}}
         }
         void ShowLoot()
         {
@@ -320,6 +320,10 @@ namespace SectorCrest.FullGame
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
         void EffectRpc(int kind,Vector3 a,Vector3 b,int color,float seconds,float radius)
         {
+            CrestSoundBank.Fx(kind,a,b,color,seconds);
+            if(kind==181){CrestBurst.Show(kind,a,b,color,seconds,radius);return;}
+            if(kind==183){CrestSoundBank.Play("phantom/ability_hatch",a);return;}
+            if(kind==182){CrestSoundBank.Play(color==1?"ground_slam_boss":"ground_slam_mob",a,.46f);return;}
             // Visual routes only; the server's damage, timers and projectile code retain their authority.
             if(kind>=170 && kind<=172){CrestCinematicWaves.Show(kind,a,b,color,seconds,radius);return;}
             if(kind==174)

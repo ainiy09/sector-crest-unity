@@ -169,6 +169,7 @@ namespace SectorCrest.FullGame
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
         void HookDropRpc(Vector3 start,Vector3 end,Vector3 cut)
         {
+            CrestSoundBank.Play("hook/ability_chain_break",end);
             if(chain)chain.DropWorld(start,end,cut);
         }
         static float HookSolidDistance(Vector3 from,Vector3 dir,float max,float radius)

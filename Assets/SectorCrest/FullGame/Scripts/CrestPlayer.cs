@@ -18,7 +18,15 @@ namespace SectorCrest.FullGame
         public NetworkVariable<bool> Reloading=new NetworkVariable<bool>(false);
         public NetworkList<int> Magazines,Reserves,Levels;
         void Awake(){Magazines=new NetworkList<int>();Reserves=new NetworkList<int>();Levels=new NetworkList<int>();}
-        CharacterController cc;AudioSource sound;Light flash;float fallAt;float pitch,vertical,fireAt,droneAt,respawnAt,stumbleUntil,reloadVisualAt,shotUntil;bool previousReload,emptyReload;int reloadCues;int visualWeapon=-1;Vector3 externalVelocity;
+        CharacterController cc;AudioSource sound;Light flash;float fallAt;float pitch,vertical,fireAt,droneAt,respawnAt,stumbleUntil,reloadVisualAt,shotUntil;bool previousReload,emptyReload;int reloadCues;
+        static readonly string[] reloadParts={"release","out","seat","check"};
+        float[] audioMarks;
+        [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]
+        public void PickupSoundRpc(int kind){
+            string item=kind==1?"medkit":kind==2?"armor":kind==4?"weapon":kind==5?null:"ammo";
+            if(item!=null)CrestSoundBank.Play("pickup_"+item,transform.position,.42f,true);
+        }
+        int visualWeapon=-1;Vector3 externalVelocity;
         public bool Alive=>IsSpawned && HP.Value>0;
         // Capture belongs to the server. No owner RPC can change it; camera/weapon
         // controls remain available while movement input and jumping are suppressed.
@@ -88,6 +96,23 @@ namespace SectorCrest.FullGame
             if(IsOwner){Local=this;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
         }
         public override void OnNetworkDespawn(){All.Remove(this);if(Local==this){Local=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}}
+        bool audioReload;
+        float audioStart;
+        int audioIndex;
+        void SyncReloadAudio(){
+            int selected=Selected.Value;
+            if(!Reloading.Value || !Alive){audioReload=false;return;}
+            if(selected<0 || selected>=CrestData.WeaponIds.Length || Magazines.Count<=selected)return;
+            if(!audioReload || audioIndex!=selected){
+                audioReload=true;audioIndex=selected;audioStart=Time.time;reloadCues=0;
+                audioMarks=CrestReloadMotion.For(CrestData.WeaponIds[selected]).AudioMarks();
+            }
+            if(Reloading.Value && audioMarks!=null)
+            {
+                float phase=(Time.time-audioStart)/Mathf.Max(0.01f,ReloadSeconds);float[] times=audioMarks;string[] clips={"v611-mag-out","v611-mag-in","v611-bolt-back","v611-bolt-release"};
+                for(int i=0;i<4;i++)if((reloadCues&(1<<i))==0 && phase>=times[i]){reloadCues|=1<<i;if(!CrestSoundBank.Play(CrestData.WeaponIds[selected]+"_reload_"+reloadParts[i],transform.position,.32f,IsOwner) && selected==0 && (i<2 || Magazines[selected]==0)){var clip=Resources.Load<AudioClip>("SectorCrest/FullGame/Audio/weapons/iskra/"+clips[i]);if(clip)sound.PlayOneShot(clip,0.6f);}}
+            }
+        }
         void Update()
         {
             if(!IsSpawned || !CrestSession.Instance || !CrestSession.Instance.Ready)return;
@@ -109,6 +134,7 @@ namespace SectorCrest.FullGame
                     if(target && CrestCombat.Visible(transform.position+Vector3.up,target.transform.position,this.transform)){target.Hurt(20*(1+Level(4)*0.25f),target.transform.position-transform.position,false,false);CrestSession.Instance.Line(transform.position+Vector3.up,target.transform.position,0x83aaff);}
                 }
             }
+            SyncReloadAudio();
             if(!IsOwner)return;
             // Continue the pull even if a lab panel or cursor unlock pauses input.
             if(Alive && IsHookCaptured)ApplyHookPull();
@@ -143,12 +169,7 @@ namespace SectorCrest.FullGame
             int selected=Selected.Value;bool iskra=selected==0;
             // Keep the old 0.3 view only until the explicit visual-library setup has completed.
             if(!restored && visualWeapon!=selected){visualWeapon=selected;iskraClips.Sample("Idle",0);}
-            if(Reloading.Value && !previousReload){reloadVisualAt=Time.time;emptyReload=Magazines[selected]==0;reloadCues=0;if(!restored)iskraClips.Play(Magazines[selected]==0?"ReloadEmpty":"Reload",false,ReloadSeconds,true);}
-            if(Reloading.Value && selected==0)
-            {
-                float phase=(Time.time-reloadVisualAt)/Mathf.Max(0.01f,ReloadSeconds);float[] times={0.13f,0.76f,0.82f,0.9f};string[] clips={"v611-mag-out","v611-mag-in","v611-bolt-back","v611-bolt-release"};
-                for(int i=0;i<4;i++)if((reloadCues&(1<<i))==0 && phase>=times[i]){reloadCues|=1<<i;if(i<2 || emptyReload){var clip=Resources.Load<AudioClip>("SectorCrest/FullGame/Audio/weapons/iskra/"+clips[i]);if(clip)sound.PlayOneShot(clip,0.6f);}}
-            }
+            if(Reloading.Value && !previousReload){reloadVisualAt=Time.time;emptyReload=Magazines[selected]==0;if(!restored)iskraClips.Play(Magazines[selected]==0?"ReloadEmpty":"Reload",false,ReloadSeconds,true);}
             if(!restored && previousReload && !Reloading.Value)iskraClips.Sample("Idle",0);
             previousReload=Reloading.Value;
             if(!restored && !Reloading.Value && Time.time>shotUntil){if(Magazines.Count>selected && Magazines[selected]==0)iskraClips.Sample("FireEmpty",1);else iskraClips.Sample("Idle",0);}
@@ -175,11 +196,11 @@ namespace SectorCrest.FullGame
             if(!Alive || Reloading.Value || Magazines[Selected.Value]<=0 || Time.time<serverFireAt || !float.IsFinite(direction.x) || !float.IsFinite(direction.y) || !float.IsFinite(direction.z) || direction.sqrMagnitude<0.5f)return;
             direction.Normalize();serverFireAt=Time.time+Gun["shotInterval"].F(0.2f);Magazines[Selected.Value]--;autoAt=Time.time+.16f;int charge=0;
             if(AmmoMode.Value==1 && PushCharges.Value>0){PushCharges.Value--;charge=1;}if(AmmoMode.Value==2 && BlastCharges.Value>0){BlastCharges.Value--;charge=2;}
-            Vector3[] endpoints=CrestCombat.Fire(this,transform.position+Vector3.up*0.65f,direction,charge);
-            ShotRpc(Selected.Value,Magazines[Selected.Value]==0,direction,endpoints);
+            Vector3[] endpoints=CrestCombat.Fire(this,transform.position+Vector3.up*0.65f,direction,charge,out byte surface,out Vector3 contact);
+            ShotRpc(Selected.Value,Magazines[Selected.Value]==0,direction,endpoints,surface,contact);
         }
         float serverFireAt;
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound,Vector3 direction,Vector3[] endpoints)
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound,Vector3 direction,Vector3[] endpoints,byte surface,Vector3 contact)
         {
             var appearance=GetComponent<CrestWeaponAppearance>();
             Transform output=ShotMuzzle(index,appearance);
@@ -190,6 +211,19 @@ namespace SectorCrest.FullGame
             }
             if(appearance && appearance.Ready && Selected.Value==index)appearance.Fire(lastRound);
             if(IsOwner && index==0 && (!appearance || !appearance.Ready) && iskraClips){iskraClips.Play(lastRound?"FireEmpty":"Fire",false,0.14f,true);shotUntil=Time.time+0.14f;}
+            string id=CrestData.WeaponIds[index];
+            if(surface!=0){
+                string impact=id=="kriostaz"?"kriostaz_impact":id=="plazmator"?"plazmator_impact":
+                    surface==4?"shield-heavy/ability_head_block":surface==5?"biohead/ability_wing_hit":surface==1?"impact_soft":surface==2?"impact_metal":"impact_concrete";
+                CrestSoundBank.Play(impact,contact,.21f,false,3);
+            }
+            if(id=="peklo"){
+                if(CrestSoundBank.Play("peklo_loop",transform.position,.29f,IsOwner,4,
+                    Mathf.Max(.17f,CrestData.Weapon(index)["shotInterval"].F(.085f)*1.8f),transform))return;
+            }else if(CrestSoundBank.Play(id+"_shot",transform.position,IsOwner?.46f:.29f,IsOwner,8)){
+                CrestSoundBank.Play(id+"_action",transform.position,.14f,IsOwner);
+                return;
+            }
             var clip=CrestAudio.Shot(index);
             if(clip)sound.PlayOneShot(clip,0.6f);
         }

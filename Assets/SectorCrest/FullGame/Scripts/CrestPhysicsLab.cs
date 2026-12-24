@@ -210,7 +210,7 @@ namespace SectorCrest.FullGame
             int stream=previewStream--;
             session.Effect(65,from,velocity,stream,flight+.08f,1.3f);
             yield return new WaitForSeconds(flight);
-            if(!session || !session.IsSpawned)return;
+            if(!session || !session.IsSpawned)yield break;
             session.Effect(66,hit,velocity+Vector3.down*(9.81f*flight),stream,.34f,1.3f);
             session.Effect(4,hit,Vector3.zero,0x9dff21,3f,1.3f);
         }
