@@ -14,5 +14,13 @@
   "effect": "plasma",
   "splashDamage": 43,
   "splashRadius": 2.8,
-  "splashFalloffRange": 3.7
+  "splashFalloffRange": 3.7,
+  "secondary": {
+    "cost": 1,
+    "cooldown": 0.35,
+    "chargeSeconds": 0.22,
+    "tickSeconds": 0.14,
+    "rangeScale": 0.62,
+    "damageScale": 0.47
+  }
 }

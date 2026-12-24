@@ -12,5 +12,13 @@
   "blastRadius": 3.65,
   "projectileSpeed": 23,
   "projectileLift": 2.1,
-  "projectileLifetime": 2.1
+  "projectileLifetime": 2.1,
+  "secondary": {
+    "cost": 2,
+    "cooldown": 3.9,
+    "radius": 3.2,
+    "duration": 3,
+    "damageScale": 0.22,
+    "tickSeconds": 0.5
+  }
 }

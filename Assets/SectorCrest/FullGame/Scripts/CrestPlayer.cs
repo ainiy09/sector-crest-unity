@@ -28,6 +28,128 @@ namespace SectorCrest.FullGame
         }
         int visualWeapon=-1;Vector3 externalVelocity;
         public bool Alive=>IsSpawned && HP.Value>0;
+        // Presentation only; server verifies secondary requests independently.
+        public bool IsAiming {get;private set;}
+        public float SecondaryCharge01 {get;private set;}
+        public bool SecondaryBusy=>clientSecondarySlot>=0;
+        int clientSecondarySlot=-1,serverSecondarySlot=-1;
+        float clientSecondaryStarted,clientSecondaryNext,serverSecondaryStarted,serverSecondaryLease,serverSecondaryNext;
+        Vector3 serverSecondaryDirection;
+        readonly Dictionary<int,float> secondaryReadyAt=new Dictionary<int,float>();
+        bool SecondaryReady(int slot)=>!secondaryReadyAt.TryGetValue(slot,out float ready) || Time.time>=ready;
+        bool serverBeamStarted;
+        const byte SecondaryPress=0,SecondaryHold=1,SecondaryRelease=2,SecondaryCancel=3;
+        static string WeaponId(int slot)=>slot>=0 && slot<CrestData.WeaponIds.Length?CrestData.WeaponIds[slot]:"";
+        static bool AdsWeapon(string id)=>id=="iskra" || id=="shmel" || id=="impuls" || id=="razlom" || id=="vihr" || id=="relsa";
+        static bool HoldSecondary(string id)=>id=="relsa" || id=="plazmator";
+        static bool TapSecondary(string id)=>id=="grom" || id=="kriostaz" || id=="grozovoy-kontur" || id=="granit";
+        static bool ValidAim(Vector3 d)=>float.IsFinite(d.x) && float.IsFinite(d.y) && float.IsFinite(d.z) && d.sqrMagnitude>.5f && d.sqrMagnitude<2f;
+        bool ValidSecondarySlot(int slot)=>IsServer && Alive && !Reloading.Value && slot==Selected.Value && slot>=0 && slot<CrestData.WeaponIds.Length && slot<Magazines.Count && (Owned.Value&(1<<slot))!=0;
+        J Secondary(int slot)=>CrestData.Weapon(slot)["secondary"];
+        static int Cost(J data)=>Mathf.Clamp(data["cost"].I(2),1,12);
+        void CancelServerSecondary(){if(IsServer && serverBeamStarted)serverFireAt=Mathf.Max(serverFireAt,Time.time+.35f);serverSecondarySlot=-1;serverBeamStarted=false;}
+        void CancelLocalSecondary()
+        {
+            IsAiming=false;SecondaryCharge01=0;
+            if(clientSecondarySlot<0)return;
+            int slot=clientSecondarySlot;clientSecondarySlot=-1;
+            if(IsSpawned && IsOwner)SecondaryInputRpc(slot,SecondaryCancel,Vector3.zero);
+        }
+        void UpdateLocalSecondary(Mouse m,bool cancel)
+        {
+            int slot=Selected.Value;string id=WeaponId(slot);
+            IsAiming=!cancel && !Reloading.Value && AdsWeapon(id) && m.rightButton.isPressed;
+            if(cancel || Reloading.Value){CancelLocalSecondary();return;}
+            if(clientSecondarySlot>=0 && clientSecondarySlot!=slot)CancelLocalSecondary();
+            if(m.rightButton.wasPressedThisFrame && (HoldSecondary(id) || TapSecondary(id)) && clientSecondarySlot<0)
+            {
+                if(HoldSecondary(id) && slot<Magazines.Count && Magazines[slot]>=Cost(Secondary(slot))){clientSecondarySlot=slot;clientSecondaryStarted=Time.time;clientSecondaryNext=Time.unscaledTime+.10f;}
+                SecondaryInputRpc(slot,SecondaryPress,view.transform.forward);
+            }
+            if(clientSecondarySlot<0){SecondaryCharge01=0;return;}
+            if(!m.rightButton.isPressed)
+            {
+                int released=clientSecondarySlot;clientSecondarySlot=-1;SecondaryCharge01=0;
+                SecondaryInputRpc(released,SecondaryRelease,view.transform.forward);return;
+            }
+            SecondaryCharge01=Mathf.Clamp01((Time.time-clientSecondaryStarted)/Mathf.Max(.08f,Secondary(slot)["chargeSeconds"].F(.6f)));
+            if(Time.unscaledTime>=clientSecondaryNext){clientSecondaryNext=Time.unscaledTime+.10f;SecondaryInputRpc(slot,SecondaryHold,view.transform.forward);}
+        }
+        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
+        void SecondaryInputRpc(int slot,byte command,Vector3 direction)
+        {
+            if(command==SecondaryCancel){if(serverSecondarySlot==slot)CancelServerSecondary();return;}
+            if(!ValidSecondarySlot(slot) || !ValidAim(direction)){if(serverSecondarySlot==slot)CancelServerSecondary();return;}
+            string id=WeaponId(slot);var cfg=Secondary(slot);int cost=Cost(cfg);
+            if(command==SecondaryPress)
+            {
+                if(serverSecondarySlot>=0 || Time.time<serverFireAt || !SecondaryReady(slot) || Magazines[slot]<cost)return;
+                if(TapSecondary(id)){FireSecondaryTap(slot,id,direction.normalized,cfg);return;}
+                if(!HoldSecondary(id))return;
+                serverSecondarySlot=slot;serverSecondaryStarted=Time.time;serverSecondaryLease=Time.unscaledTime+.50f;serverSecondaryNext=Time.time;
+                serverSecondaryDirection=direction.normalized;serverBeamStarted=false;return;
+            }
+            if(serverSecondarySlot!=slot)return;
+            if(Time.unscaledTime>serverSecondaryLease){CancelServerSecondary();return;}
+            if(command==SecondaryHold)
+            {serverSecondaryDirection=direction.normalized;serverSecondaryLease=Time.unscaledTime+.50f;return;}
+            if(command==SecondaryRelease)
+            {
+                float held=Time.time-serverSecondaryStarted;CancelServerSecondary();
+                if(id=="relsa" && held>=cfg["chargeSeconds"].F(.65f) && Time.time>=serverFireAt && Magazines[slot]>=cost)
+                    FireSecondaryTap(slot,id,direction.normalized,cfg);
+            }
+        }
+        void TickSecondary()
+        {
+            int slot=serverSecondarySlot;if(slot<0)return;
+            if(!ValidSecondarySlot(slot) || Time.unscaledTime>serverSecondaryLease){CancelServerSecondary();return;}
+            string id=WeaponId(slot);var cfg=Secondary(slot);int cost=Cost(cfg);
+            if(Magazines[slot]<cost){CancelServerSecondary();return;}
+            if(Time.time<serverSecondaryNext)return;
+            Vector3 at=transform.position+Vector3.up*.65f;
+            if(id=="relsa")
+            {
+                serverSecondaryNext=Time.time+.10f;
+                CrestSession.Instance.Effect(196,at,serverSecondaryDirection,0x90f7d0,.14f,.35f);return;
+            }
+            if(id!="plazmator"){CancelServerSecondary();return;}
+            if(Time.time-serverSecondaryStarted<cfg["chargeSeconds"].F(.22f))return;
+            if(Time.time<serverFireAt)return;
+            float tick=Mathf.Clamp(cfg["tickSeconds"].F(.14f),.08f,.50f);serverSecondaryNext=Time.time+tick;serverFireAt=serverSecondaryNext;
+            Magazines[slot]-=cost;autoAt=Time.time+.20f;
+            Vector3 end=CrestCombat.SecondaryBeam(this,at,serverSecondaryDirection,cfg,out byte surface,out Vector3 contact);
+            if(!serverBeamStarted)
+            {serverBeamStarted=true;ShotRpc(slot,Magazines[slot]==0,serverSecondaryDirection,System.Array.Empty<Vector3>(),surface,contact,6);}
+            CrestSession.Instance.Effect(194,at,end,unchecked((int)NetworkObjectId),tick+.055f,.04f);
+            if(Magazines[slot]<cost){serverFireAt=Time.time+Mathf.Max(tick,cfg["cooldown"].F(.35f));CancelServerSecondary();}
+        }
+        void FireSecondaryTap(int slot,string id,Vector3 direction,J cfg)
+        {
+            int cost=Cost(cfg);if(!ValidSecondarySlot(slot) || Magazines[slot]<cost || Time.time<serverFireAt || !SecondaryReady(slot))return;
+            Magazines[slot]-=cost;float cd=Mathf.Max(.15f,cfg["cooldown"].F(1f));secondaryReadyAt[slot]=Time.time+cd;
+            // Long utility cooldowns do not disable ordinary fire or switching to the other weapon.
+            serverFireAt=Time.time+Mathf.Max(Gun["shotInterval"].F(.2f),id=="grom" || id=="relsa"?cd:.36f);autoAt=Time.time+.20f;
+            Vector3 from=transform.position+Vector3.up*.65f;Vector3[] endpoints=System.Array.Empty<Vector3>();byte surface=0;Vector3 contact=from;int mode=0;
+            switch(id)
+            {
+                case "grom":
+                    mode=1;var a=CrestCombat.Fire(this,from,direction,0,out surface,out contact);
+                    var b=CrestCombat.Fire(this,from,direction,0,out byte secondSurface,out Vector3 secondContact);
+                    endpoints=new Vector3[a.Length+b.Length];System.Array.Copy(a,endpoints,a.Length);System.Array.Copy(b,0,endpoints,a.Length,b.Length);
+                    if(surface==0){surface=secondSurface;contact=secondContact;}break;
+                case "relsa":
+                    mode=2;endpoints=CrestCombat.Fire(this,from,direction,0,out surface,out contact,cfg["damageScale"].F(1.7f));
+                    if(endpoints.Length>0)CrestSession.Instance.Effect(191,from,endpoints[0],0x90f7d0,.22f,.04f);break;
+                case "kriostaz":
+                    mode=3;CrestSecondaryZone.Spawn(this,CrestSecondaryZone.GroundPoint(transform.position),true,cfg,0);break;
+                case "grozovoy-kontur":
+                    mode=4;CrestCombat.SecondaryStorm(this,from,cfg);break;
+                case "granit":
+                    mode=5;endpoints=CrestCombat.Fire(this,from,direction,0,out surface,out contact,1,true);break;
+            }
+            ShotRpc(slot,Magazines[slot]==0,direction,endpoints,surface,contact,mode);
+        }
         // Capture belongs to the server. No owner RPC can change it; camera/weapon
         // controls remain available while movement input and jumping are suppressed.
         public NetworkVariable<ulong> HookCaptor=new NetworkVariable<ulong>(ulong.MaxValue);
@@ -95,7 +217,7 @@ namespace SectorCrest.FullGame
             }
             if(IsOwner){Local=this;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
         }
-        public override void OnNetworkDespawn(){All.Remove(this);if(Local==this){Local=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}}
+        public override void OnNetworkDespawn(){clientSecondarySlot=-1;IsAiming=false;SecondaryCharge01=0;CancelServerSecondary();All.Remove(this);if(Local==this){Local=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}}
         bool audioReload;
         float audioStart;
         int audioIndex;
@@ -115,7 +237,7 @@ namespace SectorCrest.FullGame
         }
         void Update()
         {
-            if(!IsSpawned || !CrestSession.Instance || !CrestSession.Instance.Ready)return;
+            if(!IsSpawned || !CrestSession.Instance || !CrestSession.Instance.Ready){if(IsOwner)CancelLocalSecondary();if(IsServer)CancelServerSecondary();return;}
             if(IsServer)
             {
                 // Defensive cleanup for an owner disconnect/despawn during a capture.
@@ -123,6 +245,7 @@ namespace SectorCrest.FullGame
                     e.HookPhase.Value==CrestEnemy.HookLatched && e.HookVictimId.Value==NetworkObjectId))
                     HookCaptor.Value=ulong.MaxValue;
                 if(!Alive && Time.time>=respawnAt){HookCaptor.Value=ulong.MaxValue;HP.Value=MaxHP;Armor.Value=0;Magazines[Selected.Value]=Capacity(Selected.Value);Reserves[Selected.Value]=Mathf.Max(Reserves[Selected.Value],Gun["reserve"].I()/2);TeleportRpc(CrestMap.Start+Vector3.right*(OwnerClientId%4)*1.2f);}
+                TickSecondary();
                 // Also handles selecting an empty weapon and picking up reserve ammo.
                 int slot=Selected.Value;
                 if(Alive && !Reloading.Value && Time.time>=autoAt && slot>=0 &&
@@ -138,12 +261,12 @@ namespace SectorCrest.FullGame
             if(!IsOwner)return;
             // Continue the pull even if a lab panel or cursor unlock pauses input.
             if(Alive && IsHookCaptured)ApplyHookPull();
-            if(CrestAILab.Current && CrestAILab.Current.Inspecting)return;
-            Presentation();if(flash)flash.enabled=false;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null)return;
-            if(k.escapeKey.wasPressedThisFrame){bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;return;}
-            if(Cursor.lockState!=CursorLockMode.Locked){if(CrestAILab.Current && m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
-            if(!Alive)return;
-            var look=m.delta.ReadValue()*0.10f;transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
+            if(CrestAILab.Current && CrestAILab.Current.Inspecting){CancelLocalSecondary();return;}
+            Presentation();if(flash)flash.enabled=false;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null){CancelLocalSecondary();return;}
+            if(k.escapeKey.wasPressedThisFrame){CancelLocalSecondary();bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;return;}
+            if(Cursor.lockState!=CursorLockMode.Locked){CancelLocalSecondary();if(CrestAILab.Current && m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
+            if(!Alive){CancelLocalSecondary();return;}
+            var look=m.delta.ReadValue()*0.10f*(IsAiming?.72f:1f);transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
             Vector2 move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));move=Vector2.ClampMagnitude(move,1);
             bool ladder=!IsHookCaptured && OnLadder(move,k.spaceKey.wasPressedThisFrame,k.eKey.wasPressedThisFrame);
             if(!ladder && !IsHookCaptured)
@@ -156,11 +279,14 @@ namespace SectorCrest.FullGame
             }
             externalVelocity=Vector3.MoveTowards(externalVelocity,Vector3.zero,20*Time.deltaTime);
             if(transform.position.y<-12 && Time.time>=fallAt){fallAt=Time.time+0.5f;FallRpc();}
-            if(k.rKey.wasPressedThisFrame)ReloadRpc();if(k.qKey.wasPressedThisFrame)AmmoModeRpc();
-            float wheel=m.scroll.ReadValue().y;if(wheel!=0)CycleRpc(wheel>0?1:-1);
-            Key[] numberKeys={Key.Digit1,Key.Digit2,Key.Digit3,Key.Digit4,Key.Digit5,Key.Digit6,Key.Digit7,Key.Digit8,Key.Digit9,Key.Digit0};for(int i=0;i<numberKeys.Length;i++)if(k[numberKeys[i]].wasPressedThisFrame)SelectRpc(i);
+            bool reloadInput=k.rKey.wasPressedThisFrame;
+            if(reloadInput){CancelLocalSecondary();ReloadRpc();}if(k.qKey.wasPressedThisFrame)AmmoModeRpc();
+            float wheel=m.scroll.ReadValue().y;bool switching=wheel!=0;if(switching){CancelLocalSecondary();CycleRpc(wheel>0?1:-1);}
+            Key[] numberKeys={Key.Digit1,Key.Digit2,Key.Digit3,Key.Digit4,Key.Digit5,Key.Digit6,Key.Digit7,Key.Digit8,Key.Digit9,Key.Digit0};for(int i=0;i<numberKeys.Length;i++)if(k[numberKeys[i]].wasPressedThisFrame){switching=true;CancelLocalSecondary();SelectRpc(i);}
             if(!ladder && !IsHookCaptured && k.eKey.wasPressedThisFrame)InteractRpc();
-            if(m.leftButton.isPressed && Time.time>=fireAt && !Reloading.Value && Magazines.Count>Selected.Value && Magazines[Selected.Value]>0){fireAt=Time.time+Gun["shotInterval"].F(0.2f);FireRpc(view.transform.forward);}
+            UpdateLocalSecondary(m,reloadInput || switching);
+            string secondaryId=WeaponId(Selected.Value);bool modeActive=(HoldSecondary(secondaryId) || TapSecondary(secondaryId)) && m.rightButton.isPressed;
+            if(!reloadInput && !switching && !modeActive && m.leftButton.isPressed && Time.time>=fireAt && !Reloading.Value && Magazines.Count>Selected.Value && Magazines[Selected.Value]>0){fireAt=Time.time+Gun["shotInterval"].F(0.2f);FireRpc(view.transform.forward);}
         }
         void Presentation()
         {
@@ -177,37 +303,42 @@ namespace SectorCrest.FullGame
         public void Hurt(float damage,bool enemyDamage=true)
         {
             if(!IsServer || !Alive)return;if(CrestAILab.Current && CrestAILab.Current.God && transform.position.y>=-10)return;if(enemyDamage && CrestSession.Instance)damage*=CrestSession.Instance.Difficulty["damage"].F(1);damage*=1-Level(7)*CrestData.Upgrade(7)["perLevel"].F();float absorb=Mathf.Min(Armor.Value,damage*CrestData.Player["armorAbsorbFraction"].F(0.65f));Armor.Value-=absorb;HP.Value=Mathf.Max(0,HP.Value-damage+absorb);
-            if(HP.Value<=0){HookCaptor.Value=ulong.MaxValue;Deaths.Value++;StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
+            if(HP.Value<=0){CancelServerSecondary();HookCaptor.Value=ulong.MaxValue;Deaths.Value++;StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
         }
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void FallRpc(){if(transform.position.y<-10)Hurt(99999);}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void SelectRpc(int index){Select(index);}
         void Select(int index)
-        {if(!Alive || index<0 || index>=CrestData.WeaponIds.Length || (Owned.Value&(1<<index))==0)return;StopAllCoroutines();Reloading.Value=false;Selected.Value=index;}
+        {if(!Alive || index<0 || index>=CrestData.WeaponIds.Length || (Owned.Value&(1<<index))==0)return;CancelServerSecondary();StopAllCoroutines();Reloading.Value=false;Selected.Value=index;}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void CycleRpc(int step)
         {for(int i=1;i<=CrestData.WeaponIds.Length;i++){int index=(Selected.Value+step*i+CrestData.WeaponIds.Length*2)%CrestData.WeaponIds.Length;if((Owned.Value&(1<<index))!=0){Select(index);return;}}}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void AmmoModeRpc(){AmmoMode.Value=(AmmoMode.Value+1)%3;}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void InteractRpc(){if(Alive)CrestSession.Instance.Interact(this);}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void ReloadRpc(){BeginReload();}
         float autoAt;
-        void BeginReload(){if(IsServer && Alive && !Reloading.Value && Magazines[Selected.Value]<Capacity(Selected.Value) && Reserves[Selected.Value]>0)StartCoroutine(Reload());}
+        void BeginReload(){if(IsServer && Alive && !Reloading.Value && Magazines[Selected.Value]<Capacity(Selected.Value) && Reserves[Selected.Value]>0){CancelServerSecondary();StartCoroutine(Reload());}}
         IEnumerator Reload(){Reloading.Value=true;int index=Selected.Value;yield return new WaitForSeconds(ReloadSeconds);if(!Alive)yield break;int add=Mathf.Min(Capacity(index)-Magazines[index],Reserves[index]);Magazines[index]+=add;Reserves[index]-=add;Reloading.Value=false;}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void FireRpc(Vector3 direction)
         {
-            if(!Alive || Reloading.Value || Magazines[Selected.Value]<=0 || Time.time<serverFireAt || !float.IsFinite(direction.x) || !float.IsFinite(direction.y) || !float.IsFinite(direction.z) || direction.sqrMagnitude<0.5f)return;
+            if(!Alive || Reloading.Value || serverSecondarySlot>=0 || Magazines[Selected.Value]<=0 || Time.time<serverFireAt || !float.IsFinite(direction.x) || !float.IsFinite(direction.y) || !float.IsFinite(direction.z) || direction.sqrMagnitude<0.5f)return;
             direction.Normalize();serverFireAt=Time.time+Gun["shotInterval"].F(0.2f);Magazines[Selected.Value]--;autoAt=Time.time+.16f;int charge=0;
             if(AmmoMode.Value==1 && PushCharges.Value>0){PushCharges.Value--;charge=1;}if(AmmoMode.Value==2 && BlastCharges.Value>0){BlastCharges.Value--;charge=2;}
             Vector3[] endpoints=CrestCombat.Fire(this,transform.position+Vector3.up*0.65f,direction,charge,out byte surface,out Vector3 contact);
-            ShotRpc(Selected.Value,Magazines[Selected.Value]==0,direction,endpoints,surface,contact);
+            ShotRpc(Selected.Value,Magazines[Selected.Value]==0,direction,endpoints,surface,contact,0);
         }
         float serverFireAt;
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound,Vector3 direction,Vector3[] endpoints,byte surface,Vector3 contact)
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ShotRpc(int index,bool lastRound,Vector3 direction,Vector3[] endpoints,byte surface,Vector3 contact,int mode)
         {
             var appearance=GetComponent<CrestWeaponAppearance>();
             Transform output=ShotMuzzle(index,appearance);
             if(output)
             {
                 CrestShotFx.Burst(index,output,direction,transform);
-                if(endpoints!=null)foreach(var endpoint in endpoints)CrestShotFx.Trace(index,output,endpoint);
+                if(mode==1 && appearance && appearance.TryOtherShotMuzzle(index,out var otherMuzzle) && otherMuzzle)
+                {
+                    CrestShotFx.Burst(index,otherMuzzle,direction,transform);
+                    if(endpoints!=null){int half=endpoints.Length/2;for(int i=0;i<endpoints.Length;i++)CrestShotFx.Trace(index,i<half?output:otherMuzzle,endpoints[i]);}
+                }
+                else if(mode!=2 && mode!=6 && endpoints!=null)foreach(var endpoint in endpoints)CrestShotFx.Trace(index,output,endpoint);
             }
             if(appearance && appearance.Ready && Selected.Value==index)appearance.Fire(lastRound);
             if(IsOwner && index==0 && (!appearance || !appearance.Ready) && iskraClips){iskraClips.Play(lastRound?"FireEmpty":"Fire",false,0.14f,true);shotUntil=Time.time+0.14f;}
@@ -234,10 +365,12 @@ namespace SectorCrest.FullGame
         }
         // Only the visual is offset. CrestProjectile still starts and collides at the original server pose.
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
-        public void LaunchShotVisualRpc(int index,Vector3 origin,Vector3 velocity,int color,float life,bool gravity)
+        public void LaunchShotVisualRpc(int index,Vector3 origin,Vector3 velocity,int color,float life,bool gravity,int streamId)
         {
             Transform point=ShotMuzzle(index,GetComponent<CrestWeaponAppearance>());
-            CrestEffects.Projectile(origin,velocity,color,life,gravity,point?point.position-origin:Vector3.zero,transform);
+            Vector3 offset=point?point.position-origin:Vector3.zero;
+            if(index>=0 && index<CrestData.WeaponIds.Length && CrestData.WeaponIds[index]=="granit")CrestGranitVisual.Show(origin,velocity,color,life,gravity,offset,streamId);
+            else CrestEffects.Projectile(origin,velocity,color,life,gravity,offset,transform);
         }
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]public void ImpulseRpc(Vector3 impulse,float slow=0){externalVelocity+=impulse;stumbleUntil=Mathf.Max(stumbleUntil,Time.time+slow);}
         [Rpc(SendTo.Owner,InvokePermission=RpcInvokePermission.Server)]public void TeleportRpc(Vector3 position){SetPosition(position);pitch=0;vertical=0;}

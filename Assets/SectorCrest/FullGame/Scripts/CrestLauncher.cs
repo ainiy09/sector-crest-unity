@@ -17,7 +17,7 @@ namespace SectorCrest.FullGame
             CrestEffects.Template=fxTemplate;
             Application.runInBackground=true;Application.targetFrameRate=60;manager.NetworkConfig.ProtocolVersion=4;manager.NetworkConfig.ConnectionApproval=true;
             manager.ConnectionApprovalCallback=Approve;manager.OnClientDisconnectCallback+=Disconnected;
-            fingerprint=Fingerprint();Debug.Log("[SC] Network 0.7.0 "+System.BitConverter.ToString(fingerprint,0,6));manager.NetworkConfig.ConnectionData=fingerprint;
+            fingerprint=Fingerprint();Debug.Log("[SC] Network 0.7.2-ArsenalVFX1 "+System.BitConverter.ToString(fingerprint,0,6));manager.NetworkConfig.ConnectionData=fingerprint;
             music=gameObject.AddComponent<AudioSource>();music.playOnAwake=false;music.loop=false;
             oldGain=AudioListener.volume;
             if(!CrestAILab.Current){
@@ -48,7 +48,7 @@ namespace SectorCrest.FullGame
             else b.Append(j.Value==null?'n':j.B()?'t':'f');
         }
         byte[] Fingerprint(){
-            var text=new StringBuilder("SectorCrest-Unity-arena-0.7.0");
+            var text=new StringBuilder("SectorCrest-Unity-arena-0.7.2-ArsenalVFX1");
             foreach(string path in new string[]{
                 "config/ammo/blast",
                 "config/ammo/push",

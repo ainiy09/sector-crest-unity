@@ -227,6 +227,12 @@ namespace SectorCrest.FullGame
             if(GUILayout.Button("Конус"))PreviewEffects(172);
             if(GUILayout.Button("Кислота"))PreviewEffects(65);
             GUILayout.EndHorizontal();
+            if(session.IsServer && target && target.Alive && GUILayout.Button("Горение • 4 секунды"))
+            {
+                if(paused){paused=false;Rate();}
+                target.Burn(4f,0f,.5f);
+                status="VFX без урона • Горение";
+            }
             if(target && target.Alive && target.Id=="bomber" && GUILayout.Button("Реальный подрыв моба"))
             {
                 if(paused){paused=false;Rate();}

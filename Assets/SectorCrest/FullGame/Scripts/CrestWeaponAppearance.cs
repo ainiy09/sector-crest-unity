@@ -7,11 +7,14 @@ namespace SectorCrest.FullGame
         CrestPlayer actor;Transform mount;GameObject model;CrestModelAnimation animationPlayer;int selected=-1;bool wasReloading;float shotAt=-10,reloadAt,drawAt;bool emptyReload;Vector3 at;
         CrestReloadMotion motion;
         CrestIskraView importedIskra;
-        bool IskraAim=>Owner && (lab || Cursor.lockState==CursorLockMode.Locked) && UnityEngine.InputSystem.Mouse.current!=null && UnityEngine.InputSystem.Mouse.current.rightButton.isPressed;
+        // Input belongs to the owner player/lab, not to the render rig. Never infer ADS from RMB for an alternate attack.
+        bool IskraAim=>WantsAim;
+        bool WantsAim=>Owner && Loaded && Live && !Reload && (lab?lab.IsAiming:actor.IsAiming);
         bool IskraSprint
         {
             get
             {
+                if(WantsAim)return false;
                 if(lab)return lab.speed>5.7f;
                 var k=UnityEngine.InputSystem.Keyboard.current;
                 return k!=null && Cursor.lockState==CursorLockMode.Locked && k.leftShiftKey.isPressed && (k.wKey.isPressed||k.aKey.isPressed||k.sKey.isPressed||k.dKey.isPressed);
@@ -209,10 +212,64 @@ namespace SectorCrest.FullGame
         int Choice=>lab?lab.index:actor.Selected.Value;
         J Gun=>CrestData.Weapon(selected);
         public bool HasHands=>right!=null||importedIskra!=null;
-        Vector3 baseScale;
+        Vector3 baseScale,aimAnchor;
+        Camera aimCamera;
+        float hipFov,aim01;
+        public float AimBlend=>aim01;
+        void RestoreAimView()
+        {
+            if(aimCamera && hipFov>0)aimCamera.fieldOfView=hipFov;
+            aimCamera=null;hipFov=0;aim01=0;
+        }
+        void UpdateAimView()
+        {
+            if(!Owner || !Loaded || !View){RestoreAimView();return;}
+            if(aimCamera!=View){RestoreAimView();aimCamera=View;hipFov=View.fieldOfView;}
+            // Capture the current hip FOV only when no transition is active. No hardcoded FOV or camera reparenting.
+            if(aim01<=.0001f && !WantsAim)hipFov=aimCamera.fieldOfView;
+            aim01=Mathf.MoveTowards(aim01,WantsAim?1:0,Time.deltaTime*(WantsAim?7f:9f));
+            float k=Mathf.SmoothStep(0,1,aim01);
+            bool rail=Choice>=0 && Choice<CrestData.WeaponIds.Length && CrestData.WeaponIds[Choice]=="relsa";
+            aimCamera.fieldOfView=Mathf.Lerp(hipFov,Mathf.Min(hipFov,Mathf.Max(22f,hipFov*(rail?.70f:.78f))),k);
+        }
+        // Local, decorative sight anchor measured in the exact Arsenal prefab's normalized model frame.
+        // Impuls has an open collimator ring. The other solid Meshy optical housings have no clear ray
+        // through their centers, so their reticle uses a small clearance above the existing sight.
+        // Authored Iskra has its own real ADS clip (handled by CrestIskraView).
+        Vector3 ResolveAimAnchor()
+        {
+            foreach(var t in model.GetComponentsInChildren<Transform>(true))
+                if(t.name=="CrestSight" || t.name=="AimSight" || t.name=="ADSAnchor")return mount.InverseTransformPoint(t.position);
+            if(calibrated)
+            {
+                switch(CrestData.WeaponIds[selected])
+                {
+                    case "iskra":return new Vector3(0,.116f,-.09f);
+                    case "shmel":return new Vector3(0,.120f,.02f);
+                    case "impuls":return new Vector3(0,.100f,-.045f);
+                    case "razlom":return new Vector3(0,.128f,.01f);
+                    case "vihr":return new Vector3(0,.138f,-.055f);
+                    case "relsa":return new Vector3(0,.108f,-.06f);
+                }
+            }
+            // Fallback old imported/procedural props: use a verified clear point above their visible model.
+            // This does not pretend an uncalibrated mesh contains usable transparent optics.
+            float top=.09f;float rear=0;
+            foreach(var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                if(!r.enabled)continue;var b=r.bounds;
+                for(int i=0;i<8;i++)
+                {
+                    Vector3 p=mount.InverseTransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+                    top=Mathf.Max(top,p.y);rear=Mathf.Min(rear,p.z);
+                }
+            }
+            return new Vector3(0,top+.018f,rear*.40f);
+        }
         void FrameWeapon()
         {
             float ratio=Mathf.Clamp(View.aspect/(16f/9f),.68f,1.26f);
+            // Retain the original view-model FOV compensation so zoom cannot balloon the model and hands.
             float vertical=Mathf.Clamp(Mathf.Tan(View.fieldOfView*Mathf.Deg2Rad*.5f)/.57735f,.55f,2.4f);
             Vector3 offset=profile.offset;
             offset.x*=ratio*vertical;
@@ -307,7 +364,16 @@ namespace SectorCrest.FullGame
             point=index==selected && model && model.activeInHierarchy?(secondMuzzle && (barrelPhase&1)!=0?secondMuzzle:shotMuzzle):null;
             return point!=null;
         }
-        void OnDestroy(){FreeMotionMeshes();}
+        // Dual fire uses both actual visual sockets. Querying the alternate socket has no side effects.
+        public bool TryOtherShotMuzzle(int index,out Transform point)
+        {
+            point=null;
+            if(index!=selected || importedIskra!=null || !model || !model.activeInHierarchy || !secondMuzzle || !shotMuzzle)return false;
+            point=(barrelPhase&1)!=0?shotMuzzle:secondMuzzle;
+            return point!=null;
+        }
+        void OnDisable(){RestoreAimView();}
+        void OnDestroy(){RestoreAimView();FreeMotionMeshes();}
         void LateUpdate()
         {
             if(importedIskra!=null || !Loaded || !Owner || !mount)return;
@@ -326,7 +392,8 @@ namespace SectorCrest.FullGame
                 (1-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.62f,.81f,t))):0;
             Quaternion hinge=Quaternion.Euler(open*31f,0,0);
             float trigger=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*17);
-            mount.localPosition+=new Vector3(Mathf.Sin(stride)*move*.011f*profile.sway,(Mathf.Sin(Time.time*1.9f)*.002f+Mathf.Sin(2*stride)*move*.006f)*profile.sway-draw*.19f,-draw*.05f);
+            float swayScale=Mathf.Lerp(1,.08f,Mathf.SmoothStep(0,1,aim01));
+            mount.localPosition+=new Vector3(Mathf.Sin(stride)*move*.011f*profile.sway*swayScale,(Mathf.Sin(Time.time*1.9f)*.002f+Mathf.Sin(2*stride)*move*.006f)*profile.sway*swayScale-draw*.19f,-draw*.05f);
             mount.localRotation*=Quaternion.Euler(draw*32,0,-draw*14);
             if(reloadPart)
             {
@@ -354,6 +421,7 @@ namespace SectorCrest.FullGame
         public bool Ready=>model;
         void Update()
         {
+            UpdateAimView();
             if(!Loaded || !View || !CrestVisualLibrary.Current)return;
             if(selected!=Choice)
             {
@@ -373,6 +441,7 @@ namespace SectorCrest.FullGame
                 if(!CrestVisualFactory.CustomGun(selected) && selected>=2 && selected<=4 && CrestVisualLibrary.Current.Find("weapon/"+CrestData.WeaponIds[selected])?.prefab)
                     model.transform.localRotation=Quaternion.Euler(0,180,0)*model.transform.localRotation;
                 BindMotion();
+                if(Owner)aimAnchor=ResolveAimAnchor();
                 if(Owner)
                 {
                     baseScale=Vector3.one*Gun["unityViewScale"].F(1);
@@ -394,8 +463,15 @@ namespace SectorCrest.FullGame
             float kick=Mathf.Exp(-Mathf.Max(0,Time.time-shotAt)*25)*.025f;var phase=Reload?Mathf.Clamp01((Time.time-reloadAt)/Mathf.Max(.01f,Seconds)):0;
             var frame=motion.Sample(phase,emptyReload,profile.gripLeft,partContact,reloadPart!=null);
             FrameWeapon();
-            mount.localPosition=at+new Vector3(0,-frame.Dip*profile.reloadDrop,-kick*profile.recoil);
-            mount.localRotation=Quaternion.Euler(profile.angles)*Quaternion.Euler(frame.GunEuler*profile.reloadRoll+Vector3.left*(kick*180*profile.rise));
+            float aimed=Mathf.SmoothStep(0,1,aim01);
+            // Move the entire mount; hands, optic, muzzle sockets and authored reload geometry stay together.
+            // Keep the sight on the camera's center line at full ADS rather than translating individual meshes.
+            float eyeDepth=selected==0?.34f:.35f;
+            float desiredZ=Mathf.Max(.12f,eyeDepth-aimAnchor.z*mount.localScale.z);
+            Vector3 sightAt=new Vector3(-aimAnchor.x*mount.localScale.x,-aimAnchor.y*mount.localScale.y,desiredZ);
+            float recoilAmount=Mathf.Lerp(kick,kick*.65f,aimed);
+            mount.localPosition=Vector3.Lerp(at,sightAt,aimed)+new Vector3(0,-frame.Dip*profile.reloadDrop,-recoilAmount*profile.recoil);
+            mount.localRotation=Quaternion.Slerp(Quaternion.Euler(profile.angles),Quaternion.identity,aimed)*Quaternion.Euler(frame.GunEuler*profile.reloadRoll+Vector3.left*(recoilAmount*180*profile.rise));
         }
         public void Fire(bool lastRound)
         {if(importedIskra!=null){importedIskra.Fire(IskraAim);return;}shotAt=Time.time;barrelPhase++;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(lastRound?"FireEmpty":"Fire","Fire"),false,.14f,true);}

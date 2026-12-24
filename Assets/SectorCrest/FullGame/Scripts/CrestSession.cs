@@ -324,6 +324,30 @@ namespace SectorCrest.FullGame
             if(kind==181){CrestBurst.Show(kind,a,b,color,seconds,radius);return;}
             if(kind==183){CrestSoundBank.Play("phantom/ability_hatch",a);return;}
             if(kind==182){CrestSoundBank.Play(color==1?"ground_slam_boss":"ground_slam_mob",a,.46f);return;}
+            // The new presentation events are cosmetic. Mode decisions, ammo, zones and
+            // projectile contacts remain authoritative on the server.
+            if(kind==197){CrestGranitVisual.Impact(color,a);return;}
+            if(kind>=190 && kind<=196)
+            {
+                if(kind==193 && color==0x7cffac)CrestSoundBank.Play("grozovoy-kontur_chain",b,.16f,false,2);
+                if(kind==195)CrestSoundBank.Play("granit_explosion",a,.32f,false,3);
+                if(kind==194 || kind==191 || kind==196 || kind==190)
+                {
+                    // Beam key is the sender NetworkObjectId, not a color. For the rail
+                    // preview, resolve only a nearby player actually holding the rail.
+                    CrestPlayer source=null;float best=.36f;
+                    foreach(var player in CrestPlayer.All)if(player && player.Alive)
+                    {
+                        int slot=player.Selected.Value;
+                        if(slot<0||slot>=CrestData.WeaponIds.Length)continue;
+                        if(kind==194){if(unchecked((int)player.NetworkObjectId)==color && CrestData.WeaponIds[slot]=="plazmator"){source=player;break;}}
+                        else if(CrestData.WeaponIds[slot]=="relsa")
+                        {float sq=(player.transform.position+Vector3.up*.65f-a).sqrMagnitude;if(sq<best){best=sq;source=player;}}
+                    }
+                    if(source){var appearance=source.GetComponent<CrestWeaponAppearance>();if(appearance && appearance.TryShotMuzzle(source.Selected.Value,out var point) && point)a=point.position;}
+                }
+                CrestShotFx.Secondary(kind,a,b,color,seconds,radius);return;
+            }
             // Visual routes only; the server's damage, timers and projectile code retain their authority.
             if(kind>=170 && kind<=172){CrestCinematicWaves.Show(kind,a,b,color,seconds,radius);return;}
             if(kind==174)

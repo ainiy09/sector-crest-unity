@@ -15,5 +15,13 @@
   "chainJumps": 2,
   "chainRange": 5.5,
   "chainDamage": 38,
-  "chainDamageDrop": 10
+  "chainDamageDrop": 10,
+  "secondary": {
+    "cost": 4,
+    "cooldown": 2.2,
+    "radius": 5.2,
+    "maxTargets": 5,
+    "damageScale": 0.85,
+    "push": 3.2
+  }
 }

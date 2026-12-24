@@ -9,7 +9,7 @@ namespace SectorCrest.FullGame
     {
         const int Capacity=192;
         const string ShaderPath="SectorCrest/FullGame/CrestShotVolume";
-        static readonly int TintId=Shader.PropertyToID("_CrestTint");
+        static readonly int TintId=Shader.PropertyToID("_CrestTint"), MainTexId=Shader.PropertyToID("_MainTex");
         static CrestShotFx instance;
         static readonly RaycastHit[] blockers=new RaycastHit[24];
         static readonly float[] flashZ={0f,.16f,.38f,.76f,1f};
@@ -39,16 +39,16 @@ namespace SectorCrest.FullGame
             {
                 case "iskra": return new Profile(Style.Pistol,.047f,.24f,.050f,.0045f,4,Amber);
                 case "grom": return new Profile(Style.Shotgun,.115f,.37f,.077f,.006f,9,new Color(1f,.39f,.08f));
-                case "vihr": return new Profile(Style.Rapid,.056f,.22f,.039f,.007f,3,new Color(1f,.62f,.22f));
-                case "impuls": return new Profile(Style.Rapid,.069f,.31f,.060f,.011f,5,new Color(.15f,.74f,1f));
-                case "razlom": return new Profile(Style.Heavy,.087f,.43f,.079f,.012f,6,new Color(1f,.38f,.10f));
-                case "shmel": return new Profile(Style.Heavy,.078f,.49f,.077f,.010f,7,new Color(1f,.67f,.18f));
-                case "granit": return new Profile(Style.Grenade,.112f,.38f,.132f,.010f,6,new Color(1f,.35f,.08f));
+                case "vihr": return new Profile(Style.Heavy,.071f,.30f,.045f,.009f,4,new Color(.97f,.925f,.545f));
+                case "impuls": return new Profile(Style.Rapid,.069f,.31f,.060f,.011f,5,new Color(.396f,.89f,.98f));
+                case "razlom": return new Profile(Style.Heavy,.087f,.43f,.079f,.012f,6,new Color(.97f,.59f,1f));
+                case "shmel": return new Profile(Style.Rapid,.048f,.26f,.047f,.007f,4,new Color(1f,.84f,.46f));
+                case "granit": return new Profile(Style.Grenade,.112f,.38f,.132f,0f,6,new Color(1f,.443f,.32f));
                 case "peklo": return new Profile(Style.Flame,.089f,.54f,.125f,0,0,new Color(1f,.28f,.035f));
                 case "kriostaz": return new Profile(Style.Ice,.092f,.37f,.106f,.013f,8,new Color(.43f,.83f,1f));
                 case "plazmator": return new Profile(Style.Plasma,.106f,.41f,.112f,.021f,6,new Color(.87f,.29f,1f));
-                case "grozovoy-kontur": return new Profile(Style.Chain,.065f,.29f,.081f,.012f,6,new Color(.18f,1f,.58f));
-                case "relsa": return new Profile(Style.Rail,.077f,.55f,.110f,.016f,4,new Color(.53f,.76f,1f));
+                case "grozovoy-kontur": return new Profile(Style.Chain,.065f,.29f,.081f,.012f,6,new Color(.486f,1f,.675f));
+                case "relsa": return new Profile(Style.Rail,.077f,.55f,.110f,.016f,4,new Color(.565f,.97f,.82f));
                 default: return new Profile(Style.Pistol,.055f,.29f,.055f,.008f,4,Amber);
             }
         }
@@ -59,7 +59,7 @@ namespace SectorCrest.FullGame
             public GameObject go;
             public MeshRenderer renderer;
             public MeshFilter filter;
-            public readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
+            public MaterialPropertyBlock block;
             public Light light;
             public Vector3 start, end, size, sizeEnd;
             public Quaternion rotation;
@@ -69,7 +69,12 @@ namespace SectorCrest.FullGame
 
         Volume[] slots;
         Material material;
-        Mesh flashMesh, beamMesh, cloudMesh, splinterMesh;
+        Mesh flashMesh, beamMesh, cloudMesh, splinterMesh, ringMesh, helixMesh, domeMesh;
+        const int SprayCap=72, BeamCap=8;
+        Material sprayMaterial;
+        SpraySlot[] sprays;
+        BeamSlot[] beams;
+        int sprayCursor;
         int cursor;
 
         static CrestShotFx Get()
@@ -81,10 +86,15 @@ namespace SectorCrest.FullGame
             instance=new GameObject("Crest pooled muzzle volumes").AddComponent<CrestShotFx>();
             instance.material=new Material(shader){name="Shared Crest shot volume"};
             instance.slots=new Volume[Capacity];
+            instance.sprays=new SpraySlot[SprayCap]; instance.beams=new BeamSlot[BeamCap];
+            var sprayShader=Resources.Load<Shader>("SectorCrest/FullGame/WeaponVFX/CrestShotSpray");
+            if(sprayShader && sprayShader.isSupported)instance.sprayMaterial=new Material(sprayShader){name="Shared cross-plane weapon spray"};
             instance.flashMesh=Lathe("Star plume",12,flashZ,flashR,alphaCore,.20f);
             instance.beamMesh=Lathe("Tapered trace",8,lineZ,lineR,alphaLine,0);
             instance.cloudMesh=Lathe("Cloud volume",10,puffZ,puffR,alphaPuff,.085f);
             instance.splinterMesh=Lathe("Octahedral shard",4,lineZ,lineR,alphaLine,0);
+            instance.ringMesh=Ring(); instance.helixMesh=Helix();
+            instance.domeMesh=Lathe("Frost half dome",24,new[]{0f,.26f,.50f,.71f,.87f,.966f,1f},new[]{1f,.966f,.866f,.704f,.493f,.26f,0f},new[]{.75f,.63f,.50f,.38f,.25f,.19f,.15f},0);
             return instance;
         }
 
@@ -136,7 +146,7 @@ namespace SectorCrest.FullGame
                 renderer.lightProbeUsage=LightProbeUsage.Off;
                 renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
                 var filter=go.AddComponent<MeshFilter>();
-                v=slots[ix]=new Volume{go=go,t=go.transform,renderer=renderer,filter=filter};
+                v=slots[ix]=new Volume{go=go,t=go.transform,renderer=renderer,filter=filter,block=new MaterialPropertyBlock()};
             }
             v.go.layer=layer;
             v.go.SetActive(true);
@@ -192,6 +202,7 @@ namespace SectorCrest.FullGame
                 if(t>=1){if(v.light)v.light.enabled=false;v.go.SetActive(false);}
                 else Draw(v,Mathf.Max(0,t));
             }
+            TickSprays(); TickBeams();
         }
 
         void OnDestroy()
@@ -202,6 +213,9 @@ namespace SectorCrest.FullGame
             if(beamMesh)Destroy(beamMesh);
             if(cloudMesh)Destroy(cloudMesh);
             if(splinterMesh)Destroy(splinterMesh);
+            if(ringMesh)Destroy(ringMesh); if(helixMesh)Destroy(helixMesh); if(domeMesh)Destroy(domeMesh);
+            if(sprayMaterial)Destroy(sprayMaterial);
+            if(sprayAssets!=null)foreach(var a in sprayAssets)if(a!=null && a.mesh)Destroy(a.mesh);
         }
 
         static float Noise(int n)
@@ -225,13 +239,16 @@ namespace SectorCrest.FullGame
         public static void Burst(int index,Transform muzzle,Vector3 aim,Transform shooter)
         {
             if(!muzzle || (uint)index>=CrestData.WeaponIds.Length || aim.sqrMagnitude<.01f)return;
-            if(CrestData.WeaponIds[index]=="iskra" && CrestIskraFx.Burst(muzzle,aim,shooter))return;
-            var fx=Get();if(!fx)return;
+            var fx=Get();
             aim.Normalize();
             // The very first flash points out of the model's muzzle. World effects and traces
             // still converge along the direction/endpoint accepted by the host.
             Vector3 axis=Vector3.Dot(muzzle.forward,aim)>.69f ? muzzle.forward : aim;
-            fx.BurstAt(For(index),CrestData.Weapon(index),muzzle.position,
+            var p=For(index);
+            if(fx)fx.SprayAt(CrestData.WeaponIds[index],muzzle.position,axis,muzzle.gameObject.layer,p.length,p.radius*2.35f,p.seconds*1.25f,1f);
+            if(CrestData.WeaponIds[index]=="iskra" && CrestIskraFx.Burst(muzzle,aim,shooter))return;
+            if(!fx)return;
+            fx.BurstAt(p,CrestData.Weapon(index),muzzle.position,
                 muzzle.gameObject.layer,aim,axis,shooter);
         }
 
@@ -306,6 +323,8 @@ namespace SectorCrest.FullGame
                 Color tint=Color.Lerp(new Color(1f,.82f,.24f),new Color(.74f,.17f,.033f),t);
                 Emit(cloudMesh,layer,start,end-ray*old.z,ray,fresh,old,
                      Tone(tint,1.22f,.62f-.21f*t),.11f+.27f*t,fall:-.12f*t,spin:Noise(seed+16)*150,travel:.61f);
+                // Texture is an auxiliary layer on the existing short-range volume, not a ray.
+                if(i==count/3 || i==count-1)SprayAt("peklo",at+ray*Mathf.Max(.035f,extent*.62f),ray,layer,Mathf.Min(old.z,extent*.33f),w*1.7f,.12f+.10f*t,.40f);
             }
             float smokeRange=WallRange(at,aim,range*.63f,shooter);
             if(smokeRange>.24f)
@@ -314,7 +333,7 @@ namespace SectorCrest.FullGame
                     new Color(.25f,.19f,.17f,.20f),.42f,spin:82,travel:.62f);
         }
 
-        // Client-side view line converges on the authoritative endpoint; never substitutes for the raycast.
+        // Cosmetic lines use the host's actual endpoints. Primary shots still use the same gameplay RPC.
         public static void Trace(int index,Transform muzzle,Vector3 end)
         {
             if(!muzzle || (uint)index>=CrestData.WeaponIds.Length)return;
@@ -323,37 +342,229 @@ namespace SectorCrest.FullGame
             Vector3 at=muzzle.position,delta=end-at;
             float d=delta.magnitude;
             if(d<=.045f || !float.IsFinite(d))return;
-            fx.TraceAt(p,at,end,delta/d,d,muzzle.gameObject.layer);
+            fx.TraceAt(CrestData.WeaponIds[index],p,at,end,delta/d,d,muzzle.gameObject.layer);
         }
 
-        void TraceAt(Profile p,Vector3 at,Vector3 end,Vector3 aim,float distance,int layer)
+        void Segment(Vector3 a,Vector3 b,float width,Color tint,float seconds,int layer=0)
         {
-            if(p.style==Style.Rail || p.style==Style.Chain)
+            Vector3 d=b-a; float length=d.magnitude;if(length<.012f || !float.IsFinite(length))return;
+            var size=new Vector3(width,width,length);
+            Emit(beamMesh,layer,a,a,d,size,new Vector3(width*.37f,width*.37f,length),tint,Mathf.Clamp(seconds,.025f,.6f));
+        }
+        void Traveling(Vector3 at,Vector3 end,Vector3 aim,float length,float width,Color tint,float seconds,int layer,Mesh mesh=null,float spin=0)
+        {
+            float d=Vector3.Distance(at,end); if(d<.015f)return;
+            length=Mathf.Clamp(length,.006f,d); var shape=new Vector3(width,width,length);
+            Emit(mesh?mesh:beamMesh,layer,at,end-aim*length,aim,shape,shape,tint,seconds,spin:spin);
+        }
+        void Rail(Vector3 at,Vector3 end,Color tint,float width,float seconds,int layer)
+        {
+            Vector3 delta=end-at;float d=delta.magnitude;if(d<.04f || !float.IsFinite(d))return;
+            Vector3 aim=delta/d;
+            Segment(at,end,width,Tone(tint,2.1f,.9f),seconds,layer);
+            int count=Mathf.Clamp(Mathf.CeilToInt(d/6f),1,5);
+            for(int i=1;i<=count;i++)
             {
-                Emit(beamMesh,layer,at,at,aim,new Vector3(p.trace,p.trace,distance),
-                    new Vector3(p.trace*.32f,p.trace*.32f,distance),Tone(p.tint,1.9f,.83f),
-                    p.style==Style.Rail?.142f:.087f);
-                if(p.style==Style.Chain && distance>1.3f)
-                {
-                    Vector3 a=at;
-                    int salt=Time.frameCount*917+cursor*193;
-                    for(int i=1;i<=5;i++)
-                    {
-                        Vector3 b=Vector3.Lerp(at,end,i*.2f);
-                        if(i<5)b+=(Cone(aim,salt+i*47,.74f)-aim)*Mathf.Min(.46f,distance*.06f);
-                        Vector3 span=b-a;
-                        Emit(beamMesh,layer,a,a,span,new Vector3(.022f,.022f,span.magnitude),
-                            new Vector3(.009f,.009f,span.magnitude),Tone(p.tint,1.68f,.57f),.10f,spin:0);
-                        a=b;
-                    }
-                }
-                return;
+                Vector3 pos=Vector3.Lerp(at,end,i/(float)(count+1));float r=Mathf.Clamp(width*5,.07f,.19f);
+                Emit(ringMesh,layer,pos,pos,aim,new Vector3(r,r,r*.75f),new Vector3(r*2.2f,r*2.2f,r),Tone(tint,1.4f,.42f),seconds*1.25f);
             }
-            float l=Mathf.Min(distance*.7f,p.style==Style.Plasma?1.5f:p.style==Style.Shotgun?.76f:1.55f);
-            Vector3 size=new Vector3(p.trace,p.trace,l);
-            Emit(beamMesh,layer,at,end-aim*l,aim,size,size,
-                Tone(Color.Lerp(p.tint,White,.17f),p.style==Style.Plasma?2f:1.6f,.87f),
-                Mathf.Clamp(distance/(p.style==Style.Plasma?95:295),.047f,.22f));
+        }
+        void ArcBetween(Vector3 at,Vector3 end,Color tint,float width,float seconds,int layer=0)
+        {
+            Vector3 delta=end-at;float distance=delta.magnitude;if(distance<=.045f||!float.IsFinite(distance))return;
+            Vector3 aim=delta/distance;Vector3 preceding=at;
+            int salt=Time.frameCount*917+cursor*193;
+            int segments=Mathf.Clamp(Mathf.CeilToInt(distance/.55f),2,8);
+            for(int i=1;i<=segments;i++)
+            {
+                Vector3 next=Vector3.Lerp(at,end,i/(float)segments);
+                if(i<segments)next+=(Cone(aim,salt+i*47,.74f)-aim)*Mathf.Min(.26f,distance*.06f)*Mathf.Sin(Mathf.PI*i/segments);
+                Segment(preceding,next,width,Tone(tint,1.8f,.86f),seconds,layer);
+                preceding=next;
+            }
+        }
+        public static void Chain(Vector3 a,Vector3 b)
+        {var f=Get();if(f)f.ArcBetween(a,b,new Color(.486f,1f,.675f),.019f,.135f);}
+        void TraceAt(string id,Profile p,Vector3 at,Vector3 end,Vector3 aim,float d,int layer)
+        {
+            float seconds=Mathf.Clamp(d/245f,.065f,.21f);
+            var tint=Tone(p.tint,1.9f,.89f);
+            switch(id)
+            {
+                case "relsa": Rail(at,end,p.tint,.014f,.15f,layer); return;
+                case "grozovoy-kontur": ArcBetween(at,end,p.tint,.016f,.105f,layer); return;
+                case "iskra": Traveling(at,end,aim,Mathf.Min(d,.58f),.0045f,tint,seconds,layer); return;
+                case "shmel": Traveling(at,end,aim,Mathf.Min(d,.31f),.006f,tint,seconds*.82f,layer); return;
+                case "vihr": Traveling(at,end,aim,Mathf.Min(d,1.2f),.009f,tint,seconds*.92f,layer); return;
+                case "grom": Traveling(at,end,aim,Mathf.Min(d,.46f),.004f,tint,seconds*.82f,layer); return;
+                case "impuls":
+                    // Each segment travels within the accepted span; the cyan gaps are visual only.
+                    for(int i=0;i<4;i++)
+                    {
+                        float offset=d<.7f?d*.10f*i:.16f*i;
+                        if(offset>.65f*d)break;
+                        Vector3 finish=end-aim*offset;
+                        Traveling(at,finish,aim,Mathf.Min(d*.15f,.10f),i==0?.010f:.006f,Tone(p.tint,1.85f,.88f-i*.12f),seconds,layer);
+                    }
+                    return;
+                case "razlom":
+                    Traveling(at,end,aim,Mathf.Min(d,1.5f),.019f,tint,seconds,layer);
+                    Traveling(at,end,aim,Mathf.Min(d,1.5f),.033f,Tone(p.tint,1.65f,.7f),seconds,layer,helixMesh,200f);return;
+                case "plazmator":
+                    Traveling(at,end,aim,Mathf.Min(d,1.3f),.038f,Tone(p.tint,1.8f,.62f),seconds*1.25f,layer,cloudMesh);
+                    Traveling(at,end,aim,Mathf.Min(d,.24f),.055f,Tone(Color.Lerp(p.tint,Color.white,.63f),2.4f,.91f),seconds*1.25f,layer,flashMesh);
+                    return;
+                case "kriostaz":
+                    // Crystalline fragments and mist, no conventional bullet trace.
+                    float l=Mathf.Min(d,.75f);
+                    Traveling(at,end,aim,l,.035f,Tone(p.tint,1.1f,.42f),seconds*1.4f,layer,cloudMesh);
+                    Traveling(at,end,aim,Mathf.Min(d,.09f),.035f,Tone(p.tint,1.4f,.81f),seconds*1.4f,layer,splinterMesh,145f);
+                    return;
+            }
+        }
+        static Mesh Ring()
+        {
+            const int n=28,m=5;var v=new Vector3[n*m];var c=new Color[v.Length];var tr=new int[n*m*6];int t=0;
+            for(int i=0;i<n;i++)for(int j=0;j<m;j++)
+            {float a=i*2*Mathf.PI/n,b=j*2*Mathf.PI/m;float r=1+.09f*Mathf.Cos(b);int k=i*m+j;v[k]=new Vector3(Mathf.Cos(a)*r,Mathf.Sin(a)*r,.09f*Mathf.Sin(b));c[k]=new Color(1,1,1,.65f);int a1=((i+1)%n)*m+j,b1=((i+1)%n)*m+(j+1)%m,c1=i*m+(j+1)%m;tr[t++]=k;tr[t++]=a1;tr[t++]=c1;tr[t++]=c1;tr[t++]=a1;tr[t++]=b1;}
+            var mesh=new Mesh{name="Shot pressure ring",vertices=v,triangles=tr,colors=c};mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
+        }
+        static Mesh Helix()
+        {
+            const int n=32,m=5;var v=new Vector3[2*(n+1)*m];var c=new Color[v.Length];var tr=new int[2*n*m*6];int t=0;
+            for(int strand=0;strand<2;strand++)for(int i=0;i<=n;i++)for(int j=0;j<m;j++)
+            {float z=i/(float)n,a=z*6*Mathf.PI+strand*Mathf.PI,b=j*2*Mathf.PI/m;float radius=.24f+.76f*Mathf.Sin(Mathf.PI*z);float r=radius+.08f*Mathf.Cos(b);int k=(strand*(n+1)+i)*m+j;v[k]=new Vector3(Mathf.Cos(a)*r,Mathf.Sin(a)*r,z+.016f*Mathf.Sin(b));c[k]=new Color(1,1,1,.65f*Mathf.Sin(Mathf.PI*z));if(i==n)continue;int a1=k+m,b1=(strand*(n+1)+i+1)*m+(j+1)%m,c1=(strand*(n+1)+i)*m+(j+1)%m;tr[t++]=k;tr[t++]=a1;tr[t++]=c1;tr[t++]=c1;tr[t++]=a1;tr[t++]=b1;}
+            var mesh=new Mesh{name="Two intertwined ion strands",vertices=v,triangles=tr,colors=c};mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
+        }
+
+        // Approved alpha sprites: two crossed, spatial planes share the same texture and exact UV origin.
+        sealed class SpraySpec
+        {
+            public readonly string name;public readonly float x,y,extent,height;
+            public SpraySpec(string n,float x,float y,float extent,float height){name=n;this.x=x;this.y=y;this.extent=extent;this.height=height;}
+        }
+        static readonly SpraySpec[] spraySpecs={
+            new SpraySpec("iskra_A",0.24219f,0.4707f,0.335935f,0.175781f),
+            new SpraySpec("iskra_B",0.30078f,0.4707f,0.369142f,0.261719f),
+            new SpraySpec("shmel_A",0.23438f,0.47656f,0.410151f,0.255859f),
+            new SpraySpec("shmel_B",0.28516f,0.47461f,0.507809f,0.191406f),
+            new SpraySpec("impuls_A",0.20508f,0.47656f,0.593748f,0.335938f),
+            new SpraySpec("razlom_A",0.20117f,0.47656f,0.625002f,0.390625f),
+            new SpraySpec("vihr_A",0.23828f,0.5293f,0.505861f,0.351562f),
+            new SpraySpec("vihr_B",0.26367f,0.50586f,0.531252f,0.345703f),
+            new SpraySpec("grom_A",0.20703f,0.52148f,0.623048f,0.447266f),
+            new SpraySpec("grom_B",0.22656f,0.50781f,0.603518f,0.498047f),
+            new SpraySpec("relsa_A",0.21094f,0.51953f,0.593747f,0.283203f),
+            new SpraySpec("granit_A",0.20898f,0.52148f,0.599614f,0.318359f),
+            new SpraySpec("granit_B",0.24023f,0.50781f,0.582036f,0.314453f),
+            new SpraySpec("peklo_A",0.19141f,0.55273f,0.666012f,0.376953f),
+            new SpraySpec("peklo_B",0.20703f,0.52148f,0.658204f,0.390625f),
+            new SpraySpec("plazmator_A",0.19531f,0.55469f,0.656253f,0.455078f),
+            new SpraySpec("plazmator_B",0.23047f,0.52148f,0.617186f,0.373047f),
+            new SpraySpec("kriostaz_A",0.19727f,0.55664f,0.64648f,0.412109f),
+            new SpraySpec("kriostaz_B",0.21875f,0.52734f,0.642578f,0.419922f),
+            new SpraySpec("grozovoy-kontur_A",0.19141f,0.55664f,0.630856f,0.416016f),
+        };
+        sealed class SprayAsset { public Texture2D texture; public Mesh mesh; }
+        SprayAsset[] sprayAssets;
+        sealed class SpraySlot
+        {
+            public GameObject go; public Transform t; public MeshRenderer renderer; public MeshFilter filter;public MaterialPropertyBlock block;
+            public Vector3 size;public float born,life,opacity; public Texture2D texture;
+        }
+        static Mesh SprayCross(float px,float py)
+        {
+            var uv=new[]{new Vector2(0,0),new Vector2(1,0),new Vector2(1,1),new Vector2(0,1),new Vector2(0,0),new Vector2(1,0),new Vector2(1,1),new Vector2(0,1)};
+            var v=new Vector3[8];var c=new Color[8];for(int i=0;i<8;i++){float z=uv[i].x-px,h=uv[i].y-py;v[i]=i<4?new Vector3(0,h,z):new Vector3(h,0,z);c[i]=new Color(1,1,1,.62f);}
+            var m=new Mesh{name="Pivoted crossed spray",vertices=v,uv=uv,colors=c,triangles=new[]{0,1,2,0,2,3,4,5,6,4,6,7}};m.RecalculateBounds();return m;
+        }
+        void SprayAt(string id,Vector3 at,Vector3 aim,int layer,float length,float width,float seconds,float opacity)
+        {
+            if(!sprayMaterial || aim.sqrMagnitude<.001f || length<=0 || width<=0)return;
+            int a=-1,b=-1;for(int i=0;i<spraySpecs.Length;i++){var n=spraySpecs[i].name;if(n==id+"_A")a=i;else if(n==id+"_B")b=i;}if(a<0)return;
+            int index=b>=0 && (sprayCursor&1)!=0?b:a;
+            if(sprayAssets==null)sprayAssets=new SprayAsset[spraySpecs.Length];
+            var spec=spraySpecs[index];var asset=sprayAssets[index];
+            if(asset==null){var texture=Resources.Load<Texture2D>("SectorCrest/FullGame/WeaponVFX/Sprites/"+spec.name);if(!texture)return;asset=sprayAssets[index]=new SprayAsset{texture=texture,mesh=SprayCross(spec.x,spec.y)};}
+            int chosen=-1;for(int i=0;i<SprayCap;i++){int j=(sprayCursor+i)%SprayCap;if(sprays[j]==null || !sprays[j].go.activeSelf){chosen=j;break;}}
+            if(chosen<0)chosen=sprayCursor;sprayCursor=(chosen+1)%SprayCap;
+            var v=sprays[chosen];if(v==null)
+            {
+                var go=new GameObject("Pooled spatial spray");go.transform.SetParent(transform,false);var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=sprayMaterial;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.lightProbeUsage=LightProbeUsage.Off;renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
+                v=sprays[chosen]=new SpraySlot{go=go,t=go.transform,renderer=renderer,filter=go.AddComponent<MeshFilter>(),block=new MaterialPropertyBlock()};
+            }
+            v.go.layer=layer;v.go.SetActive(true);v.filter.sharedMesh=asset.mesh;v.texture=asset.texture;v.born=Time.time;v.life=Mathf.Clamp(seconds,.025f,.6f);v.opacity=opacity;
+            v.t.SetPositionAndRotation(at,Quaternion.FromToRotation(Vector3.forward,aim.normalized));
+            float transverse=width/Mathf.Max(.06f,spec.height);v.size=new Vector3(transverse,transverse,length/Mathf.Max(.06f,spec.extent));DrawSpray(v,0);
+        }
+        void DrawSpray(SpraySlot v,float age)
+        {
+            v.t.localScale=v.size*Mathf.Lerp(1f,1.22f,age);v.block.Clear();v.block.SetTexture(MainTexId,v.texture);v.block.SetColor(TintId,new Color(1.05f,1.05f,1.05f,v.opacity*(1-age)*(1-age)));v.renderer.SetPropertyBlock(v.block);
+        }
+        void TickSprays()
+        {
+            if(sprays==null)return;foreach(var v in sprays){if(v==null || !v.go.activeSelf)continue;float t=(Time.time-v.born)/v.life;if(t>=1)v.go.SetActive(false);else DrawSpray(v,Mathf.Max(0,t));}
+        }
+
+        // Continuous Plasmator presentation: one renewable slot per host-supplied source key.
+        sealed class BeamSlot
+        {
+            public int key; public bool active;public float until,life,phase,width;public GameObject go;public Transform[] t;public MeshRenderer[] renderer;public MaterialPropertyBlock block;
+        }
+        BeamSlot Beam(int key)
+        {
+            int index=-1;float oldest=float.PositiveInfinity;
+            for(int i=0;i<BeamCap;i++){var x=beams[i];if(x!=null && x.active && x.key==key)return x;if(x==null || !x.active){index=i;oldest=float.NegativeInfinity;}else if(x.until<oldest){oldest=x.until;index=i;}}
+            if(index<0)return null;
+            var v=beams[index];if(v==null)
+            {
+                var root=new GameObject("Pooled continuous plasma beam");root.transform.SetParent(transform,false);v=beams[index]=new BeamSlot{go=root,t=new Transform[3],renderer=new MeshRenderer[3],block=new MaterialPropertyBlock()};
+                for(int i=0;i<3;i++){var go=new GameObject("Beam layer");go.transform.SetParent(root.transform,false);v.t[i]=go.transform;var mf=go.AddComponent<MeshFilter>();mf.sharedMesh=i==2?helixMesh:beamMesh;var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;v.renderer[i]=r;}
+            }
+            v.key=key;v.active=true;v.go.SetActive(true);return v;
+        }
+        void RenewBeam(int key,Vector3 a,Vector3 b,float seconds,float width)
+        {
+            Vector3 delta=b-a;float d=delta.magnitude;if(d<.03f || !float.IsFinite(d))return;
+            var v=Beam(key);if(v==null)return;v.active=true;v.life=Mathf.Clamp(seconds,.055f,.35f);v.until=Time.time+v.life;v.width=Mathf.Clamp(width,.018f,.15f);
+            Quaternion rotation=Quaternion.FromToRotation(Vector3.forward,delta/d);v.go.transform.SetPositionAndRotation(a,rotation);
+            for(int i=0;i<3;i++){v.t[i].localPosition=Vector3.zero;v.t[i].localScale=new Vector3(v.width*(i==0?.38f:i==1?1.5f:2.4f),v.width*(i==0?.38f:i==1?1.5f:2.4f),d);}
+            DrawBeam(v,1);
+        }
+        void DrawBeam(BeamSlot v,float fade)
+        {
+            v.t[2].localRotation=Quaternion.AngleAxis(Time.time*450f,Vector3.forward);
+            for(int i=0;i<3;i++){Color c=i==0?new Color(2.4f,1.9f,3f,.96f):i==1?new Color(1.25f,.39f,2.2f,.62f):new Color(1.5f,.64f,2.7f,.74f);c.a*=fade;v.block.Clear();v.block.SetColor(TintId,c);v.renderer[i].SetPropertyBlock(v.block);}
+        }
+        void TickBeams()
+        {
+            if(beams==null)return;foreach(var v in beams){if(v==null || !v.active)continue;float remaining=v.until-Time.time;if(remaining<=0){v.active=false;v.go.SetActive(false);continue;}DrawBeam(v,Mathf.Clamp01(remaining/Mathf.Min(.055f,v.life)));}
+        }
+        public static void Secondary(int kind,Vector3 a,Vector3 b,int color,float seconds,float radius)
+        {
+            if(kind<190||kind>196)return;var fx=Get();if(!fx)return;fx.SecondaryAt(kind,a,b,color,seconds,radius);
+        }
+        void SecondaryAt(int kind,Vector3 a,Vector3 b,int color,float seconds,float radius)
+        {
+            if(!float.IsFinite(seconds)||!float.IsFinite(radius)||seconds<=0)return;
+            float r=Mathf.Clamp(radius,.018f,14f),life=Mathf.Clamp(seconds,.03f,12f);var tint=CrestData.Color(color);
+            switch(kind)
+            {
+                case 190:case 196:
+                    SprayAt("relsa",a,b,0,Mathf.Min(r,.36f),Mathf.Min(r*.5f,.12f),life,.69f);
+                    return;
+                case 191: Rail(a,b,tint,Mathf.Max(.026f,r),Mathf.Min(life,.45f),0);return;
+                case 193: ArcBetween(a,b,tint,Mathf.Max(.019f,r),Mathf.Min(life,.45f));return;
+                case 194: RenewBeam(color,a,b,life,r);return;
+                case 192:
+                case 195:
+                    // These meshes represent the host-confirmed field radius and lifetime. Both are decorative.
+                    var size=new Vector3(r,r,Mathf.Min(r*.6f,1.8f));
+                    Emit(domeMesh,0,a,a,Vector3.up,size,size,Tone(tint,1.2f,kind==192?.12f:.065f),life);
+                    var boundary=new Vector3(r*.915f,r*.915f,.42f);
+                    Emit(ringMesh,0,a+Vector3.up*.055f,a+Vector3.up*.055f,Vector3.up,boundary,boundary,Tone(tint,1.65f,.52f),life);
+                    return;
+            }
         }
     }
 }

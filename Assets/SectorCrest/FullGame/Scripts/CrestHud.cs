@@ -155,6 +155,18 @@ namespace SectorCrest.FullGame
             Text(W-104,y+3,75,"/ "+p.Reserves[slot],20,Muted,TextAnchor.MiddleLeft);
             string mode=p.AmmoMode.Value==1?"ИМПУЛЬС  "+p.PushCharges.Value:p.AmmoMode.Value==2?"ВЗРЫВ  "+p.BlastCharges.Value:"";
             if(p.Reloading.Value||mode!="")Text(W-215,y-42,200,p.Reloading.Value?"ПЕРЕЗАРЯДКА":mode,15,Gold);
+            string secondary="";
+            switch(ids[slot])
+            {
+                case "iskra":case "shmel":case "impuls":case "razlom":case "vihr":secondary="ПРИЦЕЛ";break;
+                case "grom":secondary="ДВОЙНОЙ ЗАЛП";break;
+                case "relsa":secondary="ЗАРЯД";break;
+                case "kriostaz":secondary="МОРОЗНОЙ КУПОЛ";break;
+                case "grozovoy-kontur":secondary="ГРОЗОВОЙ РАЗРЫВ";break;
+                case "plazmator":secondary="НЕПРЕРЫВНЫЙ ЛУЧ";break;
+                case "granit":secondary="ОПАСНАЯ ЗОНА";break;
+            }
+            if(secondary!="")Text(W/2-160,y-52,320,"ПКМ · "+secondary,13,p.IsAiming?Green:Muted);
         }
         void Stats(CrestPlayer me){
             float x=W/2-300,y=H/2-122;
@@ -210,8 +222,21 @@ namespace SectorCrest.FullGame
                     if(s.Phase.Value==6)Text(24,120,350,"УДЕРЖАНИЕ  "+Mathf.CeilToInt(s.Hold.Value)+" с",16,Gold,TextAnchor.MiddleLeft);
                 }
                 if(p.Alive){
-                    Box(cx-8,cy-1,5,2,White);Box(cx+3,cy-1,5,2,White);
-                    Box(cx-1,cy-8,2,5,White);Box(cx-1,cy+3,2,5,White);
+                    var appearance=p.GetComponent<CrestWeaponAppearance>();
+                    float aiming=appearance?Mathf.SmoothStep(0,1,appearance.AimBlend):(p.IsAiming?1:0);
+                    if(aiming<.98f)
+                    {
+                        float gap=Mathf.Lerp(8,3,aiming),length=Mathf.Lerp(5,2,aiming);
+                        Color reticle=new Color(1,1,1,1-aiming);
+                        Box(cx-gap,cy-1,length,2,reticle);Box(cx+gap-length,cy-1,length,2,reticle);
+                        Box(cx-1,cy-gap,2,length,reticle);Box(cx-1,cy+gap-length,2,length,reticle);
+                    }
+                    if(aiming>.30f)Box(cx-1,cy-1,2,2,new Color(Green.r,Green.g,Green.b,aiming));
+                    if(p.IsAiming && p.Selected.Value>=0 && p.Selected.Value<CrestData.WeaponIds.Length && CrestData.WeaponIds[p.Selected.Value]=="relsa")
+                    {
+                        float charge=Mathf.Clamp01(p.SecondaryCharge01);
+                        Box(cx-41,cy+18,82,5,Ink);Box(cx-40,cy+19,80*charge,3,charge>=.99f?Green:Gold);
+                    }
                     string nearby="";
                     if(!s.Campaign&&Vector3.Distance(p.transform.position,CrestSession.Siren)<2.5f)
                         nearby="СИРЕНА"+(s.Clock.Value<s.SirenCooldown.Value?"   "+Mathf.CeilToInt(s.SirenCooldown.Value-s.Clock.Value)+" с":"");

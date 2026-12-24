@@ -8,9 +8,13 @@
   "shotInterval": 0.61,
   "reloadTime": 1.2,
   "scatter": 0.11,
-  "pellets": 9,
+  "pellets": 16,
   "color": 16747088,
   "soundPitch": 68,
   "model": "assets/models/weapons/grom.glb",
-  "pattern": "shotgun"
+  "pattern": "shotgun",
+  "secondary": {
+    "cost": 2,
+    "cooldown": 1.15
+  }
 }

@@ -15,14 +15,14 @@ namespace SectorCrest.FullGame
             }return true;
         }
         public static Vector3[] Fire(CrestPlayer p,Vector3 from,Vector3 direction,int charges)=>Fire(p,from,direction,charges,out _,out _);
-        public static Vector3[] Fire(CrestPlayer p,Vector3 from,Vector3 direction,int charges,out byte surface,out Vector3 contact)
+        public static Vector3[] Fire(CrestPlayer p,Vector3 from,Vector3 direction,int charges,out byte surface,out Vector3 contact,float damageScale=1,bool granitZone=false)
         {
             surface=0;contact=from;
             CrestEnemy.Noise(from-Vector3.up*.65f,20);
-            var gun=p.Gun;float damage=gun["damage"].F()*(1+p.Level(5)*CrestData.Upgrade(5)["perLevel"].F());if(charges==2)damage+=CrestData.Load("config/ammo/blast.json")["extraDamage"].F(22);string type=gun["type"].S();int color=gun["color"].I(0xffcc66);
+            var gun=p.Gun;float damage=gun["damage"].F()*(1+p.Level(5)*CrestData.Upgrade(5)["perLevel"].F())*damageScale;if(charges==2)damage+=CrestData.Load("config/ammo/blast.json")["extraDamage"].F(22);string type=gun["type"].S();int color=gun["color"].I(0xffcc66);
             if(type=="grenade")
             {
-                CrestProjectile.Spawn(from,direction*gun["projectileSpeed"].F(23)+Vector3.up*gun["projectileLift"].F(2.1f),damage,gun["blastRadius"].F(3.65f),gun["projectileLifetime"].F(2.1f),false,p.transform,true,color,p,p.Selected.Value);return System.Array.Empty<Vector3>();
+                CrestProjectile.Spawn(from,direction*gun["projectileSpeed"].F(23)+Vector3.up*gun["projectileLift"].F(2.1f),damage,gun["blastRadius"].F(3.65f),gun["projectileLifetime"].F(2.1f),false,p.transform,true,color,p,p.Selected.Value,granitZone);return System.Array.Empty<Vector3>();
             }
             if(type=="flame")
             {
@@ -94,6 +94,46 @@ namespace SectorCrest.FullGame
             }
             return endpoints;
         }
+        // A held game ray uses the same server pose and first obstruction as ordinary fire;
+        // never applies the primary plasma explosion or stacks splash damage each tick.
+        public static Vector3 SecondaryBeam(CrestPlayer p,Vector3 from,Vector3 ray,J cfg,out byte surface,out Vector3 contact)
+        {
+            surface=0;contact=from;var gun=p.Gun;
+            float range=Mathf.Clamp(gun["range"].F(94)*cfg["rangeScale"].F(.62f),2,gun["range"].F(94));
+            float damage=gun["damage"].F()*(1+p.Level(5)*CrestData.Upgrade(5)["perLevel"].F())*cfg["damageScale"].F(.47f);
+            CrestEnemy.Noise(from-Vector3.up*.65f,20);
+            var hits=CrestAnatomy.Cast(from,ray,range,p.transform);float first=hits.Count>0?hits[0].distance:range;
+            bool chainHit=CrestEnemy.TraceHookChain(from,ray,range,out var hooker,out var chainDistance,out var chainPoint);
+            if(CrestEnemy.ShootModule(from,ray,chainHit?Mathf.Min(first,chainDistance):first,damage,out var part))
+            {surface=2;contact=part;return part;}
+            if(chainHit && chainDistance<first && hooker && hooker.IsHookActive)
+            {hooker.BreakHookAt(chainPoint);surface=2;contact=chainPoint;return chainPoint;}
+            if(hits.Count==0)return from+ray*range;
+            var hit=hits[0];contact=hit.point;var enemy=hit.enemy;
+            if(enemy && enemy.Alive)
+            {
+                surface=(byte)(hit.zone==8?2:enemy.Id=="shield-heavy" && hit.zone==1?4:enemy.Id=="biohead" && (hit.zone==6 || hit.zone==7)?5:1);
+                enemy.Strike(hit.zone,damage,ray,hit.point,p,1,hit.distance,false,hit.reservoir);
+            }
+            else {surface=3;var other=hit.other?hit.other.GetComponentInParent<CrestPlayer>():null;if(other && other!=p && CrestData.Load("config/network.json")["friendlyFire"].B())other.Hurt(damage,false);}
+            return hit.point;
+        }
+        public static void SecondaryStorm(CrestPlayer p,Vector3 from,J cfg)
+        {
+            float radius=Mathf.Clamp(cfg["radius"].F(5.2f),1,12);int cap=Mathf.Clamp(cfg["maxTargets"].I(5),1,12);
+            float damage=p.Gun["damage"].F()*(1+p.Level(5)*CrestData.Upgrade(5)["perLevel"].F())*cfg["damageScale"].F(.85f);
+            var candidates=new List<CrestEnemy>();
+            foreach(var e in CrestEnemy.All)if(e && e.Alive && (e.transform.position-from).sqrMagnitude<radius*radius && Visible(from,e.transform.position,p.transform))candidates.Add(e);
+            candidates.Sort((a,b)=>(a.transform.position-from).sqrMagnitude.CompareTo((b.transform.position-from).sqrMagnitude));
+            CrestEnemy.Noise(from-Vector3.up*.65f,20);
+            for(int i=0;i<Mathf.Min(cap,candidates.Count);i++)
+            {
+                var e=candidates[i];if(!e || !e.Alive)continue;Vector3 at=e.transform.position;
+                // The radial ability is an area effect, not a fictional front-facing shot or extra pellet.
+                CrestSession.Instance.Effect(193,from,at,0x7cffac,.24f,.025f);
+                e.Hurt(damage,(at-from).normalized,false,false,source:p);if(e && e.Alive)e.Push((at-from).normalized*cfg["push"].F(3.2f));
+            }
+        }
         static void Chain(CrestPlayer shooter,CrestEnemy first,int jumps,float range,float damage,float drop)
         {
             var seen=new HashSet<CrestEnemy>{first};Vector3 last=first.transform.position;
@@ -101,7 +141,7 @@ namespace SectorCrest.FullGame
             {
                 CrestEnemy target=null;float best=range*range;
                 foreach(var e in CrestEnemy.All)if(e && e.Alive && !seen.Contains(e) && (e.transform.position-last).sqrMagnitude<best && Visible(last,e.transform.position)){target=e;best=(e.transform.position-last).sqrMagnitude;}
-                if(!target)break;seen.Add(target);CrestSession.Instance.Line(last,target.transform.position,0x66ccff);target.Hurt(Mathf.Max(1,damage-i*drop),target.transform.position-last,false,false,source:shooter);last=target.transform.position;
+                if(!target)break;seen.Add(target);CrestSession.Instance.Effect(193,last,target.transform.position,0x7cffac,.18f,.025f);target.Hurt(Mathf.Max(1,damage-i*drop),target.transform.position-last,false,false,source:shooter);last=target.transform.position;
             }
         }
         public static void Explosion(Vector3 at,float radius,float damage,bool hurtPlayers,Transform ignore=null,int color=0xff7944,CrestPlayer credit=null,bool bomberFx=false,bool grenadeSound=false)

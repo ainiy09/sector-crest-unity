@@ -18,6 +18,8 @@ namespace SectorCrest.FullGame
         AudioSource audioSource;float ambientAt,hasteUntil;
         float guardUntil;
         public NetworkVariable<bool> Guarding=new NetworkVariable<bool>(false);
+        // Presentation only; burn damage, timing and source remain the original server fields.
+        public NetworkVariable<bool> Burning=new NetworkVariable<bool>(false);
         bool CanStavenGuard => (LostParts.Value&48)==0 &&
             (Id=="shield-heavy" || (Id=="shield" && Shield.Value>0 && (LostParts.Value&(1<<3))==0));
         void Guard()
@@ -64,11 +66,13 @@ namespace SectorCrest.FullGame
         void Update()
         {
             if(!IsSpawned || !initialized)return;Visual();
+            if(Burning.Value && Alive)CrestBurnVisual.Ensure();
             if(Encounter){
                 if(Alive)EncounterView();
                 else if(markers[0] || markers[1] || markers[2] || markers[3])ClearEncounter();
             }
             if(!IsServer)return;
+            if(Burning.Value && (!Alive || Time.time>=burnUntil))Burning.Value=false;
             if(Guarding.Value && (dying || Time.time>=guardUntil || !CanStavenGuard))Guarding.Value=false;
             // Do not turn the plate away from the shooter while following a curved NavMesh path.
             if((Id=="shield" || Id=="shield-heavy") && agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink && agent.updatePosition)agent.updateRotation=!Guarding.Value;
@@ -551,7 +555,8 @@ namespace SectorCrest.FullGame
         public void Push(Vector3 impulse){if(IsServer && !Boss)push=Vector3.ClampMagnitude(push+impulse*CrestPace.Live(Profile)*(Id=="runner"?1.45f:1),Id=="runner"?10:7.6f);}
         public void Freeze(float seconds){if(IsServer)freezeUntil=Mathf.Max(freezeUntil,Time.time+seconds);}
         CrestPlayer burnSource;
-        public void Burn(float seconds,float damage,float interval,CrestPlayer owner=null){if(IsServer){burnSource=owner;burnUntil=Time.time+seconds;burnDamage=damage;burnInterval=interval;}}
+        public void Burn(float seconds,float damage,float interval,CrestPlayer owner=null){if(IsServer){burnSource=owner;burnUntil=Time.time+seconds;burnDamage=damage;burnInterval=interval;
+            bool visible=Alive && Time.time<burnUntil;if(Burning.Value!=visible)Burning.Value=visible;}}
         public bool Crawling=>(LostParts.Value&48)!=0;
         public CrestAnatomy Anatomy;
         public NetworkVariable<int> LostParts=new NetworkVariable<int>(0);
@@ -650,7 +655,7 @@ namespace SectorCrest.FullGame
             if(HP.Value<=0)
             {
                 if(Id=="bomber")explosive=detonated||ruptured;
-                dying=true;Modules.Value=0;Exposed.Value=false;ClearEncounter();busy=false;StopAllCoroutines();if(agent.enabled)agent.enabled=false;hitbox.enabled=false;SetAction(head || explosive?5:4);push=CrestData.Load("config/physics.json")["enabled"].B(true)?Vector3.zero:direction.normalized*(Id=="brute" || Boss?0:Id=="runner"?5:2);deadUntil=Time.time+(detonated?.42f:8);CrestSession.Instance.Kills.Value++;
+                dying=true;if(Burning.Value)Burning.Value=false;Modules.Value=0;Exposed.Value=false;ClearEncounter();busy=false;StopAllCoroutines();if(agent.enabled)agent.enabled=false;hitbox.enabled=false;SetAction(head || explosive?5:4);push=CrestData.Load("config/physics.json")["enabled"].B(true)?Vector3.zero:direction.normalized*(Id=="brute" || Boss?0:Id=="runner"?5:2);deadUntil=Time.time+(detonated?.42f:8);CrestSession.Instance.Kills.Value++;
                 if(detonated && !CrestData.Load("config/physics.json")["enabled"].B(true))CrestSession.Instance.Effect(7,transform.position,Vector3.zero,0xb71424,1,Height);
                 if(detonated)CrestCombat.Explosion(transform.position,Ability["blastRadius"].F(3.85f)*1.3f,Ability["blastDamage"].F(43)*1.23f,true,transform,credit:source,bomberFx:true);
                 if(Id=="healer-bug" && Variant.Value!=9)CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["cloudRadius"].F(3),Ability["cloudDuration"].F(7),Ability["cloudDamage"].F(9),Ability["healPerSecond"].F(50));

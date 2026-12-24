@@ -398,6 +398,22 @@ namespace SectorCrest.FullGame
             }
             return Node("mixamorig"+key)??Node(key);
         }
+        // Cosmetic fire anchors are sampled after the final animation/IK pose.
+        internal bool BurnAnchors(out Vector3 middle,out Vector3 left,out Vector3 right)
+        {
+            middle=left=right=transform.position;
+            if(!actor || !actor.Alive || !model || !motion || !motion.gameObject.activeInHierarchy || physicsStarted)return false;
+            float h=Mathf.Max(.35f,actor.Height);
+            Vector3 center=actor.Crawling?motion.position+Vector3.up*h*.20f:motion.position+motion.up*h*.56f;
+            var spine=Joint("Spine2")??Joint("Spine1")??Joint("Spine");
+            // Some creatures have no humanoid naming. The fitted visual holder is still posed.
+            if(spine && spine.gameObject.activeInHierarchy)center=spine.position;
+            Vector3 side=motion.right*h*.15f;
+            middle=center;left=center-side;right=center+side;
+            if((actor.LostParts.Value&(1<<2))==0){var shoulder=Joint("LeftArm");if(shoulder && shoulder.gameObject.activeInHierarchy)left=Vector3.Lerp(center,shoulder.position,.82f);}
+            if((actor.LostParts.Value&(1<<3))==0){var shoulder=Joint("RightArm");if(shoulder && shoulder.gameObject.activeInHierarchy)right=Vector3.Lerp(center,shoulder.position,.82f);}
+            return true;
+        }
         void AimJoint(Transform joint,Transform end,Vector3 desired,float mix)
         {
             if(!joint || !end)return;
