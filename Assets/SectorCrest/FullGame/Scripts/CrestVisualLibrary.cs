@@ -71,8 +71,9 @@ namespace SectorCrest.FullGame
                     {
                         if(!snapshot)snapshot=new Mesh();snapshot.Clear();
                         // localBounds may include animation envelopes and is not the posed mesh.
-                        // Scale is applied once by localToWorldMatrix, never baked a second time.
-                        skin.BakeMesh(snapshot,false);vertices.Clear();snapshot.GetVertices(vertices);
+                        // The pose helper compensates renderer scale, then the matrix applies it exactly once.
+                        var reference=new CrestPoseCoordinates.Reference(skin,skin.sharedMesh);bool verified=false,manual=false;
+                        CrestPoseCoordinates.BakeVerified(skin,snapshot,reference,ref verified,ref manual);vertices.Clear();snapshot.GetVertices(vertices);
                         foreach(var vertex in vertices)Include(ref measured,ref hasPoint,matrix.MultiplyPoint3x4(vertex));
                     }
                     else

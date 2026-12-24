@@ -30,6 +30,8 @@ namespace SectorCrest.FullGame
             bool oldPhase=phaseTwo,wasPaused=paused;
             paused=false;Rate();
             var log=new System.Text.StringBuilder();
+            log.AppendLine(CrestPoseCoordinates.ContractReport);
+            if(!CrestPoseCoordinates.ContractOK)warnings++;
             try{
                 for(int k=0;k<CrestData.MobIds.Length && scanning;k++){
                     string id=CrestData.MobIds[k];
@@ -40,7 +42,7 @@ namespace SectorCrest.FullGame
                         for(int phase=0;phase<(k>=CrestData.MobCount?2:1) && scanning;phase++){
                             kind=k;phaseTwo=phase==1;CrestReinforcements.choice=v;
                             mode=0;ResetTarget();
-                            foreach(int sample in new[]{0,2,3}){
+                            foreach(int sample in new[]{0,1,2,3,4,5,6}){
                                 mode=sample;started=Time.time;lane=4;
                                 yield return new WaitForSecondsRealtime(.32f);
                                 yield return new WaitForEndOfFrame();

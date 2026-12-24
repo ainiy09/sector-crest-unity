@@ -156,7 +156,7 @@ namespace SectorCrest.FullGame
             {
                 if(!renderer.sharedMesh)continue;
                 if(renderer.gameObject.name=="Crest - wound surface"){priorCaps.Add(renderer);continue;}
-                var baked=new Mesh();renderer.BakeMesh(baked,true);
+                var baked=new Mesh();CrestPoseCoordinates.BakeLocal(renderer,baked);
                 var vertices=baked.vertices;var uv=baked.uv;var normals=baked.normals;
                 var toLocal=transform.worldToLocalMatrix*renderer.transform.localToWorldMatrix;
                 for(int index=0;index<vertices.Length;index++)vertices[index]=toLocal.MultiplyPoint3x4(vertices[index]);
@@ -217,7 +217,7 @@ namespace SectorCrest.FullGame
                 foreach(var cap in priorCaps)
                 {
                     if(!cap || !cap.sharedMesh)continue;
-                    var baked=new Mesh();cap.BakeMesh(baked,true);
+                    var baked=new Mesh();CrestPoseCoordinates.BakeLocal(cap,baked);
                     Vector3[] v=baked.vertices;if(v.Length==0){Destroy(baked);continue;}
                     var matrix=transform.worldToLocalMatrix*cap.transform.localToWorldMatrix;
                     Vector3 center=Vector3.zero;

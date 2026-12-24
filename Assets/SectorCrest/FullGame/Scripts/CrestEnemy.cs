@@ -556,6 +556,8 @@ namespace SectorCrest.FullGame
         {
             if(Id=="crusher" && Modules.Value!=0)return;
             if(!IsServer || !Alive || zone<0 || zone>=injuries.Length)return;
+            // Mimics always have a single body damage zone, even for stale/legacy callers.
+            if(Id.StartsWith("mimic",System.StringComparison.Ordinal))zone=0;
             if(shooter){aggressor=shooter;revengeUntil=Time.time+3;nextSense=0;}
             if(zone==8 && Shield.Value>0){Shield.Value=Mathf.Max(0,Shield.Value-damage);Guard();CrestSession.Instance.Effect(5,point,direction,0xffdd88,.18f,.18f);return;}
             if(zone==8 || (LostParts.Value&(1<<zone))!=0)return;

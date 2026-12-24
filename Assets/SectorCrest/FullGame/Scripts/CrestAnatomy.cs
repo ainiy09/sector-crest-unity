@@ -33,12 +33,19 @@ namespace SectorCrest.FullGame
             public MeshFilter proxy;
             public int overlayMask=-1;
             public int[] mapping;
+            internal CrestPoseCoordinates.Reference poseReference;
+            public bool poseVerified,poseManual;
             public Vector3[] display;
             public void Pose()
             {
                 if(frame==Time.frameCount)return;
                 frame=Time.frameCount;
-                if(skin){skin.BakeMesh(baked,false);baked.RecalculateBounds();vertices=baked.vertices;}
+                if(skin)
+                {
+                    if(poseReference==null)poseReference=new CrestPoseCoordinates.Reference(skin,original);
+                    CrestPoseCoordinates.BakeVerified(skin,baked,poseReference,ref poseVerified,ref poseManual);
+                    baked.RecalculateBounds();vertices=baked.vertices;
+                }
             }
         }
         readonly List<Surface> surfaces=new List<Surface>();
@@ -46,6 +53,7 @@ namespace SectorCrest.FullGame
         CrestEnemy actor;
         int removed,emitted;
         Transform rig;
+        bool wholeBody;
         CrestVariantHitboxes variantHitboxes;
         internal Transform VariantHitBone(int zone,Vector3 point)=>variantHitboxes?.ClosestBone(zone,point);
         static readonly List<GameObject> pieces=new List<GameObject>();
@@ -53,7 +61,7 @@ namespace SectorCrest.FullGame
         public static void ClearPieces(){foreach(var g in pieces)if(g)Destroy(g);pieces.Clear();CrestGoreFx.ClearAll();}
         public void Setup(CrestEnemy enemy,Transform model,Transform shield,GameObject disguise)
         {
-            actor=enemy;rig=model;
+            actor=enemy;rig=model;wholeBody=actor.Id.StartsWith("mimic",System.StringComparison.Ordinal);
             
             foreach(var t in rig.GetComponentsInChildren<Transform>(true))
             {
@@ -73,14 +81,15 @@ namespace SectorCrest.FullGame
                     if(n==skeleton["head"].S())z=1;
                     foreach(var bone in skeleton["head"].Items)if(n==bone.S())z=1;
                 }
-                if(z!=0)zones[t]=z;
+                if(z!=0 && !wholeBody)zones[t]=z;
             }
             int profile=actor.Variant.Value>0?actor.Variant.Value:CrestRoster.Slot(actor.Id);
-            if(profile>0 && actor.Extra!=null)variantHitboxes=CrestVariantHitboxes.Bind(profile,rig,zones);
+            if(!wholeBody && profile>0 && actor.Extra!=null)variantHitboxes=CrestVariantHitboxes.Bind(profile,rig,zones);
             Register(rig,-1);if(shield)Register(shield,8);if(disguise)Register(disguise.transform,0);
         }
         int Zone(Transform t)
         {
+            if(wholeBody)return 0;
             for(;t && t!=rig.parent;t=t.parent)if(zones.TryGetValue(t,out int z))return z;
             return actor.Id=="biohead"?1:0;
         }
@@ -91,7 +100,8 @@ namespace SectorCrest.FullGame
                 var skin=r as SkinnedMeshRenderer;var filter=r.GetComponent<MeshFilter>();
                 Mesh mesh=skin?skin.sharedMesh:filter?filter.sharedMesh:null;if(!mesh)continue;
                 var s=new Surface{renderer=r,skin=skin,original=mesh,constant=forced>=0?forced:Zone(r.transform)};
-                if(skin)s.baked=new Mesh();else if(mesh.isReadable)s.vertices=mesh.vertices;
+                if(skin)s.baked=new Mesh();
+                else if(mesh.isReadable)s.vertices=mesh.vertices;
                 else
                 {
                     // Static read-protected imports (shield, disguised pickup) can still be raycast using their mesh.
@@ -141,10 +151,10 @@ namespace SectorCrest.FullGame
             if(reusable && topology.TryGetValue(key,out var saved)){
                 s.triangles=saved.triangles;s.regions=saved.regions;return;
             }
-            Mesh source=s.skin?s.baked:s.original;
+            Mesh source=s.original.isReadable?s.original:s.skin?s.baked:s.original;
             s.triangles=new int[source.subMeshCount][];s.regions=new int[source.subMeshCount][];
             int[] labels=null;
-            if(s.skin && zones.Count>0)
+            if(s.skin && !wholeBody && zones.Count>0)
             {
                 labels=new int[s.vertices.Length];var bones=s.skin.bones;
                 var weights=s.original.isReadable?s.original.boneWeights:null;
@@ -282,6 +292,7 @@ namespace SectorCrest.FullGame
             }
             for(int sub=0;sub<s.triangles.Length;sub++)s.cut.SetTriangles(Filter(s,sub,-1),sub,false);
             if(!s.proxy)s.skin.sharedMesh=s.cut;
+            s.frame=-1;
         }
         Vector3[] WoundRest(Surface s)
         {
@@ -535,15 +546,33 @@ namespace SectorCrest.FullGame
             foreach(var s in surfaces)if(s.skin)s.frame=-1;
         }
         public string Probe(){
-            int checkedMeshes=0, tests=0, hits=0, bad=0;
+            int checkedMeshes=0, tests=0, hits=0, bad=0, refs=0, noRefs=0, manual=0;float maxError=0;
             var parts=new HashSet<int>();
             foreach(var s in surfaces){
                 if(!Visible(s) || s.query)continue;
+                if(s.skin)s.frame=-1;
                 Prepare(s);checkedMeshes++;
                 foreach(var group in s.regions)foreach(int part in group)parts.Add(part);
                 if(s.vertices==null || s.vertices.Length==0){bad++;continue;}
 
                 var tr=s.renderer.transform;
+                if(s.skin)
+                {
+                    if(s.poseReference!=null && s.poseReference.Valid)
+                    {
+                        float error=s.poseReference.ErrorWorld(s.vertices);if(error>=0){refs++;maxError=Mathf.Max(maxError,error);
+                        if(error>.002f+.001f*s.renderer.bounds.size.magnitude)bad++;}
+                        else noRefs++;
+                    }
+                    else noRefs++;
+                    if(s.poseManual)manual++;
+                    var worldBounds=new Bounds(tr.TransformPoint(s.vertices[0]),Vector3.zero);
+                    foreach(var local in s.vertices)worldBounds.Encapsulate(tr.TransformPoint(local));
+                    // A renderer's culling envelope can be deliberately larger than the pose.
+                    // Only gross OUTSIDE bounds are suspect; compare to the independent visible renderer.
+                    var visibleBounds=s.renderer.bounds;visibleBounds.Expand(Mathf.Max(.12f,actor.Height*.25f));
+                    if(!visibleBounds.Contains(worldBounds.min) || !visibleBounds.Contains(worldBounds.max))bad++;
+                }
                 foreach(var v in s.vertices)if(float.IsInfinity(v.sqrMagnitude)||float.IsNaN(v.sqrMagnitude)){bad++;break;}
                 foreach(var axis in new[]{Vector3.forward,Vector3.back,Vector3.left,Vector3.right}){
 
@@ -552,12 +581,16 @@ namespace SectorCrest.FullGame
                         var at=tr.TransformPoint(s.vertices[i*s.vertices.Length/4]);
                         var ray=new Ray(at-axis*actor.Height*3,axis);
                         tests++;
-                        if(Trace(ray,actor.Height*6,out var h) && h.zone>=0 && h.zone<Names.Length &&
+                        if(Trace(ray,actor.Height*6,out var h) && h.zone>=0 && h.zone<Names.Length && (removed&(1<<h.zone))==0 &&
                            (h.point-ray.GetPoint(h.distance)).sqrMagnitude<.00001f)hits++;
                     }
                 }
             }
-            return (checkedMeshes>0 && hits>0 && bad==0?"OK":"CHECK")+" meshes="+checkedMeshes+" zones="+parts.Count+" rays="+hits+"/"+tests+" bad="+bad;
+            if(wholeBody && (parts.Count!=1 || !parts.Contains(0)))bad++;
+            bool contract=CrestPoseCoordinates.ContractOK;
+            return (checkedMeshes>0 && hits>0 && bad==0 && contract?"OK":"CHECK")+" meshes="+checkedMeshes+
+                " zones="+parts.Count+" rays="+hits+"/"+tests+" bad="+bad+" independent="+refs+" noRef="+noRefs+
+                " maxPoseError="+maxError.ToString("F5")+"m manual="+manual+(noRefs>0?" [read-protected: contract/bounds only]":"");
         }
         public void DrawZones(Camera camera)
         {
@@ -602,5 +635,191 @@ namespace SectorCrest.FullGame
             if(actor.Revealed.Value && CrestPhysicsLab.Current && CrestPhysicsLab.Current.wires)variantHitboxes?.Draw(camera,removed);
         }
         void OnDestroy(){foreach(var s in surfaces){DestroyCap(s);if(s.baked)Destroy(s.baked);if(s.cut)Destroy(s.cut);if(s.overlay)Destroy(s.overlay);}}
+    }
+}
+
+namespace SectorCrest.FullGame
+{
+    using System;
+    using System.Collections.Generic;
+    using UnityEngine;
+    // All consumers expect renderer-local vertices and transform them to world exactly once.
+    // Unity 6000.3 documents useScale=true as compensation, not inclusion. A tiny runtime
+    // fixture also verifies the installed editor/player semantics rather than trusting a
+    // parameter name or a raycast against the very same (possibly mis-scaled) mesh.
+    internal static class CrestPoseCoordinates
+    {
+        static bool checkedEngine, compensate=true, contractOk;
+        static string report="not tested";
+        sealed class BindData
+        {
+            public Vector3[] vertices;
+            public BoneWeight[] weights;
+            public Matrix4x4[] bindposes;
+        }
+        // Immutable mesh data shared by all live instances of a prefab.
+        static readonly Dictionary<Mesh,BindData> sources=new Dictionary<Mesh,BindData>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset(){checkedEngine=false;compensate=true;contractOk=false;report="not tested";sources.Clear();}
+        static void Drop(UnityEngine.Object o)
+        {
+            if(!o)return;
+            if(Application.isPlaying)UnityEngine.Object.Destroy(o);
+            else UnityEngine.Object.DestroyImmediate(o);
+        }
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Tools/Sector Crest/Hitboxes - Check pose scale")]
+        static void CheckInEditor()
+        {
+            checkedEngine=false;CheckEngine();
+            if(contractOk)Debug.Log("[SC] "+report);else Debug.LogError("[SC] "+report);
+        }
+#endif
+        public static string ContractReport{get{CheckEngine();return report;}}
+        public static bool ContractOK{get{CheckEngine();return contractOk;}}
+        static void CheckEngine()
+        {
+            if(checkedEngine)return;
+            checkedEngine=true;
+            GameObject root=null;Mesh source=null,a=null,b=null;
+            try
+            {
+                root=new GameObject("Crest - pose scale probe"){hideFlags=HideFlags.HideAndDontSave,layer=2};
+                var go=new GameObject("Renderer"){hideFlags=HideFlags.HideAndDontSave};
+                go.transform.SetParent(root.transform,false);
+                go.transform.localRotation=Quaternion.Euler(12,21,7);
+                var joint=new GameObject("Joint"){hideFlags=HideFlags.HideAndDontSave};
+                joint.transform.SetParent(go.transform,false);
+                var skin=go.AddComponent<SkinnedMeshRenderer>();
+                skin.forceRenderingOff=true;skin.updateWhenOffscreen=true;skin.quality=SkinQuality.Bone4;
+                var rest=new[]{new Vector3(.1f,.2f,.3f),new Vector3(.7f,-.2f,.1f),new Vector3(-.2f,.9f,.4f)};
+                source=new Mesh{name="Crest pose contract"};source.vertices=rest;source.triangles=new[]{0,1,2};
+                source.RecalculateNormals();source.RecalculateBounds();
+                source.bindposes=new[]{joint.transform.worldToLocalMatrix*go.transform.localToWorldMatrix};
+                var weight=new BoneWeight{boneIndex0=0,weight0=1};source.boneWeights=new[]{weight,weight,weight};
+                skin.sharedMesh=source;skin.bones=new[]{joint.transform};skin.rootBone=joint.transform;
+                joint.transform.localPosition=new Vector3(.13f,.08f,-.21f);joint.transform.localRotation=Quaternion.Euler(11,27,6);
+                a=new Mesh();b=new Mesh();float yes=0,no=0;
+                foreach(float scale in new[]{.29f,3.7f})
+                {
+                    root.transform.SetPositionAndRotation(new Vector3(3,-2,7),Quaternion.Euler(9,53,4));
+                    root.transform.localScale=Vector3.one*scale;
+                    var m=go.transform.worldToLocalMatrix*joint.transform.localToWorldMatrix*source.bindposes[0];
+                    skin.BakeMesh(a,true);skin.BakeMesh(b,false);
+                    var av=a.vertices;var bv=b.vertices;
+                    if(av.Length!=rest.Length || bv.Length!=rest.Length)throw new InvalidOperationException("unexpected pose fixture vertex count");
+                    for(int i=0;i<rest.Length;i++)
+                    {
+                        var expected=m.MultiplyPoint3x4(rest[i]);
+                        yes=Mathf.Max(yes,(av[i]-expected).magnitude);
+                        no=Mathf.Max(no,(bv[i]-expected).magnitude);
+                    }
+                }
+                compensate=yes<=no;contractOk=Mathf.Min(yes,no)<.001f;
+                if(!contractOk)compensate=true;
+                report=(contractOk?"OK":"CHECK")+" scale fixture; true="+yes.ToString("F6")+", false="+no.ToString("F6")+
+                    ", selected="+compensate;
+                if(!contractOk)Debug.LogWarning("[SC] "+report);
+            }
+            catch(Exception e){compensate=true;contractOk=false;report="CHECK scale fixture: "+e.Message;Debug.LogWarning("[SC] "+report);}
+            finally{if(root)root.SetActive(false);Drop(root);Drop(source);Drop(a);Drop(b);}
+        }
+        public static void BakeLocal(SkinnedMeshRenderer skin,Mesh target)
+        {
+            CheckEngine();skin.BakeMesh(target,compensate);
+        }
+        // Independent renderer-local skinning formula. Current enemy GLBs contain JOINTS_0 /
+        // WEIGHTS_0 only (up to 4 influences), no morph targets. Used only on demand for the
+        // first surface pose and explicit QA; full C# skinning is a rare recovery path.
+        internal sealed class Reference
+        {
+            readonly SkinnedMeshRenderer skin;
+            readonly Vector3[] rest;
+            readonly BoneWeight[] weights;
+            readonly Matrix4x4[] bind;
+            readonly Transform[] bones;
+            readonly Matrix4x4[] matrices;
+            Vector3[] corrected;
+            public bool Valid{get;}
+            public Reference(SkinnedMeshRenderer renderer,Mesh source)
+            {
+                skin=renderer;
+                if(!skin || !source || !source.isReadable || source.blendShapeCount!=0)return;
+                try
+                {
+                    if(!sources.TryGetValue(source,out var data))
+                    {
+                        data=new BindData{vertices=source.vertices,weights=source.boneWeights,bindposes=source.bindposes};
+                        sources.Add(source,data);
+                    }
+                    rest=data.vertices;weights=data.weights;bind=data.bindposes;bones=skin.bones;
+                    if(rest.Length==0 || weights.Length!=rest.Length || bind.Length!=bones.Length || bones.Length==0)return;
+                    foreach(var b in bones)if(!b)return;
+                    matrices=new Matrix4x4[bones.Length];Valid=true;
+                }catch(Exception){Valid=false;}
+            }
+            bool Ready()
+            {
+                if(!Valid || !skin)return false;
+                var inverse=skin.transform.worldToLocalMatrix;
+                for(int i=0;i<bones.Length;i++)
+                {
+                    if(!bones[i])return false;
+                    matrices[i]=inverse*bones[i].localToWorldMatrix*bind[i];
+                }
+                return true;
+            }
+            void Weight(int i,float w,Vector3 p,ref Vector3 value,ref float sum)
+            {
+                if(w<=0 || i<0 || i>=matrices.Length)return;
+                value+=matrices[i].MultiplyPoint3x4(p)*w;sum+=w;
+            }
+            Vector3 At(int i)
+            {
+                var w=weights[i];var p=rest[i];Vector3 v=default;float sum=0;
+                Weight(w.boneIndex0,w.weight0,p,ref v,ref sum);
+                Weight(w.boneIndex1,w.weight1,p,ref v,ref sum);
+                Weight(w.boneIndex2,w.weight2,p,ref v,ref sum);
+                Weight(w.boneIndex3,w.weight3,p,ref v,ref sum);
+                return sum>.00001f?v/sum:p;
+            }
+            public float ErrorWorld(Vector3[] actual)
+            {
+                if(!Ready() || actual==null || actual.Length!=rest.Length)return -1;
+                float max=0;int count=Mathf.Min(rest.Length,128);
+                var m=skin.transform.localToWorldMatrix;
+                for(int j=0;j<count;j++)
+                {
+                    int i=count<=1?0:(int)((long)j*(rest.Length-1)/(count-1));
+                    float error=m.MultiplyVector(actual[i]-At(i)).magnitude;
+                    if(float.IsNaN(error)||float.IsInfinity(error))return float.PositiveInfinity;
+                    max=Mathf.Max(max,error);
+                }
+                return max;
+            }
+            public bool Correct(Mesh target)
+            {
+                if(!Ready() || !target || target.vertexCount!=rest.Length)return false;
+                if(corrected==null)corrected=new Vector3[rest.Length];
+                for(int i=0;i<rest.Length;i++)corrected[i]=At(i);
+                target.vertices=corrected;target.RecalculateNormals();target.RecalculateBounds();
+                return true;
+            }
+        }
+        public static void BakeVerified(SkinnedMeshRenderer skin,Mesh target,Reference reference,ref bool verified,ref bool manual)
+        {
+            BakeLocal(skin,target);
+            if(manual && reference!=null){reference.Correct(target);return;}
+            if(verified || reference==null || !reference.Valid)return;
+            verified=true;
+            // Millimetre/centimetre error in WORLD space, not in unscaled model units.
+            float error=reference.ErrorWorld(target.vertices);
+            float tolerance=.002f+.001f*skin.bounds.size.magnitude;
+            if(error>tolerance && reference.Correct(target))
+            {
+                manual=true;
+                Debug.LogWarning("[SC] Pose snapshot mismatch ("+error.ToString("F4")+" m), using explicit bind-pose matrices: "+skin.name,skin);
+            }
+        }
     }
 }
