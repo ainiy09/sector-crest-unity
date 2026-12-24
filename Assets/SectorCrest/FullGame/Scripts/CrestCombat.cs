@@ -76,10 +76,19 @@ namespace SectorCrest.FullGame
         {
             if(!credit && ignore)credit=ignore.GetComponentInParent<CrestPlayer>();
             CrestEnemy.Noise(at,30);
-            foreach(var e in new List<CrestEnemy>(CrestEnemy.All))if(e && e.Alive && e.transform!=ignore)
-            {float dist=Vector3.Distance(at,e.transform.position);if(dist<radius && Visible(at+Vector3.up*0.15f,e.transform.position))e.Hurt(damage*(1-dist/radius*0.7f),(e.transform.position-at).normalized,true,false,source:credit);}
+            bool acid=color==0x9cff22;
+            float playerRange=radius;
+            if(!acid)radius*=1.33f;
+            foreach(var e in new List<CrestEnemy>(CrestEnemy.All))if(e && e.Alive && e.transform!=ignore){
+                Vector3 v=e.transform.position-at;
+                float dist=v.magnitude;
+                if(dist>=radius || !Visible(at+Vector3.up*.09f,e.transform.position,ignore))continue;
+                float force=1-dist/radius;
+                if(!acid)e.BlastPush(v,force,dist<=Mathf.Min(2.15f,radius*.37f));
+                e.Hurt(e.ruptured?e.HP.Value+1:damage*(.3f+.7f*force),v.normalized,true,false,source:credit);
+            }
             if(hurtPlayers)foreach(var p in CrestPlayer.All)if(p.Alive)
-            {float dist=Vector3.Distance(at,p.transform.position);if(dist<radius && Visible(at+Vector3.up*0.15f,p.transform.position))p.Hurt(damage*(1-dist/radius*0.65f),!ignore || ignore.GetComponent<CrestEnemy>());}
+            {float dist=Vector3.Distance(at,p.transform.position);if(dist<playerRange && Visible(at+Vector3.up*0.15f,p.transform.position))p.Hurt(damage*(1-dist/playerRange*0.65f),!ignore || ignore.GetComponent<CrestEnemy>());}
             CrestSession.Instance.Effect(1,at,Vector3.zero,color,0.45f,radius);
         }
         public static void Wave(Vector3 at,float radius,float speed,float damage)

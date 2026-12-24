@@ -14,7 +14,7 @@ namespace SectorCrest.FullGame
         Camera observer;
         int kind,selected;
         float nextSpawn;
-        readonly Queue<int> queue=new Queue<int>();
+        readonly Queue<(int role,int skin)> queue=new Queue<(int,int)>();
         void Awake(){Current=this;}
         void OnDestroy(){if(Current==this)Current=null;}
         void CursorMode(){
@@ -40,7 +40,9 @@ namespace SectorCrest.FullGame
             if(!p || !session || !session.Ready || !session.IsServer)return;
             if(!started){started=true;CursorMode();}
             if(queue.Count>0 && Time.time>=nextSpawn && CrestEnemy.All.Count<60){
-                if(session.LabSpawn(queue.Peek()))queue.Dequeue();nextSpawn=Time.time+.12f;
+                int previous=CrestReinforcements.choice;
+                var spawn=queue.Peek();CrestReinforcements.choice=spawn.skin;
+                try{if(session.LabSpawn(spawn.role))queue.Dequeue();}finally{CrestReinforcements.choice=previous;}nextSpawn=Time.time+.12f;
             }
             var k=Keyboard.current;if(k==null)return;
             if(k.f1Key.wasPressedThisFrame){panel=!panel;CursorMode();}
@@ -59,7 +61,7 @@ namespace SectorCrest.FullGame
         void Add(int count,bool mix=false)
         {
             for(int i=0;i<count && queue.Count+CrestEnemy.All.Count<60;i++)
-                queue.Enqueue(mix?(i%3==0?Random.Range(0,CrestData.MobCount):0):kind);
+                queue.Enqueue((mix?(i%3==0?Random.Range(0,CrestData.MobCount):0):kind,mix?0:CrestReinforcements.choice));
         }
         void Clear()
         {
@@ -93,17 +95,20 @@ namespace SectorCrest.FullGame
                 }
             }
             if(!panel){if(!observer)GUI.Box(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),"");GUI.Label(new Rect(8,5,460,24),"F1 · AI Lab    F2 · Камера    HP "+Mathf.CeilToInt(p.HP.Value));return;}
-            var scale=Mathf.Min(1,Screen.height/445f,Screen.width/345f);
+            var scale=Mathf.Min(1,Screen.height/492f,Screen.width/345f);
             var old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            GUILayout.BeginArea(new Rect(7,6,330,438),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(7,6,330,484),GUI.skin.box);
             GUILayout.Label("AI LAB    F1 · Играть    F2 · Камера");
             GUILayout.Label("На карте "+all.Count+" / 60     В очереди "+queue.Count);
             GUILayout.BeginHorizontal();
+            int oldKind=kind;
             int n=CrestData.MobIds.Length;
             if(GUILayout.Button("<"))kind=(kind+n-1)%n;
             GUILayout.Label(CrestData.MobIds[kind],GUILayout.Width(185));
             if(GUILayout.Button(">"))kind=(kind+1)%n;
             GUILayout.EndHorizontal();
+            if(kind!=oldKind)CrestReinforcements.choice=0;
+            CrestReinforcements.Picker(ref kind);
             GUILayout.BeginHorizontal();
             if(GUILayout.Button("+1"))Add(1);
             if(GUILayout.Button("+5"))Add(5);

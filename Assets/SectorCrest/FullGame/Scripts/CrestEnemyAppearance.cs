@@ -85,7 +85,8 @@ namespace SectorCrest.FullGame
             kind=actor.Kind.Value;phase=actor.Phase.Value;fallUntil=-1;authoredFall=false;lastMask=actor.LostParts.Value;deathAnimation=false;hidden=false;sequence=-1;action=-1;shield=null;disguise=null;
             motion=CrestVisualFactory.Group(transform,"Appearance",FeetAnchor);
             string key="enemy/"+(actor.Id=="venom" && phase==2?"venom-phase-2":actor.Id);
-            var go=CrestVisualLibrary.Spawn(key,motion,out var entry);procedural=!go;
+            var entry=actor.Extra;
+            var go=entry!=null?CrestVisualLibrary.Create(entry,motion,key):CrestVisualLibrary.Spawn(key,motion,out entry);procedural=!go;
             if(!go)go=CrestVisualFactory.Enemy(actor.Id,actor.Data,motion);
             model=go.transform;
             animationPlayer=go.AddComponent<CrestModelAnimation>();animationPlayer.Bind(entry==null?null:entry.clips);procedural=procedural || !animationPlayer.Available;
@@ -113,6 +114,7 @@ namespace SectorCrest.FullGame
             if(actor.Id.StartsWith("mimic"))disguise=CrestVisualFactory.Pickup(actor.Id=="mimic"?1:2,0,motion);
             if(actor.Id=="stalker" || actor.Id=="phantom")foreach(var renderer in model.GetComponentsInChildren<Renderer>(true))
             {ghostRenderers.Add(renderer);originalMaterials.Add(renderer.sharedMaterials);foreach(var material in renderer.sharedMaterials){var ghost=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));ghost.color=new Color(.025f,.035f,.055f,.20f);if(ghost.HasProperty("_BaseColor"))ghost.SetColor("_BaseColor",ghost.color);ghost.SetFloat("_Surface",1);ghost.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);ghost.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);ghost.SetInt("_ZWrite",0);ghost.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");ghost.renderQueue=3000;ghostMaterials.Add(ghost);}}
+            actor.BindKit(go);
             lastLocation=transform.position;carry=Vector3.zero;lastBones.Clear();jointMotion.Clear();
             actor.Anatomy=motion.gameObject.AddComponent<CrestAnatomy>();actor.Anatomy.Setup(actor,model,shield,disguise);
             for(int bit=1;bit<15;bit++)if((actor.LostParts.Value&(1<<bit))!=0)actor.Anatomy.Sever(bit,Vector3.zero,false);
@@ -190,7 +192,7 @@ namespace SectorCrest.FullGame
                 if(fatalAt<0)
                 {
                     fatalAt=Time.time;incoming=carry;actionAt=fatalAt;action=deathHead?5:4;
-                    if(actor.Id!="biohead" && (actor.Id!="bomber" || !deathExplosive) && !procedural)
+                    if(!actor.ruptured && actor.Id!="biohead" && (actor.Id!="bomber" || !deathExplosive) && !procedural)
                     {
                         foreach(var bone in rest.Keys)if(bone)entryPose.Add((bone,bone.localPosition,bone.localRotation));
                         string fall=Auth("SC_Death")??animationPlayer.Match(actor.Id=="brute"?"Shot_and_Slow_Fall_Backward":"",
@@ -198,13 +200,14 @@ namespace SectorCrest.FullGame
                         deathAnimation=animationPlayer.Play(fall,false,0,true);
                     }
                 }
-                float lead=actor.Crawling || (actor.Id=="bomber" && deathExplosive) || actor.Id=="biohead"?0f:
+                float lead=actor.ruptured || actor.Crawling || (actor.Id=="bomber" && deathExplosive) || actor.Id=="biohead"?0f:
                     actor.Id=="brute"?.46f:deathExplosive?.055f:momentumBank.magnitude*BankDecay>1.55f?.06f:actor.Id=="runner"?.08f:.115f;
                 if(Time.time-fatalAt<lead)return;
                 for(int rendererIndex=0;rendererIndex<ghostRenderers.Count;rendererIndex++)if(ghostRenderers[rendererIndex])ghostRenderers[rendererIndex].sharedMaterials=originalMaterials[rendererIndex];
                 if(animationPlayer)animationPlayer.ReleaseToPhysics();ApplyHit(false);if(disguise)disguise.SetActive(false);model.parent.gameObject.SetActive(true);if(shield)shield.gameObject.SetActive(false);
                 motion.SetParent(CrestMap.Root?CrestMap.Root.transform:null,true);
                 physicsStarted=true;corpse=motion.gameObject.AddComponent<CrestCorpsePhysics>();
+                corpse.profile=actor.Profile;corpse.shredded=actor.ruptured;
                 corpse.Begin(model,actor.Id=="bomber" && !deathExplosive?"grunt":actor.Id,actor.Height,deathDirection,deathExplosive,deathHead,incoming,fatalAt-impactTime<.3f?impactPoint:transform.position,fatalAt-impactTime<.3f?impactDamage:40,actor.LostParts.Value,jointMotion,fatalAt-impactTime<.32f?momentumBank*Mathf.Exp(-Mathf.Max(0,fatalAt-impactTime)*4.2f):Vector3.zero);return;
             }
             model.parent.gameObject.SetActive(actor.Revealed.Value);if(disguise){disguise.SetActive(!actor.Revealed.Value);disguise.transform.localPosition=Vector3.up*.35f;}
@@ -225,11 +228,11 @@ namespace SectorCrest.FullGame
                     animationPlayer.SetEvaluationInterval(0);animationPlayer.Play(fall,false,0,true);return;
                 }
             }
-            if(action==1 && !procedural)
+            if((action==1 || (action==21 && CrestPhysicsLab.Current)) && !procedural)
             {
                 float reference=actor.Crawling?actor.GaitSpeed*.44f:actor.GaitSpeed;
-                float ratio=carry.magnitude/Mathf.Max(.20f,reference);
-                animationPlayer.SetStride(Mathf.Clamp(GaitRate()*ratio,.35f,1.60f));
+                float ratio=CrestPhysicsLab.Current?1:carry.magnitude/Mathf.Max(.20f,reference);
+                animationPlayer.SetStride(Mathf.Clamp(GaitRate()*ratio*CrestPace.Tempo(actor),.25f,2.4f));
             }
             bool hurt=HurtGait;
             if(action==actor.Action.Value && sequence==actor.Sequence.Value && lastMask==mask &&
@@ -279,6 +282,13 @@ namespace SectorCrest.FullGame
                 case CrestAuthoredMotion.ChargeBrake:clip=Auth("SC_ChargeBrake","SC_JumpLand","SC_Idle");break;
                 case CrestAuthoredMotion.SlamTriple:clip=Auth("SC_SlamTriple","SC_Slam");break;
             }
+            int skin=actor.Variant.Value;
+            if(skin==5 && action==20)clip=Auth("SC_HookSequence")??clip;
+            if(skin==6 && (action==22||action==20))clip=Auth("SC_DrumSlam")??clip;
+            if(skin==7 && action==1)clip=Auth("SC_PistonMove")??clip;
+            if(skin==7 && action==20)clip=Auth("SC_Pulse")??clip;
+            if(skin==8)clip=Auth("SC_Relay"+(action==1?(actor.Phase.Value==2?"MovePhase2":"Move"):action==2?"Melee":action==3?"Hit":action==20?(actor.Phase.Value==2?"DualPulse":"Pulse"):action==21?"Run":action==4||action==5?"Death":actor.Phase.Value==2?"IdlePhase2":"Idle"));
+            if(skin==9)clip=Auth("SC_Brood_"+(action==1?"Run":action==2?"Bite":action==3?"Hit":action==20?"Lunge":action==21?"Run":action==4||action==5?"Death":"Idle"));
             bool restart=!loop;
             float seconds=AuthoredSeconds(loop);
             // A looping gait retains its current phase until its actual clip changes.
@@ -292,6 +302,7 @@ namespace SectorCrest.FullGame
         }
         void LateUpdate()
         {
+            if(actor && actor.IsSpawned)actor.KitFrame();
             if(physicsStarted || !model || !actor.IsSpawned)return;float age=Time.time-actionAt,walk=action==1 || action==21 || action==7 || CrestAuthoredMotion.IsTraversal(action)?1:0;float t=Time.time*(action==21?13:actor.GaitSpeed*3.2f);
             motion.localRotation=Quaternion.identity;motion.localPosition=FeetAnchor;
             if(procedural)

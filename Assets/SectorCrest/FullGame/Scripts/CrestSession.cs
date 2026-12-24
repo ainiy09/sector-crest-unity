@@ -26,6 +26,9 @@ namespace SectorCrest.FullGame
             if(IsServer)
             {
                 Begin();
+                if(!Campaign && !CrestAILab.Current){
+                    Phase.Value=8;Hold.Value=10;breakUntil=Time.time+10;
+                }
                 if(Campaign && CrestCampaignSave.Pending!=null && CrestCampaignSave.Pending.mission==Mission.Value)
                 {
                     var save=CrestCampaignSave.Pending;Clock.Value=save.elapsed;startTime=Time.time-save.elapsed;Kills.Value=save.kills;Task.Value=Mathf.Clamp(save.task,0,CrestMap.Terminals.Count);Hold.Value=Mathf.Max(0,save.hold);
@@ -65,6 +68,14 @@ namespace SectorCrest.FullGame
             if(CrestPhysicsLab.Current || !IsSpawned || !Ready)return;ShowLoot();if(!IsServer || CrestAILab.Current)return;
             if(Time.time>=clockAt){Clock.Value=Time.time-startTime;clockAt=Time.time+0.2f;}
             if(Phase.Value==4)return;
+            if(!Campaign && (Phase.Value==8 || Phase.Value==3)){
+                int left=Mathf.Max(0,Mathf.CeilToInt(breakUntil-Time.time));
+                if(Hold.Value!=left)Hold.Value=left;
+                if(left>0)return;
+                if(Phase.Value==3){Wave.Value++;Begin();FillLoot();}
+                else Phase.Value=1;
+                nextSpawn=Time.time;
+            }
             if(Time.time>=nextLoot){FillLoot();nextLoot=Time.time+30;}
             if(!Campaign && Time.time>=nextUpgrade){SpawnUpgrade();nextUpgrade=Time.time+Random.Range(55,80);}
             CollectLoot();
@@ -95,9 +106,9 @@ namespace SectorCrest.FullGame
             {
                 if(bossKind>=CrestData.MobCount)defeated.Add(new KeyValuePair<int,float>(bossKind,bossHP));
                 if(Wave.Value>=CrestData.Load("config/modes/waves.json").Items.Count-1){Phase.Value=4;return;}
-                Phase.Value=3;breakUntil=Time.time+8;foreach(var p in CrestPlayer.All)if(p.Alive){p.HP.Value=Mathf.Min(p.MaxHP,p.HP.Value+20);p.Armor.Value=Mathf.Min(p.MaxArmor,p.Armor.Value+15);p.Reserves[p.Selected.Value]=Mathf.Min(p.Gun["reserve"].I()*2,p.Reserves[p.Selected.Value]+p.Capacity(p.Selected.Value)*3);}
+                Phase.Value=3;Hold.Value=8;breakUntil=Time.time+8;foreach(var p in CrestPlayer.All)if(p.Alive){p.HP.Value=Mathf.Min(p.MaxHP,p.HP.Value+20);p.Armor.Value=Mathf.Min(p.MaxArmor,p.Armor.Value+15);p.Reserves[p.Selected.Value]=Mathf.Min(p.Gun["reserve"].I()*2,p.Reserves[p.Selected.Value]+p.Capacity(p.Selected.Value)*3);}
             }
-            else if(Phase.Value==3 && Time.time>=breakUntil){Wave.Value++;Begin();FillLoot();}
+
         }
         public void Interact(CrestPlayer player)
         {
@@ -256,7 +267,7 @@ namespace SectorCrest.FullGame
             if(!Campaign && UnityEngine.AI.NavMesh.SamplePosition(new Vector3(from.x,floor,from.z),out var spawn,1,UnityEngine.AI.NavMesh.AllAreas))
             {from=spawn.position;floor=from.y;}
             from.y=floor+(CrestData.MobIds[kind]=="biohead"?2.45f:height/2+.05f);
-            using(spawnTime.Auto()){var go=Instantiate(enemyPrefab,from,Quaternion.identity);var enemy=go.GetComponent<CrestEnemy>();enemy.Configure(kind,factor,boss,Campaign);
+            using(spawnTime.Auto()){var go=Instantiate(enemyPrefab,from,Quaternion.identity);var enemy=go.GetComponent<CrestEnemy>();enemy.Configure(kind,factor,boss,Campaign);if(enemy.Variant.Value==9)go.transform.position=new Vector3(from.x,floor+enemy.Height/2+.05f,from.z);
             if(!boss && kind>=CrestData.MobCount)foreach(var old in defeated)if(old.Key==kind){enemy.MaxHP.Value=enemy.HP.Value=old.Value;break;}
             go.GetComponent<NetworkObject>().Spawn();return enemy;}
         }

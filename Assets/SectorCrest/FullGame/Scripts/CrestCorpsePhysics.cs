@@ -18,12 +18,13 @@ namespace SectorCrest.FullGame
             foreach(var rb in bodies.Values)if(rb){sum+=rb.mass;y+=rb.mass*rb.worldCenterOfMass.y;}
             return $"Физика • {bodies.Count} тел • центр масс {y/Mathf.Max(sum,.001f):F2} м";
         }
+        public string profile;public bool shredded;
         public void Begin(Transform source,string id,float actorHeight,Vector3 direction,bool explosive,bool head,Vector3 momentum,Vector3 hitPoint,float damage,int mask,Dictionary<Transform,Vector3> jointMotion,Vector3 accumulated=default)
         {
             bank=accumulated;contact=hitPoint;power=Mathf.Clamp(Mathf.Sqrt(damage/39f),.55f,2.1f);missing=mask;model=source;actorId=id;height=actorHeight;settings=CrestData.Load("config/physics.json");
             totalMass=id=="runner"?settings["runnerMass"].F(28):id=="brute"?settings["bruteMass"].F(180):settings["mass"].F(55);
-            totalMass=Mathf.Clamp(totalMass,10,500);
-            if(id=="bomber")BuildFragments();else BuildRagdoll();
+            totalMass=Mathf.Clamp(CrestPace.Weight(profile??id),10,500);
+            if(id=="bomber"||shredded)BuildFragments();else BuildRagdoll();
             float weightSum=0;foreach(float weight in weights.Values)weightSum+=weight;
             foreach(var pair in bodies)pair.Value.mass=totalMass*weights[pair.Key]/Mathf.Max(.001f,weightSum);
             for(int i=0;i<shapes.Count;i++)for(int j=i+1;j<shapes.Count;j++)Physics.IgnoreCollision(shapes[i],shapes[j]);
@@ -239,8 +240,9 @@ namespace SectorCrest.FullGame
         Vector3 bank;
         public void ApplyImpulse(Vector3 direction,bool explosive,bool head)
         {
-            if(settings==null)return;bool heavy=actorId=="brute";bool burst=actorId=="bomber";
+            if(settings==null)return;bool heavy=actorId=="brute" && CrestPace.Kick(profile??actorId)==0;bool burst=actorId=="bomber"||shredded;
             float strength=heavy?0:settings[explosive || burst?"explosionImpulse":"shotImpulse"].F(explosive || burst?180:90);
+            strength*=CrestPace.Kick(profile??actorId)*(explosive?1.55f:1);
             if(CrestPhysicsLab.Current)strength*=CrestPhysicsLab.Current.impulse;
             Vector3 shot=direction.normalized;
             float combo=Mathf.Clamp01((bank.magnitude-.9f)/2.25f);
@@ -259,7 +261,7 @@ namespace SectorCrest.FullGame
                 strength*=head?2.65f:2.25f;
             }
             Vector3 force=shot.normalized*strength*power;
-            if(!burst)force=Vector3.ClampMagnitude(force,totalMass*((actorId=="runner"?8.5f:6f)+combo*3.5f+(explosive?2:0)));
+            if(!burst)force=Vector3.ClampMagnitude(force,totalMass*((actorId=="runner"?8.5f:6f)+combo*3.5f+(explosive?7:0)));
             Vector3 center=Vector3.zero;
             foreach(var part in bodies.Values)center+=part.worldCenterOfMass*(part.mass/totalMass);
             Vector3 spin=Vector3.Cross(contact-center,force.normalized);

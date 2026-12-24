@@ -34,7 +34,6 @@ namespace SectorCrest.FullGame
                 drafts[i]=Tune.Read(i);
                 saved[i]=JsonUtility.ToJson(drafts[i]);
             }
-            if(cam && !cam.GetComponent<AudioListener>())cam.gameObject.AddComponent<AudioListener>();
             Cursor.visible=true; Cursor.lockState=CursorLockMode.None;
             rig=gameObject.AddComponent<CrestWeaponAppearance>();
             rig.lab=this;
@@ -64,10 +63,6 @@ namespace SectorCrest.FullGame
                     CrestShotFx.Trace(index,muzzle,muzzle.position+muzzle.forward*10f);
             }
             rig.Fire(false);
-            if(CrestData.WeaponIds[index]=="iskra")
-            {
-                var clip=CrestAudio.Shot(index);var source=GetComponent<AudioSource>();if(!source){source=gameObject.AddComponent<AudioSource>();source.playOnAwake=false;}if(clip)source.PlayOneShot(clip,.6f);
-            }
         }
         void Update()
         {
@@ -80,10 +75,17 @@ namespace SectorCrest.FullGame
                 if(k.leftArrowKey.wasPressedThisFrame)SelectGun(index-1);
                 if(k.rightArrowKey.wasPressedThisFrame)SelectGun(index+1);
             }
-            if(Mouse.current!=null && Mouse.current.leftButton.isPressed)Shoot();
+            if(Mouse.current!=null && Mouse.current.leftButton.isPressed){
+                var pos=Mouse.current.position.ReadValue();
+                if(pos.x>240||pos.y<Screen.height-115)Shoot();
+            }
         }
         void OnGUI()
         {
+#if UNITY_EDITOR
+            if(GUI.Button(new Rect(10,81,224,29),"Баланс оружия • JSON"))
+                UnityEditor.EditorApplication.delayCall+=()=>UnityEditor.EditorApplication.ExecuteMenuItem("Tools/Sector Crest/Weapon Lab - Balance");
+#endif
             float x=Screen.width*.5f,y=Screen.height*.5f;
             GUI.Box(new Rect(10,10,425,66),CrestData.Weapon(index)["name"].S()+"   /   "+(index+1)+" из "+drafts.Length+
                 "\nЛКМ: выстрел   R: перезарядка   Shift+R: пустая\n← →: новое оружие   F6: скорость перезарядки "+previewSpeed.ToString("0.##")+"×");

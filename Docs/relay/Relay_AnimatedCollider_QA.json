@@ -1,0 +1,103 @@
+{
+  "binary_prefix_identical": true,
+  "nodes_materials_skin_identical": true,
+  "pose_samples": 80,
+  "per_clip": [
+    {
+      "clip": "SC_RelayIdle",
+      "min_cover_5mm": 0.9975187414211805,
+      "min_cover_2cm": 1.0,
+      "min_arm_hand_cover_2cm": 1.0
+    },
+    {
+      "clip": "SC_RelayIdlePhase2",
+      "min_cover_5mm": 0.997941083306937,
+      "min_cover_2cm": 1.0,
+      "min_arm_hand_cover_2cm": 1.0
+    },
+    {
+      "clip": "SC_RelayCharge",
+      "min_cover_5mm": 0.9751346214760849,
+      "min_cover_2cm": 0.991869918699187,
+      "min_arm_hand_cover_2cm": 0.9825531914893617
+    },
+    {
+      "clip": "SC_RelayCast",
+      "min_cover_5mm": 0.9798331749551262,
+      "min_cover_2cm": 0.9932953225636153,
+      "min_arm_hand_cover_2cm": 0.9859574468085106
+    },
+    {
+      "clip": "SC_RelayShield",
+      "min_cover_5mm": 0.9792524548622109,
+      "min_cover_2cm": 0.9925562242635413,
+      "min_arm_hand_cover_2cm": 0.9893617021276596
+    },
+    {
+      "clip": "SC_RelayPulse",
+      "min_cover_5mm": 0.9759793052475979,
+      "min_cover_2cm": 0.9919227114349065,
+      "min_arm_hand_cover_2cm": 0.9827659574468085
+    },
+    {
+      "clip": "SC_RelayMelee",
+      "min_cover_5mm": 0.9910252349276739,
+      "min_cover_2cm": 0.9987329743427305,
+      "min_arm_hand_cover_2cm": 0.9961702127659574
+    },
+    {
+      "clip": "SC_RelayHit",
+      "min_cover_5mm": 0.9852180339985218,
+      "min_cover_2cm": 0.9980466687783761,
+      "min_arm_hand_cover_2cm": 1.0
+    },
+    {
+      "clip": "SC_RelayStagger",
+      "min_cover_5mm": 0.9816281279695914,
+      "min_cover_2cm": 0.9918171259634674,
+      "min_arm_hand_cover_2cm": 0.9993617021276596
+    },
+    {
+      "clip": "SC_RelayTransition",
+      "min_cover_5mm": 0.975240206947524,
+      "min_cover_2cm": 0.9902333438918804,
+      "min_arm_hand_cover_2cm": 0.9821276595744681
+    },
+    {
+      "clip": "SC_RelayDualPulse",
+      "min_cover_5mm": 0.97935804033365,
+      "min_cover_2cm": 0.9926618097349804,
+      "min_arm_hand_cover_2cm": 0.9859574468085106
+    },
+    {
+      "clip": "SC_RelayDeath",
+      "min_cover_5mm": 0.9813641642909936,
+      "min_cover_2cm": 0.9882800126702566,
+      "min_arm_hand_cover_2cm": 0.9995744680851064
+    },
+    {
+      "clip": "SC_RelayMove",
+      "min_cover_5mm": 0.9523809523809523,
+      "min_cover_2cm": 0.9853236194699609,
+      "min_arm_hand_cover_2cm": 0.9868085106382979
+    },
+    {
+      "clip": "SC_RelayMovePhase2",
+      "min_cover_5mm": 0.9523809523809523,
+      "min_cover_2cm": 0.9853236194699609,
+      "min_arm_hand_cover_2cm": 0.9868085106382979
+    },
+    {
+      "clip": "SC_RelayRun",
+      "min_cover_5mm": 0.9586104951958611,
+      "min_cover_2cm": 0.9892830746489283,
+      "min_arm_hand_cover_2cm": 0.9853191489361702
+    },
+    {
+      "clip": "SC_RelayBackStep",
+      "min_cover_5mm": 0.9531728434167459,
+      "min_cover_2cm": 0.9832647027768979,
+      "min_arm_hand_cover_2cm": 0.9808510638297873
+    }
+  ]
+}

@@ -13,7 +13,7 @@ namespace SectorCrest.FullGame
         public static bool Humanoid(CrestEnemy e) => !MultiLeg(e) && e.Id!="biohead";
         public static bool Heavy(CrestEnemy e) => e.Boss || e.Id=="brute" || e.Id=="shield-heavy" || e.Id=="shield";
         public static string Key(CrestEnemy e) => "enemy/"+(e.Id=="venom" && e.Phase.Value==2?"venom-phase-2":e.Id);
-        public static CrestVisualLibrary.Entry Entry(CrestEnemy e) => CrestAnimationBank.Overhaul(Key(e));
+        public static CrestVisualLibrary.Entry Entry(CrestEnemy e) => e.Extra??CrestAnimationBank.Overhaul(Key(e));
         public static bool Enabled(CrestEnemy e)=> Entry(e)!=null;
         public static bool Has(CrestEnemy e,string name)
         {

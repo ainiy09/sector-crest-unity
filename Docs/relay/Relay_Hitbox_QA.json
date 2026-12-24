@@ -1,0 +1,18 @@
+{
+  "zones": 75,
+  "rest_vertex_count": 18942,
+  "rest_exact": 0.9991025234927674,
+  "rest_5mm": 1.0,
+  "rest_2cm": 1.0,
+  "max_gap_m": 0.004258026928842196,
+  "max_triangles": 214,
+  "region_counts": {
+    "Body": 16,
+    "Head": 1,
+    "Arm": 10,
+    "Hand": 32,
+    "Leg": 12,
+    "Core": 1,
+    "Module": 3
+  }
+}

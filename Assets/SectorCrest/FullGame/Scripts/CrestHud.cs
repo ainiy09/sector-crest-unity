@@ -186,6 +186,10 @@ namespace SectorCrest.FullGame
                 W=Screen.width/factor;H=Screen.height/factor;
                 GUI.matrix=old*Matrix4x4.Scale(new Vector3(factor,factor,1));
                 Radar(p,s);
+                if(!s.Campaign && (s.Phase.Value==8 || s.Phase.Value==3)){
+                    Box(W/2-158,24,316,42,Ink);
+                    Text(W/2-158,45,316,(s.Phase.Value==8?"РАЗМИНКА":"ПЕРЕРЫВ")+"    "+Mathf.CeilToInt(s.Hold.Value)+" с",21,Green);
+                }
                 float y=H-47;
                 Box(24,y-27,234,54,Ink);
                 Box(40,y-4,26,8,Green);Box(49,y-13,8,26,Green);

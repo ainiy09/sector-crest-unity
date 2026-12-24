@@ -1,0 +1,94 @@
+[
+  {
+    "path": "Assets/SectorCrest/GruntVariants/Editor/GruntVariantsLab.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/GruntVariants/Runtime/GruntVariantHitZone.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/BroodBeetleKit/Editor/BroodBeetleLabBuilder.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/BroodBeetleKit/Runtime/BroodBeetleLab.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/BroodBeetleKit/Runtime/BroodHitZone.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/BroodBeetleKit/Runtime/BroodBeetleHitboxes.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/HookerKit/Editor/HookerKitBuilder.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/HookerKit/Runtime/HookerLab.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/HookerKit/Runtime/HookerVisual.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/HookerKit/Runtime/HookerHitboxes.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/HookerKit/Runtime/HookerHitZone.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/DrummerKit/Editor/DrummerKitBuilder.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/DrummerKit/Runtime/DrummerHitZone.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/DrummerKit/Runtime/DrummerMotionEvents.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/DrummerKit/Runtime/DrummerLab.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/DrummerKit/Runtime/DrummerPulseFx.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/DrummerKit/Runtime/DrummerHitboxes.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/RelayKit/Editor/RelayLabBuilder.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/RelayKit/Runtime/RelayFx.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/RelayKit/Runtime/RelayLab.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/RelayKit/Runtime/RelayHitboxProfile.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/RelayKit/Runtime/RelayHitboxes.cs",
+    "syntax_pass": true
+  },
+  {
+    "path": "Assets/SectorCrest/RelayKit/Runtime/RelayHitZone.cs",
+    "syntax_pass": true
+  }
+]

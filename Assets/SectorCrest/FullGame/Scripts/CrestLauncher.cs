@@ -26,11 +26,17 @@ namespace SectorCrest.FullGame
                 sfx=Mathf.Clamp01(PlayerPrefs.GetFloat(SoundKey,1f));
                 ApplyGain();
             }
-            foreach(var track in CrestData.Load("config/audio/music.json").Items){string path=track["file"].S().Replace("assets/audio/","");int dot=path.LastIndexOf('.');if(dot>=0)path=path.Substring(0,dot);var clip=Resources.Load<AudioClip>("SectorCrest/FullGame/Audio/"+path);if(clip)playlist.Add(clip);}
+            foreach(var track in CrestData.Load("config/audio/music.json").Items){string path=track["file"].S().Replace("assets/audio/","");int dot=path.LastIndexOf('.');if(dot>=0)path=path.Substring(0,dot);var clip=Resources.Load<AudioClip>("SectorCrest/FullGame/Audio/"+path);if(clip && !playlist.Contains(clip))playlist.Add(clip);}
+            var library=Resources.Load<CrestSoundtrack>("CrestSoundtrack");
+            if(library){
+                theme=library.menu;
+                playlist.RemoveAll(c=>c==theme || (theme && c.name==theme.name));
+                foreach(var c in library.battle)if(c && c!=theme && !playlist.Exists(old=>old.name==c.name))playlist.Add(c);
+            }
         }
         byte[] Fingerprint()
         {
-            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.8");foreach(var f in files)text.Append(f.name).Append(f.text);
+            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.9");foreach(var f in files)text.Append(f.name).Append(f.text);
             using(var sha=SHA256.Create())return sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
@@ -59,12 +65,32 @@ namespace SectorCrest.FullGame
             bool local=CrestPlayer.Local && CrestPlayer.Local.IsSpawned;if(menuCamera)menuCamera.enabled=!local;if(menuListener)menuListener.enabled=!local;
             if(dirty && Time.unscaledTime>=saveAt)SaveGain();
             if(!manager.IsListening || Cursor.lockState==CursorLockMode.Locked)confirm=0;
-            if(!manager.IsListening){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;if(!CrestAILab.Current)PlayTrack();else if(music.isPlaying)music.Stop();return;}
+            if(!manager.IsListening){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;if(!CrestAILab.Current)PlayTheme();else if(music.isPlaying)music.Stop();return;}
             if(local)PlayTrack();
         }
+        AudioClip theme;
+        bool combatMusic;
+        readonly System.Random shuffle=new System.Random(System.Guid.NewGuid().GetHashCode());
+        void PlayTheme(){
+            if(combatMusic){music.Stop();musicBag.Clear();combatMusic=false;}
+            if(!theme || music.isPlaying)return;
+            music.loop=true;music.clip=theme;music.volume=musicVolume;music.Play();
+        }
         void PlayTrack(){
-            if(!music.isPlaying && playlist.Count>0){if(musicBag.Count==0){for(int i=0;i<playlist.Count;i++)musicBag.Add(i);for(int i=musicBag.Count-1;i>0;i--){int j=Random.Range(0,i+1);int temp=musicBag[i];musicBag[i]=musicBag[j];musicBag[j]=temp;}if(musicBag.Count>1 && musicBag[musicBag.Count-1]==lastTrack){int temp=musicBag[0];musicBag[0]=musicBag[musicBag.Count-1];musicBag[musicBag.Count-1]=temp;}}
-                int next=musicBag[musicBag.Count-1];musicBag.RemoveAt(musicBag.Count-1);lastTrack=next;music.clip=playlist[next];music.volume=musicVolume;music.Play();}
+            if(!combatMusic){music.Stop();music.loop=false;combatMusic=true;}
+            if(music.isPlaying||playlist.Count==0)return;
+            if(musicBag.Count==0){
+                for(int i=0;i<playlist.Count;i++)musicBag.Add(i);
+                for(int i=playlist.Count-1;i>0;i--){
+                    int j=shuffle.Next(i+1);int v=musicBag[i];musicBag[i]=musicBag[j];musicBag[j]=v;
+                }
+                int end=musicBag.Count-1;
+                if(end>0 && musicBag[end]==lastTrack){
+                    int j=shuffle.Next(end);musicBag[end]=musicBag[j];musicBag[j]=lastTrack;
+                }
+            }
+            lastTrack=musicBag[musicBag.Count-1];musicBag.RemoveAt(musicBag.Count-1);
+            music.clip=playlist[lastTrack];music.volume=musicVolume;music.Play();
         }
         void OnGUI()
         {

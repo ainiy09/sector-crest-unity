@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c27f3a57f7d75434a732071fb6aa8455, type: 3}
+  m_Name: CrestSoundtrack
+  m_EditorClassIdentifier: Assembly-CSharp::SectorCrest.FullGame.CrestSoundtrack
+  menu: {fileID: 8300000, guid: e2532f3bcb983f34e86a95ff4c65a694, type: 3}
+  battle:
+  - {fileID: 8300000, guid: a80acde5f7099f7418ea5b1b10217044, type: 3}
+  - {fileID: 8300000, guid: 20d56f5f98020c34380dda16966e5e4a, type: 3}
+  - {fileID: 8300000, guid: 7da4f77ccfbdca14ca0fcaddff534178, type: 3}
+  - {fileID: 8300000, guid: 832a2f8e4c0ccf94a8c3671a83293e69, type: 3}
+  - {fileID: 8300000, guid: 1a5138abe343d144e9ae230feb74e460, type: 3}
+  - {fileID: 8300000, guid: 9c391796d8708654799f49182eaa2bb2, type: 3}
+  - {fileID: 8300000, guid: b06a4057fef0bb04d95957e7bec4bbd2, type: 3}
+  - {fileID: 8300000, guid: 4b44d4948cc0c05458edebf4c4ff3979, type: 3}

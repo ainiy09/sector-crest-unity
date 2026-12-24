@@ -1,0 +1,226 @@
+[
+  {
+    "track": "SC_HookRecover",
+    "frames": 9,
+    "edgeP99Max": 1.6764857748776492,
+    "minFloor": 0.003978448454290628,
+    "closure": 0.7000262662768364
+  },
+  {
+    "track": "SC_HookPull",
+    "frames": 9,
+    "edgeP99Max": 1.6764857748776492,
+    "minFloor": 0.003987130243331194,
+    "closure": 1.2002750039100647
+  },
+  {
+    "track": "SC_HookRelease",
+    "frames": 9,
+    "edgeP99Max": 1.793435389104771,
+    "minFloor": 0.003976685460656881,
+    "closure": 0.26075392961502075
+  },
+  {
+    "track": "SC_HookWindup",
+    "frames": 9,
+    "edgeP99Max": 1.793435389104771,
+    "minFloor": 0.003963160328567028,
+    "closure": 0.8079415857791901
+  },
+  {
+    "track": "SC_Cast",
+    "frames": 9,
+    "edgeP99Max": 1.7151866722821507,
+    "minFloor": 0.003982220310717821,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_HookSequence",
+    "frames": 9,
+    "edgeP99Max": 1.7151866722821507,
+    "minFloor": 0.003982220310717821,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_LadderDown",
+    "frames": 9,
+    "edgeP99Max": 1.4834086012135779,
+    "minFloor": 0.0018128864467144012,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_LadderExit",
+    "frames": 9,
+    "edgeP99Max": 1.4332962008495271,
+    "minFloor": 0.0006846673786640167,
+    "closure": 0.8164838999509811
+  },
+  {
+    "track": "SC_LadderLoop",
+    "frames": 9,
+    "edgeP99Max": 1.4801506001843523,
+    "minFloor": 0.0018128864467144012,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_LadderEnter",
+    "frames": 9,
+    "edgeP99Max": 1.4297284228016924,
+    "minFloor": 0.000435414956882596,
+    "closure": 0.8164838999509811
+  },
+  {
+    "track": "SC_ClimbDown",
+    "frames": 9,
+    "edgeP99Max": 1.5188178005589392,
+    "minFloor": 0.0031365654431283474,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_ClimbUp",
+    "frames": 9,
+    "edgeP99Max": 1.5588011664608206,
+    "minFloor": 0.003484627464786172,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_VaultLow",
+    "frames": 9,
+    "edgeP99Max": 1.2468316380985962,
+    "minFloor": 0.004000074230134487,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_JumpLand",
+    "frames": 9,
+    "edgeP99Max": 1.204282266321686,
+    "minFloor": 0.002937306184321642,
+    "closure": 0.1528245434165001
+  },
+  {
+    "track": "SC_JumpAir",
+    "frames": 9,
+    "edgeP99Max": 1.2276211075841914,
+    "minFloor": 0.004000043962150812,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_JumpStart",
+    "frames": 9,
+    "edgeP99Max": 1.2113448081211262,
+    "minFloor": 0.002728956751525402,
+    "closure": 0.1227170005440712
+  },
+  {
+    "track": "SC_CrawlHit",
+    "frames": 9,
+    "edgeP99Max": 1.6084717460428584,
+    "minFloor": 0.0030773282051086426,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_CrawlAttack",
+    "frames": 9,
+    "edgeP99Max": 1.6198067190040024,
+    "minFloor": 0.0032300353050231934,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_CrawlBoth",
+    "frames": 9,
+    "edgeP99Max": 1.6100630340131648,
+    "minFloor": 0.0036426782608032227,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_CrawlRight",
+    "frames": 9,
+    "edgeP99Max": 1.575399381480934,
+    "minFloor": 0.003564774990081787,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_CrawlLeft",
+    "frames": 9,
+    "edgeP99Max": 1.6005890010483839,
+    "minFloor": 0.003564774990081787,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_FallToCrawl",
+    "frames": 9,
+    "edgeP99Max": 1.6084093168043223,
+    "minFloor": 0.00297431368380785,
+    "closure": 1.1368452310562134
+  },
+  {
+    "track": "SC_Death",
+    "frames": 9,
+    "edgeP99Max": 1.2698298639791636,
+    "minFloor": 0.0032400772906839848,
+    "closure": 1.9329015016555786
+  },
+  {
+    "track": "SC_HitBack",
+    "frames": 9,
+    "edgeP99Max": 1.1136425885420236,
+    "minFloor": 0.0036073680967092514,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_HitSide",
+    "frames": 9,
+    "edgeP99Max": 1.090833406700635,
+    "minFloor": 0.0034079253673553467,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_Hit",
+    "frames": 9,
+    "edgeP99Max": 1.0908356275287756,
+    "minFloor": 0.0036218054592609406,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_MeleeB",
+    "frames": 9,
+    "edgeP99Max": 1.2336168511441439,
+    "minFloor": 0.0039414335042238235,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_Melee",
+    "frames": 9,
+    "edgeP99Max": 1.241003907563393,
+    "minFloor": 0.003965391777455807,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_HurtWalk",
+    "frames": 9,
+    "edgeP99Max": 1.1323564193205469,
+    "minFloor": 0.0035425247624516487,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_Run",
+    "frames": 9,
+    "edgeP99Max": 1.1429525404648782,
+    "minFloor": 0.0002659815945662558,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_Walk",
+    "frames": 9,
+    "edgeP99Max": 1.1342920821649036,
+    "minFloor": 0.002380119636654854,
+    "closure": 0.0
+  },
+  {
+    "track": "SC_Idle",
+    "frames": 9,
+    "edgeP99Max": 1.0506869271602857,
+    "minFloor": 0.003999942447990179,
+    "closure": 0.0
+  }
+]

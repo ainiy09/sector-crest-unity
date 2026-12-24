@@ -21,7 +21,7 @@ namespace SectorCrest.FullGame
         float oldScale,oldFixed,angle,distance=4,started,fireAt,elevation=7;int lastAction=-1;
         string status="ЛКМ по модели • ПКМ вращение • колесо зум";
         Vector2 scroll;const float Width=254;
-        static readonly string[] modes={"Стойка","Ходьба","Бег","Атака","Прыжок","Лестница","Способность"};
+        static readonly string[] modes={"Стойка","Штатный шаг","Бег","Атака","Прыжок","Лестница","Способность"};
         void Awake(){Current=this;oldScale=Time.timeScale;oldFixed=Time.fixedDeltaTime;}
         void Start()
         {
@@ -45,26 +45,32 @@ namespace SectorCrest.FullGame
             o.transform.position=at;o.transform.localScale=size;o.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(rgb);return o;
         }
         void Mark(Vector3 at,Vector3 size){Block(at,size,0x516474).GetComponent<Collider>().enabled=false;}
+        float lane=4,blastDistance=1;
         void ResetTarget()
         {
-            if(!session)return;
+            if(!session)return;lane=4;
             if(target && target.IsSpawned)target.NetworkObject.Despawn(true);
             CrestCorpsePhysics.ClearAll();CrestAnatomy.ClearPieces();
             float h=CrestData.Enemy(kind)["height"].F(1.9f);
             target=Instantiate(session.enemyPrefab,new Vector3(0,h*.5f,0),Quaternion.Euler(0,180,0)).GetComponent<CrestEnemy>();
             target.Configure(kind,bench?20:1,false,false);target.Revealed.Value=true;
-            if(target.Id=="venom" && phaseTwo)target.Phase.Value=2;
+            if((target.Id=="venom" || target.Variant.Value==8) && phaseTwo)target.Phase.Value=2;
+            target.transform.position=new Vector3(0,target.Height*.5f,0);
             target.NetworkObject.Spawn();lastAction=-1;started=Time.time;fireAt=-1;
-            status="Готов • "+target.Id;distance=Mathf.Clamp(h*2.15f,2.4f,10);
+            status="Готов • "+target.Profile;distance=Mathf.Clamp(target.Height*2.15f,2.4f,10);
         }
         public void Drive(CrestEnemy enemy)
         {
             if(enemy!=target)return;
             float age=Time.time-started;float t=age%2;
-            float x=mode==1?Mathf.Sin(age*1.35f)*.85f:mode==2?Mathf.Sin(age*2.75f)*1.1f:0;
+            if(mode==1 || mode==2){
+                float velocity=enemy.Id=="biohead"?enemy.BaseMetres*CrestPace.Factor(enemy):enemy.GaitSpeed;
+                lane=(lane+Time.deltaTime*velocity*(enemy.Crawling?.44f:1))%16;
+            }else lane=4;
+            float x=mode==1 || mode==2?Mathf.PingPong(lane,8)-4:0;
             float y=mode==4?Mathf.Sin(Mathf.PI*Mathf.Min(1,t))*1.15f:mode==5?t*.6f:enemy.Id=="biohead"?.85f:0;
             enemy.transform.position=new Vector3(x,enemy.Height*.5f+y,0);
-            enemy.transform.rotation=Quaternion.Euler(0,mode==1 || mode==2?(Mathf.Cos(age*(mode==1?1.35f:2.75f))>0?90:270):180,0);
+            enemy.transform.rotation=Quaternion.Euler(0,mode==1 || mode==2?(lane<8?90:270):180,0);
             int action=mode==1?1:mode==2?21:mode==3?(t<.85f?2:0):mode==4?(t<1?6:0):mode==5?7:mode==6?(t<1.3f?(enemy.Id=="armor"?22:20):0):0;
             if(action!=lastAction){lastAction=action;enemy.Action.Value=action;enemy.Sequence.Value++;}
         }
@@ -89,8 +95,9 @@ namespace SectorCrest.FullGame
 #if UNITY_EDITOR
             if(stand)return;
 #endif
-            if(!cam)return;float h=CrestData.Enemy(kind)["height"].F(1.9f);
+            if(!cam)return;float h=target?target.Height:CrestData.Enemy(kind)["height"].F(1.9f);
             Vector3 pivot=Vector3.up*(h*.48f+(CrestData.MobIds[kind]=="biohead"?.85f:0));
+            if(target && (mode==1 || mode==2) && target.Alive)pivot.x=target.transform.position.x;
             cam.transform.rotation=Quaternion.Euler(elevation,angle,0);
             cam.transform.position=pivot-cam.transform.forward*distance-cam.transform.right*(distance*.39f*Width/Mathf.Max(1,Screen.height));
             var mouse=Mouse.current;
@@ -136,13 +143,18 @@ namespace SectorCrest.FullGame
             if(session)BossButtons();
             if(!string.IsNullOrEmpty(problem))GUILayout.Label(problem);
 #endif
+            if(CrestReinforcements.Picker(ref kind)){phaseTwo=false;ResetTarget();}
             int next=Choose(kind,CrestData.MobIds.Length,CrestData.Enemy(kind)["name"].S());
-            if(next!=kind){kind=next;phaseTwo=false;ResetTarget();}
-            if(CrestData.MobIds[kind]=="venom"){bool phase=GUILayout.Toggle(phaseTwo,"Вторая фаза");if(phase!=phaseTwo){phaseTwo=phase;ResetTarget();}}
+            if(next!=kind){CrestReinforcements.choice=0;kind=next;phaseTwo=false;ResetTarget();}
+            if(CrestData.MobIds[kind]=="venom" || CrestReinforcements.choice==8){bool phase=GUILayout.Toggle(phaseTwo,"Вторая фаза");if(phase!=phaseTwo){phaseTwo=phase;ResetTarget();}}
+#if UNITY_EDITOR
+            if(target)CrestPace.Controls(target,bench);
+            if(GUILayout.Button("Все клипы"))EditorApplication.delayCall+=()=>EditorApplication.ExecuteMenuItem("Tools/Sector Crest/Animation Overhaul - Preview clips");
+#endif
             GUILayout.Label("Профиль попадания");
             weapon=Choose(weapon,CrestData.WeaponIds.Length,CrestData.Weapon(weapon)["name"].S());
             GUILayout.Label("Прямой урон  "+CrestData.Weapon(weapon)["damage"].F().ToString("0.#")+" × "+CrestData.Weapon(weapon)["pellets"].I(1));
-            GUILayout.Label("Импульс при смерти  ×"+impulse.ToString("0.0"));
+            GUILayout.Label("Тестовый импульс ×"+impulse.ToString("0.0"));
             impulse=GUILayout.HorizontalSlider(impulse,0,3);
             int m=GUILayout.SelectionGrid(mode,modes,2);if(m!=mode){mode=m;ResetTarget();}
             bool x=GUILayout.Toggle(bench,"Живучая мишень ×20 HP");if(x!=bench){bench=x;ResetTarget();}
@@ -155,6 +167,12 @@ namespace SectorCrest.FullGame
             if(paused && GUILayout.Button(".    На один кадр"))Step();
             GUILayout.Label(status);
             if(target && target.Alive){
+                GUILayout.Label($"Взрыв • дистанция {blastDistance:F1} м");
+                blastDistance=GUILayout.HorizontalSlider(blastDistance,.25f,8);
+                if(GUILayout.Button("Взорвать • радиус 5,32 м")){
+                    var dir=Vector3.ProjectOnPlane(cam.transform.forward,Vector3.up).normalized;
+                    CrestCombat.Explosion(target.transform.position-dir*blastDistance,4,50,false);
+                }
                 if(GUILayout.Button("Импульс взрыва · 20 HP"))target.Hurt(20,cam.transform.forward,true,false);
                 if(GUILayout.Button("Смерть от взрыва"))target.Hurt(target.HP.Value*2+10,cam.transform.forward,true,false);
             }

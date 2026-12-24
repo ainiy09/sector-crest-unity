@@ -1,0 +1,101 @@
+{
+ "blender": "4.3.2",
+ "source": {
+  "bones": 37,
+  "vertices": 20657,
+  "polygons": 6886,
+  "materials": 1
+ },
+ "output": {
+  "bones": 37,
+  "vertices": 20657,
+  "polygons": 6886,
+  "materials": 1
+ },
+ "animations": {
+  "SC_Brood_Death": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0010326417395845056,
+   "max_p99": 1.1782833272060564,
+   "end_start_max": 0.13955000034389864
+  },
+  "SC_Brood_DamagedRight": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0010084096575155854,
+   "max_p99": 1.1039589994825052,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_DamagedLeft": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0010081822983920574,
+   "max_p99": 1.1031818847009427,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Hit": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0002587397466413677,
+   "max_p99": 1.072574566920609,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Lunge": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0005370246944949031,
+   "max_p99": 1.1405630500926216,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Bite": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0011770697310566902,
+   "max_p99": 1.1191262283000125,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Hatch": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.001072322716936469,
+   "max_p99": 1.2201598861817382,
+   "end_start_max": 0.09264942121530131
+  },
+  "SC_Brood_TurnRight": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0010416668374091387,
+   "max_p99": 1.0877682398871753,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_TurnLeft": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.001065170275978744,
+   "max_p99": 1.096619501142372,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Run": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.0012417217949405313,
+   "max_p99": 1.1335852331904681,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Walk": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -0.000995465787127614,
+   "max_p99": 1.1006469293940109,
+   "end_start_max": 0.0
+  },
+  "SC_Brood_Idle": {
+   "frames": 13,
+   "finite": true,
+   "min_floor": -3.0891269489075057e-06,
+   "max_p99": 1.0186328462946408,
+   "end_start_max": 0.0
+  }
+ }
+}

@@ -1,0 +1,862 @@
+[
+  {
+    "name": "grunt-var2",
+    "blender": "4.3.2",
+    "bones": 56,
+    "vertices": 12082,
+    "tracks": [
+      "Knock_Down_1",
+      "Sector_Ladder",
+      "Sector_Crawl",
+      "Sector_Idle",
+      "Attack",
+      "Walking",
+      "Running",
+      "SC_LadderExit",
+      "SC_LadderEnter",
+      "SC_JumpLand",
+      "SC_JumpAir",
+      "SC_JumpStart",
+      "SC_Death",
+      "SC_LadderDown",
+      "SC_LadderLoop",
+      "SC_ClimbDown",
+      "SC_ClimbUp",
+      "SC_VaultLow",
+      "SC_CrawlAttack",
+      "SC_CrawlBoth",
+      "SC_CrawlRight",
+      "SC_CrawlLeft",
+      "SC_FallToCrawl",
+      "SC_Melee",
+      "SC_Hit",
+      "SC_HurtWalk",
+      "SC_Run",
+      "SC_Walk",
+      "SC_Idle"
+    ],
+    "clips": [
+      {
+        "name": "SC_LadderExit",
+        "samples": 13,
+        "max_p99": 1.3058637153453079,
+        "floor_min": 0.0012430790811777115,
+        "floor_max": 0.003400430316105485,
+        "seam": 0.6078788857525578
+      },
+      {
+        "name": "SC_LadderEnter",
+        "samples": 13,
+        "max_p99": 1.3058637153453079,
+        "floor_min": 0.0012430790811777115,
+        "floor_max": 0.003400430316105485,
+        "seam": 0.6078788857525578
+      },
+      {
+        "name": "SC_JumpLand",
+        "samples": 13,
+        "max_p99": 1.2977969731797712,
+        "floor_min": 0.0006644379463978112,
+        "floor_max": 0.0012472321977838874,
+        "seam": 0.25453532719119976
+      },
+      {
+        "name": "SC_JumpAir",
+        "samples": 13,
+        "max_p99": 1.271794946193347,
+        "floor_min": 0.0012472288217395544,
+        "floor_max": 0.11629454046487808,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_JumpStart",
+        "samples": 13,
+        "max_p99": 1.2570315284426623,
+        "floor_min": 0.00025979397469200194,
+        "floor_max": 0.0012473029782995582,
+        "seam": 0.25453532719119976
+      },
+      {
+        "name": "SC_Death",
+        "samples": 13,
+        "max_p99": 1.4500285783646296,
+        "floor_min": 0.0005881431279703975,
+        "floor_max": 0.004553616046905518,
+        "seam": 1.2211427759151587
+      },
+      {
+        "name": "SC_LadderDown",
+        "samples": 13,
+        "max_p99": 1.3539894605887595,
+        "floor_min": 0.0012472597882151604,
+        "floor_max": 0.01367783173918724,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_LadderLoop",
+        "samples": 13,
+        "max_p99": 1.3539892897851842,
+        "floor_min": 0.0012472597882151604,
+        "floor_max": 0.013677841052412987,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbDown",
+        "samples": 13,
+        "max_p99": 1.4379849622476755,
+        "floor_min": 0.0012472827220335603,
+        "floor_max": 0.027125176042318344,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbUp",
+        "samples": 13,
+        "max_p99": 1.4311378191483035,
+        "floor_min": 0.001010898151434958,
+        "floor_max": 0.09195825457572937,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_VaultLow",
+        "samples": 13,
+        "max_p99": 1.415221589420117,
+        "floor_min": 0.0008923576679080725,
+        "floor_max": 0.09195809066295624,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "samples": 13,
+        "max_p99": 1.403530956276748,
+        "floor_min": 0.0012255609035491943,
+        "floor_max": 0.0013380944728851318,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "samples": 13,
+        "max_p99": 1.395910335187794,
+        "floor_min": 0.001242518424987793,
+        "floor_max": 0.001256108283996582,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlRight",
+        "samples": 13,
+        "max_p99": 1.464135371889926,
+        "floor_min": 0.0009148120880126953,
+        "floor_max": 0.0012476146221160889,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "samples": 13,
+        "max_p99": 1.4484095759608484,
+        "floor_min": 0.001039057970046997,
+        "floor_max": 0.0012460052967071533,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "samples": 13,
+        "max_p99": 1.3938736181611873,
+        "floor_min": 0.00028495676815509796,
+        "floor_max": 0.0015186965465545654,
+        "seam": 0.9950781853505957
+      },
+      {
+        "name": "SC_Melee",
+        "samples": 13,
+        "max_p99": 1.3281676966667832,
+        "floor_min": -6.418501288862899e-05,
+        "floor_max": 0.001311492407694459,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Hit",
+        "samples": 13,
+        "max_p99": 1.2002791485000632,
+        "floor_min": 0.001142873545177281,
+        "floor_max": 0.001301455544307828,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_HurtWalk",
+        "samples": 13,
+        "max_p99": 1.2111219869551613,
+        "floor_min": 0.0009491830132901669,
+        "floor_max": 0.0012472618836909533,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Run",
+        "samples": 13,
+        "max_p99": 1.346454589161626,
+        "floor_min": -0.0011985308956354856,
+        "floor_max": 0.10561363399028778,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Walk",
+        "samples": 13,
+        "max_p99": 1.272707146589962,
+        "floor_min": 0.013745224103331566,
+        "floor_max": 0.03455913066864014,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Idle",
+        "samples": 13,
+        "max_p99": 1.1279361335832567,
+        "floor_min": 0.0012471808586269617,
+        "floor_max": 0.0012474131071940064,
+        "seam": 0.0
+      }
+    ]
+  },
+  {
+    "name": "grunt-var3",
+    "blender": "4.3.2",
+    "bones": 56,
+    "vertices": 11628,
+    "tracks": [
+      "Knock_Down_1",
+      "Sector_Ladder",
+      "Sector_Crawl",
+      "Sector_Idle",
+      "Attack",
+      "Walking",
+      "Running",
+      "SC_LadderExit",
+      "SC_LadderEnter",
+      "SC_JumpLand",
+      "SC_JumpAir",
+      "SC_JumpStart",
+      "SC_Death",
+      "SC_LadderDown",
+      "SC_LadderLoop",
+      "SC_ClimbDown",
+      "SC_ClimbUp",
+      "SC_VaultLow",
+      "SC_CrawlAttack",
+      "SC_CrawlBoth",
+      "SC_CrawlRight",
+      "SC_CrawlLeft",
+      "SC_FallToCrawl",
+      "SC_Melee",
+      "SC_Hit",
+      "SC_HurtWalk",
+      "SC_Run",
+      "SC_Walk",
+      "SC_Idle"
+    ],
+    "clips": [
+      {
+        "name": "SC_LadderExit",
+        "samples": 13,
+        "max_p99": 1.4787830439969052,
+        "floor_min": 0.0014948942698538303,
+        "floor_max": 0.004089201334863901,
+        "seam": 0.7016622722159401
+      },
+      {
+        "name": "SC_LadderEnter",
+        "samples": 13,
+        "max_p99": 1.4787830439969052,
+        "floor_min": 0.0014948341995477676,
+        "floor_max": 0.004089201334863901,
+        "seam": 0.7016622722159401
+      },
+      {
+        "name": "SC_JumpLand",
+        "samples": 13,
+        "max_p99": 1.4378944810635426,
+        "floor_min": 0.000722779892385006,
+        "floor_max": 0.0015002344734966755,
+        "seam": 0.3078885291088004
+      },
+      {
+        "name": "SC_JumpAir",
+        "samples": 13,
+        "max_p99": 1.3837433614840642,
+        "floor_min": 0.0015000076964497566,
+        "floor_max": 0.1398480236530304,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_JumpStart",
+        "samples": 13,
+        "max_p99": 1.3956506120802563,
+        "floor_min": 0.00022407910728361458,
+        "floor_max": 0.001500306068919599,
+        "seam": 0.3078885291088004
+      },
+      {
+        "name": "SC_Death",
+        "samples": 13,
+        "max_p99": 1.694397119299723,
+        "floor_min": 0.0005266289226710796,
+        "floor_max": 0.014077719300985336,
+        "seam": 1.4321469989356344
+      },
+      {
+        "name": "SC_LadderDown",
+        "samples": 13,
+        "max_p99": 1.5496554883509168,
+        "floor_min": 0.0014999317936599255,
+        "floor_max": 0.01778927445411682,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_LadderLoop",
+        "samples": 13,
+        "max_p99": 1.5496558502766826,
+        "floor_min": 0.0014999317936599255,
+        "floor_max": 0.01778927445411682,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbDown",
+        "samples": 13,
+        "max_p99": 1.6711303951717467,
+        "floor_min": 0.0014999016420915723,
+        "floor_max": 0.032623596489429474,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbUp",
+        "samples": 13,
+        "max_p99": 1.6392805670515882,
+        "floor_min": 0.0012940242886543274,
+        "floor_max": 0.11058346927165985,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_VaultLow",
+        "samples": 13,
+        "max_p99": 1.635257262898589,
+        "floor_min": 0.0011283440981060266,
+        "floor_max": 0.11058367788791656,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "samples": 13,
+        "max_p99": 1.9468146530591441,
+        "floor_min": 0.0014693737030029297,
+        "floor_max": 0.0015009045600891113,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "samples": 13,
+        "max_p99": 1.903735260544447,
+        "floor_min": 0.0014928579330444336,
+        "floor_max": 0.0014993548393249512,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlRight",
+        "samples": 13,
+        "max_p99": 1.8538968840862755,
+        "floor_min": 0.0011084675788879395,
+        "floor_max": 0.001500844955444336,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "samples": 13,
+        "max_p99": 1.8440542479946185,
+        "floor_min": 0.001262962818145752,
+        "floor_max": 0.0015012025833129883,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "samples": 13,
+        "max_p99": 1.8891914261118008,
+        "floor_min": 0.0002501353155821562,
+        "floor_max": 0.005219876766204834,
+        "seam": 1.22134557168808
+      },
+      {
+        "name": "SC_Melee",
+        "samples": 13,
+        "max_p99": 1.4374924837974299,
+        "floor_min": 6.1004076997051015e-05,
+        "floor_max": 0.0017127345781773329,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Hit",
+        "samples": 13,
+        "max_p99": 1.3126180578105384,
+        "floor_min": 0.0013583508552983403,
+        "floor_max": 0.001500248326919973,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_HurtWalk",
+        "samples": 13,
+        "max_p99": 1.3207733138917637,
+        "floor_min": 0.0011239679297432303,
+        "floor_max": 0.0015001589199528098,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Run",
+        "samples": 13,
+        "max_p99": 1.4637344786939284,
+        "floor_min": -0.0033804667182266712,
+        "floor_max": 0.15656635165214539,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Walk",
+        "samples": 13,
+        "max_p99": 1.2937744696231557,
+        "floor_min": 0.016331912949681282,
+        "floor_max": 0.037892598658800125,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Idle",
+        "samples": 13,
+        "max_p99": 1.1935069868149546,
+        "floor_min": 0.0014997925609350204,
+        "floor_max": 0.001499951584264636,
+        "seam": 0.0
+      }
+    ]
+  },
+  {
+    "name": "grunt-var4",
+    "blender": "4.3.2",
+    "bones": 56,
+    "vertices": 10630,
+    "tracks": [
+      "Knock_Down_1",
+      "Sector_Ladder",
+      "Sector_Crawl",
+      "Sector_Idle",
+      "Attack",
+      "Walking",
+      "Running",
+      "SC_LadderExit",
+      "SC_LadderEnter",
+      "SC_JumpLand",
+      "SC_JumpAir",
+      "SC_JumpStart",
+      "SC_Death",
+      "SC_LadderDown",
+      "SC_LadderLoop",
+      "SC_ClimbDown",
+      "SC_ClimbUp",
+      "SC_VaultLow",
+      "SC_CrawlAttack",
+      "SC_CrawlBoth",
+      "SC_CrawlRight",
+      "SC_CrawlLeft",
+      "SC_FallToCrawl",
+      "SC_Melee",
+      "SC_Hit",
+      "SC_HurtWalk",
+      "SC_Run",
+      "SC_Walk",
+      "SC_Idle"
+    ],
+    "clips": [
+      {
+        "name": "SC_LadderExit",
+        "samples": 13,
+        "max_p99": 1.3759429704605302,
+        "floor_min": 0.001494458643719554,
+        "floor_max": 0.004089076071977615,
+        "seam": 0.7383482096701117
+      },
+      {
+        "name": "SC_LadderEnter",
+        "samples": 13,
+        "max_p99": 1.3759429704605302,
+        "floor_min": 0.001494458643719554,
+        "floor_max": 0.004089076071977615,
+        "seam": 0.7383482096701117
+      },
+      {
+        "name": "SC_JumpLand",
+        "samples": 13,
+        "max_p99": 1.370236714324148,
+        "floor_min": 0.0007685219752602279,
+        "floor_max": 0.0014999454142525792,
+        "seam": 0.34210235515190207
+      },
+      {
+        "name": "SC_JumpAir",
+        "samples": 13,
+        "max_p99": 1.4055202310226493,
+        "floor_min": 0.0014998427359387279,
+        "floor_max": 0.13984762132167816,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_JumpStart",
+        "samples": 13,
+        "max_p99": 1.342131634893368,
+        "floor_min": 0.00027320385561324656,
+        "floor_max": 0.0015009728958830237,
+        "seam": 0.34210235515190207
+      },
+      {
+        "name": "SC_Death",
+        "samples": 13,
+        "max_p99": 1.7742892142604592,
+        "floor_min": 0.0005515953525900841,
+        "floor_max": 0.0070920586585998535,
+        "seam": 1.43920750249647
+      },
+      {
+        "name": "SC_LadderDown",
+        "samples": 13,
+        "max_p99": 1.4389992880134428,
+        "floor_min": 0.0014999238774180412,
+        "floor_max": 0.018625423312187195,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_LadderLoop",
+        "samples": 13,
+        "max_p99": 1.4389997061315773,
+        "floor_min": 0.0014999238774180412,
+        "floor_max": 0.018625423312187195,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbDown",
+        "samples": 13,
+        "max_p99": 1.5963750825680902,
+        "floor_min": 0.001499804900959134,
+        "floor_max": 0.03262332081794739,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbUp",
+        "samples": 13,
+        "max_p99": 1.5933700976767025,
+        "floor_min": 0.0012079672887921333,
+        "floor_max": 0.11058345437049866,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_VaultLow",
+        "samples": 13,
+        "max_p99": 1.574065481596793,
+        "floor_min": 0.001059729722328484,
+        "floor_max": 0.11058346182107925,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "samples": 13,
+        "max_p99": 1.5910889152585734,
+        "floor_min": 0.0014852285385131836,
+        "floor_max": 0.00150221586227417,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "samples": 13,
+        "max_p99": 1.5756317332104373,
+        "floor_min": 0.0014978647232055664,
+        "floor_max": 0.0015216469764709473,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlRight",
+        "samples": 13,
+        "max_p99": 1.6508141854998786,
+        "floor_min": 0.0011212825775146484,
+        "floor_max": 0.0018247365951538086,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "samples": 13,
+        "max_p99": 1.6618284110891453,
+        "floor_min": 0.0012419819831848145,
+        "floor_max": 0.001513063907623291,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "samples": 13,
+        "max_p99": 1.5666786455406896,
+        "floor_min": 0.00027742981910705566,
+        "floor_max": 0.0015336871147155762,
+        "seam": 1.178772638648682
+      },
+      {
+        "name": "SC_Melee",
+        "samples": 13,
+        "max_p99": 1.4269451893459848,
+        "floor_min": 0.0010984046384692192,
+        "floor_max": 0.0016072544967755675,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Hit",
+        "samples": 13,
+        "max_p99": 1.2468040435564816,
+        "floor_min": 0.0013882600469514728,
+        "floor_max": 0.0015000625280663371,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_HurtWalk",
+        "samples": 13,
+        "max_p99": 1.2882718493456853,
+        "floor_min": 0.001129527809098363,
+        "floor_max": 0.0015001751016825438,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Run",
+        "samples": 13,
+        "max_p99": 1.4884493473153375,
+        "floor_min": -0.0013160952366888523,
+        "floor_max": 0.16337493062019348,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Walk",
+        "samples": 13,
+        "max_p99": 1.424045443215415,
+        "floor_min": 0.01649334840476513,
+        "floor_max": 0.03789323940873146,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Idle",
+        "samples": 13,
+        "max_p99": 1.1728937641284716,
+        "floor_min": 0.0014996527461335063,
+        "floor_max": 0.001500082085840404,
+        "seam": 0.0
+      }
+    ]
+  },
+  {
+    "name": "grunt-var5",
+    "blender": "4.3.2",
+    "bones": 56,
+    "vertices": 10365,
+    "tracks": [
+      "Knock_Down_1",
+      "Sector_Ladder",
+      "Sector_Crawl",
+      "Sector_Idle",
+      "Attack",
+      "Walking",
+      "Running",
+      "SC_LadderExit",
+      "SC_LadderEnter",
+      "SC_JumpLand",
+      "SC_JumpAir",
+      "SC_JumpStart",
+      "SC_Death",
+      "SC_LadderDown",
+      "SC_LadderLoop",
+      "SC_ClimbDown",
+      "SC_ClimbUp",
+      "SC_VaultLow",
+      "SC_CrawlAttack",
+      "SC_CrawlBoth",
+      "SC_CrawlRight",
+      "SC_CrawlLeft",
+      "SC_FallToCrawl",
+      "SC_Melee",
+      "SC_Hit",
+      "SC_HurtWalk",
+      "SC_Run",
+      "SC_Walk",
+      "SC_Idle"
+    ],
+    "clips": [
+      {
+        "name": "SC_LadderExit",
+        "samples": 13,
+        "max_p99": 1.5116101088538751,
+        "floor_min": 0.0014955602819100022,
+        "floor_max": 0.004089277237653732,
+        "seam": 0.7537901482441576
+      },
+      {
+        "name": "SC_LadderEnter",
+        "samples": 13,
+        "max_p99": 1.5116101088538751,
+        "floor_min": 0.0014955602819100022,
+        "floor_max": 0.004089277237653732,
+        "seam": 0.7537901482441576
+      },
+      {
+        "name": "SC_JumpLand",
+        "samples": 13,
+        "max_p99": 1.4555392033635128,
+        "floor_min": 0.0008356185862794518,
+        "floor_max": 0.0015000364510342479,
+        "seam": 0.31798920863609476
+      },
+      {
+        "name": "SC_JumpAir",
+        "samples": 13,
+        "max_p99": 1.436111759924262,
+        "floor_min": 0.001499937498010695,
+        "floor_max": 0.13984782993793488,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_JumpStart",
+        "samples": 13,
+        "max_p99": 1.3397184746652149,
+        "floor_min": 0.0003797559766098857,
+        "floor_max": 0.0015000763814896345,
+        "seam": 0.31798920863609476
+      },
+      {
+        "name": "SC_Death",
+        "samples": 13,
+        "max_p99": 1.8210518826538524,
+        "floor_min": 0.0006637998158112168,
+        "floor_max": 0.018687903881072998,
+        "seam": 1.4216215266917618
+      },
+      {
+        "name": "SC_LadderDown",
+        "samples": 13,
+        "max_p99": 1.565358656328602,
+        "floor_min": 0.0015003493754193187,
+        "floor_max": 0.021176954731345177,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_LadderLoop",
+        "samples": 13,
+        "max_p99": 1.565358656328602,
+        "floor_min": 0.0015003493754193187,
+        "floor_max": 0.021176954731345177,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbDown",
+        "samples": 13,
+        "max_p99": 1.7458377276443393,
+        "floor_min": 0.0014999901177361608,
+        "floor_max": 0.03262168914079666,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_ClimbUp",
+        "samples": 13,
+        "max_p99": 1.737835494554777,
+        "floor_min": 0.0012928610667586327,
+        "floor_max": 0.1105833426117897,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_VaultLow",
+        "samples": 13,
+        "max_p99": 1.7216957422853774,
+        "floor_min": 0.0011736665619537234,
+        "floor_max": 0.11058338731527328,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "samples": 13,
+        "max_p99": 1.683666496968922,
+        "floor_min": 0.0014724135398864746,
+        "floor_max": 0.001500248908996582,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "samples": 13,
+        "max_p99": 1.636300472031853,
+        "floor_min": 0.0014930963516235352,
+        "floor_max": 0.0014995932579040527,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlRight",
+        "samples": 13,
+        "max_p99": 1.7181372759887776,
+        "floor_min": 0.0010868310928344727,
+        "floor_max": 0.001500546932220459,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "samples": 13,
+        "max_p99": 1.738510380808743,
+        "floor_min": 0.0012363195419311523,
+        "floor_max": 0.0016794204711914062,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "samples": 13,
+        "max_p99": 1.6292724002441181,
+        "floor_min": 0.0004101057129446417,
+        "floor_max": 0.0014999755658209324,
+        "seam": 1.1819981329084046
+      },
+      {
+        "name": "SC_Melee",
+        "samples": 13,
+        "max_p99": 1.477657541361261,
+        "floor_min": 0.0010558435460552573,
+        "floor_max": 0.0015538159059360623,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Hit",
+        "samples": 13,
+        "max_p99": 1.2998646725195184,
+        "floor_min": 0.0013897201279178262,
+        "floor_max": 0.0015000667190179229,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_HurtWalk",
+        "samples": 13,
+        "max_p99": 1.2921897086347092,
+        "floor_min": 0.0011574648087844253,
+        "floor_max": 0.0015006476314738393,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Run",
+        "samples": 13,
+        "max_p99": 1.5498611795405373,
+        "floor_min": -0.001369020319543779,
+        "floor_max": 0.1734863668680191,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Walk",
+        "samples": 13,
+        "max_p99": 1.387438395855191,
+        "floor_min": 0.016570352017879486,
+        "floor_max": 0.03789263591170311,
+        "seam": 0.0
+      },
+      {
+        "name": "SC_Idle",
+        "samples": 13,
+        "max_p99": 1.167096858884338,
+        "floor_min": 0.0014999369159340858,
+        "floor_max": 0.0015001120045781136,
+        "seam": 0.0
+      }
+    ]
+  }
+]

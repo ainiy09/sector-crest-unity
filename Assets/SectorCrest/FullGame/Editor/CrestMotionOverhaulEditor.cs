@@ -75,7 +75,7 @@ namespace SectorCrest.FullGame.Editor
             Debug.Log("Animation Overhaul disabled: old visual bank remains active.");
         }
         public static string[] Paths()=>map.Select(p=>Models+p[1]).Concat(new[]{
-            "Assets/models/Pole_Animated.glb","Assets/models/Echo_Animated.glb","Assets/models/Incubator_Animated.glb"}).ToArray();
+            "Assets/models/Pole_Animated.glb","Assets/models/Echo_Animated.glb","Assets/models/Incubator_Animated.glb"}).Concat(CrestReinforcements.Paths.Select(part=>"Assets/SectorCrest/"+part+".glb")).ToArray();
     }
     public sealed class CrestMotionPreview : EditorWindow
     {

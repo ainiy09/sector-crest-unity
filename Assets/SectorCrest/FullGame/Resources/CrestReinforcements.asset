@@ -1,0 +1,247 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d64777dce7f8516cbf7aaf257c32f4b8, type: 3}
+  m_Name: CrestReinforcements
+  m_EditorClassIdentifier: Assembly-CSharp::SectorCrest.FullGame.CrestReinforcements
+  entries:
+  - key: Art/Overhaul/mobs/grunt-var2
+    source: Assets/SectorCrest/Art/Overhaul/mobs/grunt-var2.glb
+    prefab: {fileID: 8771091787928289351, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    clips:
+    - {fileID: 2912140508948450754, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -5524110433586284700, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -673353665527924091, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -9115367053719884191, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 4166845660988054623, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 1991846717206432197, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -1261380379320011691, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 5762158456568431883, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -2385623608290590367, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -9002056238778748239, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 970260639719722093, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 1354630567244552386, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 2837607428017870777, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 857197621764699480, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 145011802080389869, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -2756613925326095504, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 6758091822029465474, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -297249243261230908, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -1007948422519983174, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: -4601169638464997073, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 5921716383784652017, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+    - {fileID: 6419845281115569777, guid: 3472078842a22cd380bb44d5f6a96d9f, type: 3}
+  - key: Art/Overhaul/mobs/grunt-var3
+    source: Assets/SectorCrest/Art/Overhaul/mobs/grunt-var3.glb
+    prefab: {fileID: 8771091787928289351, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    clips:
+    - {fileID: 2912140508948450754, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -5524110433586284700, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -673353665527924091, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -9115367053719884191, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 4166845660988054623, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 1991846717206432197, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -1261380379320011691, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 5762158456568431883, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -2385623608290590367, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -9002056238778748239, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 970260639719722093, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 1354630567244552386, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 2837607428017870777, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 857197621764699480, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 145011802080389869, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -2756613925326095504, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 6758091822029465474, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -297249243261230908, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -1007948422519983174, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: -4601169638464997073, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 5921716383784652017, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+    - {fileID: 6419845281115569777, guid: 51c21df29eaa526a5a8bd108304b1516, type: 3}
+  - key: Art/Overhaul/mobs/grunt-var4
+    source: Assets/SectorCrest/Art/Overhaul/mobs/grunt-var4.glb
+    prefab: {fileID: 8771091787928289351, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    clips:
+    - {fileID: 2912140508948450754, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -5524110433586284700, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -673353665527924091, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -9115367053719884191, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 4166845660988054623, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 1991846717206432197, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -1261380379320011691, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 5762158456568431883, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -2385623608290590367, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -9002056238778748239, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 970260639719722093, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 1354630567244552386, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 2837607428017870777, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 857197621764699480, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 145011802080389869, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -2756613925326095504, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 6758091822029465474, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -297249243261230908, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -1007948422519983174, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: -4601169638464997073, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 5921716383784652017, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+    - {fileID: 6419845281115569777, guid: 6b52f7afb569544b73e07e7b41c42e8e, type: 3}
+  - key: Art/Overhaul/mobs/grunt-var5
+    source: Assets/SectorCrest/Art/Overhaul/mobs/grunt-var5.glb
+    prefab: {fileID: 8771091787928289351, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    clips:
+    - {fileID: 2912140508948450754, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -5524110433586284700, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -673353665527924091, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -9115367053719884191, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 4166845660988054623, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 1991846717206432197, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -1261380379320011691, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 5762158456568431883, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -2385623608290590367, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -9002056238778748239, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 970260639719722093, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 1354630567244552386, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 2837607428017870777, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 857197621764699480, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 145011802080389869, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -2756613925326095504, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 6758091822029465474, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -297249243261230908, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -1007948422519983174, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: -4601169638464997073, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 5921716383784652017, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+    - {fileID: 6419845281115569777, guid: 98e2d152cc720b3987218bfc4f349e66, type: 3}
+  - key: HookerKit/Models/Hooker_Animated
+    source: Assets/SectorCrest/HookerKit/Models/Hooker_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    clips:
+    - {fileID: -1859512043987400175, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 2912140508948450754, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -5524110433586284700, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -673353665527924091, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -9115367053719884191, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -5027960821330486317, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 4166845660988054623, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 1991846717206432197, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -1261380379320011691, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 5762158456568431883, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -2385623608290590367, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -1968768969477860414, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -598641388572213859, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -1833524464635337536, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 3177490918778795468, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -69242023254257729, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -3078581925566753559, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 4161573320006403334, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -9002056238778748239, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 970260639719722093, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 1354630567244552386, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 2837607428017870777, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 857197621764699480, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 145011802080389869, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -2756613925326095504, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 6758091822029465474, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -297249243261230908, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -1007948422519983174, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 3574245965394488382, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: -4601169638464997073, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 5921716383784652017, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+    - {fileID: 6419845281115569777, guid: 56b367bfed0c5e73979a5541df261fcf, type: 3}
+  - key: DrummerKit/Art/drummer_var1_Animated
+    source: Assets/SectorCrest/DrummerKit/Art/drummer_var1_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    clips:
+    - {fileID: 2912140508948450754, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -5524110433586284700, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 8488373215342242350, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -673353665527924091, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -9115367053719884191, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -5027960821330486317, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 4166845660988054623, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 1991846717206432197, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -1261380379320011691, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 2076596566346603641, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 5762158456568431883, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -2385623608290590367, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -1968768969477860414, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 1437224973944535269, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -598641388572213859, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -9002056238778748239, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 970260639719722093, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 1354630567244552386, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 2837607428017870777, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 857197621764699480, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 145011802080389869, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -2756613925326095504, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 6758091822029465474, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -297249243261230908, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -1007948422519983174, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -4601169638464997073, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: -7607725871736824949, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 5921716383784652017, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+    - {fileID: 6419845281115569777, guid: 65ffb9e1bf5251979315df036f23e75d, type: 3}
+  - key: DrummerKit/Art/drummer_var2_Animated
+    source: Assets/SectorCrest/DrummerKit/Art/drummer_var2_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    clips:
+    - {fileID: 8488373215342242350, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -673353665527924091, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -9115367053719884191, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 4166845660988054623, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 1991846717206432197, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -1261380379320011691, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -2385623608290590367, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -1968768969477860414, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 1437224973944535269, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -598641388572213859, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -9002056238778748239, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 970260639719722093, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -1007948422519983174, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 4849880234833573909, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -6692114175794503993, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -4601169638464997073, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -7607725871736824949, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 6419845281115569777, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+  - key: RelayKit/Art/Relay_Animated
+    source: Assets/SectorCrest/RelayKit/Art/Relay_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    clips:
+    - {fileID: 8359222786772555617, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 3435919932977074523, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -7085600294220715204, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 3498139660603917332, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -6868443758145895841, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 822370152155376718, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 6980512615437617783, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 8766366992263383565, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -1133443575322336029, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -8486879998375911424, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -8322426504709158985, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -6040861749892209651, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 8632175899778867372, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -5486485179766758988, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -2396036122963796775, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 8197732117985219563, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+  - key: BroodBeetleKit/Models/Incubator_Brood_Animated
+    source: Assets/SectorCrest/BroodBeetleKit/Models/Incubator_Brood_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    clips:
+    - {fileID: 1450830459943895780, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: 6269410177531557004, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: 2935393566204522620, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: 3088871197458752624, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -7687303279612187438, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -5530645970419529709, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -3030862577113885444, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: 6741385808297564773, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -179688155088443454, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -2661673459824947107, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: 8744569895374091607, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -315673711911996745, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+  hook: {fileID: 1792076736440478862, guid: 4af6de8845d8540eac4c6533fd2329d2, type: 3}

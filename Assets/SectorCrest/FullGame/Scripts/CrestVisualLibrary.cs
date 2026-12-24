@@ -47,7 +47,7 @@ namespace SectorCrest.FullGame
             }
             return Create(entry,parent,key);
         }
-        static GameObject Create(Entry entry,Transform parent,string key){
+        internal static GameObject Create(Entry entry,Transform parent,string key){
             var go=Instantiate(entry.prefab,parent,false);go.name=key;
             foreach(var collider in go.GetComponentsInChildren<Collider>(true)){collider.enabled=false;Destroy(collider);}
             foreach(var animation in go.GetComponentsInChildren<Animation>(true))animation.enabled=false;

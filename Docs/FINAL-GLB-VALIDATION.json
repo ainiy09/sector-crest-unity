@@ -1,0 +1,1316 @@
+[
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/Art/Overhaul/mobs/grunt-var2.glb",
+    "bytes": 52101804,
+    "sha256": "83f6782dac6ae6a8cd45fe36ae3f36b876d6eb4e14bc36e5739e52bd234cb8df",
+    "skin_joints": 56,
+    "meshes": 1,
+    "clip_count": 29,
+    "clips": [
+      {
+        "name": "SC_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "SC_Run",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 27,
+        "seconds": 1.48
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 27,
+        "seconds": 0.48
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "channels": 27,
+        "seconds": 0.46
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 27,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_VaultLow",
+        "channels": 27,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_ClimbUp",
+        "channels": 27,
+        "seconds": 0.8
+      },
+      {
+        "name": "SC_ClimbDown",
+        "channels": 27,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_LadderLoop",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_LadderDown",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_Death",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_JumpStart",
+        "channels": 27,
+        "seconds": 0.18
+      },
+      {
+        "name": "SC_JumpAir",
+        "channels": 27,
+        "seconds": 0.32
+      },
+      {
+        "name": "SC_JumpLand",
+        "channels": 27,
+        "seconds": 0.22
+      },
+      {
+        "name": "SC_LadderEnter",
+        "channels": 27,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_LadderExit",
+        "channels": 27,
+        "seconds": 0.52
+      },
+      {
+        "name": "Running",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "Walking",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "Attack",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "Sector_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "Sector_Crawl",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "Sector_Ladder",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "Knock_Down_1",
+        "channels": 27,
+        "seconds": 0.86
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/Art/Overhaul/mobs/grunt-var3.glb",
+    "bytes": 52022580,
+    "sha256": "0c46843337f09b8ff6ecd1fac150c7078d99087c724565ab586f6369bfec71df",
+    "skin_joints": 56,
+    "meshes": 1,
+    "clip_count": 29,
+    "clips": [
+      {
+        "name": "SC_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "SC_Run",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 27,
+        "seconds": 1.48
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 27,
+        "seconds": 0.48
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "channels": 27,
+        "seconds": 0.46
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 27,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_VaultLow",
+        "channels": 27,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_ClimbUp",
+        "channels": 27,
+        "seconds": 0.8
+      },
+      {
+        "name": "SC_ClimbDown",
+        "channels": 27,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_LadderLoop",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_LadderDown",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_Death",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_JumpStart",
+        "channels": 27,
+        "seconds": 0.18
+      },
+      {
+        "name": "SC_JumpAir",
+        "channels": 27,
+        "seconds": 0.32
+      },
+      {
+        "name": "SC_JumpLand",
+        "channels": 27,
+        "seconds": 0.22
+      },
+      {
+        "name": "SC_LadderEnter",
+        "channels": 27,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_LadderExit",
+        "channels": 27,
+        "seconds": 0.52
+      },
+      {
+        "name": "Running",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "Walking",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "Attack",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "Sector_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "Sector_Crawl",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "Sector_Ladder",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "Knock_Down_1",
+        "channels": 27,
+        "seconds": 0.86
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/Art/Overhaul/mobs/grunt-var4.glb",
+    "bytes": 49943908,
+    "sha256": "a010c928b47f166f80ebbb659543e56a33b426e3af2c295e6e468eb8fbf06446",
+    "skin_joints": 56,
+    "meshes": 1,
+    "clip_count": 29,
+    "clips": [
+      {
+        "name": "SC_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "SC_Run",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 27,
+        "seconds": 1.48
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 27,
+        "seconds": 0.48
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "channels": 27,
+        "seconds": 0.46
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 27,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_VaultLow",
+        "channels": 27,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_ClimbUp",
+        "channels": 27,
+        "seconds": 0.8
+      },
+      {
+        "name": "SC_ClimbDown",
+        "channels": 27,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_LadderLoop",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_LadderDown",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_Death",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_JumpStart",
+        "channels": 27,
+        "seconds": 0.18
+      },
+      {
+        "name": "SC_JumpAir",
+        "channels": 27,
+        "seconds": 0.32
+      },
+      {
+        "name": "SC_JumpLand",
+        "channels": 27,
+        "seconds": 0.22
+      },
+      {
+        "name": "SC_LadderEnter",
+        "channels": 27,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_LadderExit",
+        "channels": 27,
+        "seconds": 0.52
+      },
+      {
+        "name": "Running",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "Walking",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "Attack",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "Sector_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "Sector_Crawl",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "Sector_Ladder",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "Knock_Down_1",
+        "channels": 27,
+        "seconds": 0.86
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/Art/Overhaul/mobs/grunt-var5.glb",
+    "bytes": 52814332,
+    "sha256": "26817b98bb801a7a86537f64afc01f8ede86f72e051034c7d63b2fa91d39f550",
+    "skin_joints": 56,
+    "meshes": 1,
+    "clip_count": 29,
+    "clips": [
+      {
+        "name": "SC_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "SC_Run",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 27,
+        "seconds": 1.48
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 27,
+        "seconds": 0.48
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "channels": 27,
+        "seconds": 0.46
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 27,
+        "seconds": 1.22
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 27,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_VaultLow",
+        "channels": 27,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_ClimbUp",
+        "channels": 27,
+        "seconds": 0.8
+      },
+      {
+        "name": "SC_ClimbDown",
+        "channels": 27,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_LadderLoop",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_LadderDown",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "SC_Death",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_JumpStart",
+        "channels": 27,
+        "seconds": 0.18
+      },
+      {
+        "name": "SC_JumpAir",
+        "channels": 27,
+        "seconds": 0.32
+      },
+      {
+        "name": "SC_JumpLand",
+        "channels": 27,
+        "seconds": 0.22
+      },
+      {
+        "name": "SC_LadderEnter",
+        "channels": 27,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_LadderExit",
+        "channels": 27,
+        "seconds": 0.52
+      },
+      {
+        "name": "Running",
+        "channels": 27,
+        "seconds": 0.633
+      },
+      {
+        "name": "Walking",
+        "channels": 27,
+        "seconds": 1.033
+      },
+      {
+        "name": "Attack",
+        "channels": 27,
+        "seconds": 0.86
+      },
+      {
+        "name": "Sector_Idle",
+        "channels": 27,
+        "seconds": 2.4
+      },
+      {
+        "name": "Sector_Crawl",
+        "channels": 27,
+        "seconds": 1.28
+      },
+      {
+        "name": "Sector_Ladder",
+        "channels": 27,
+        "seconds": 0.94
+      },
+      {
+        "name": "Knock_Down_1",
+        "channels": 27,
+        "seconds": 0.86
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/BroodBeetleKit/Models/Incubator_Brood_Animated.glb",
+    "bytes": 35728224,
+    "sha256": "be7d2bcb27de6ff930ee7bd108dfb61a6384fda896b3c7e782514070a78489f7",
+    "skin_joints": 37,
+    "meshes": 1,
+    "clip_count": 12,
+    "clips": [
+      {
+        "name": "SC_Brood_Idle",
+        "channels": 38,
+        "seconds": 1.7
+      },
+      {
+        "name": "SC_Brood_Walk",
+        "channels": 38,
+        "seconds": 0.78
+      },
+      {
+        "name": "SC_Brood_Run",
+        "channels": 38,
+        "seconds": 0.49
+      },
+      {
+        "name": "SC_Brood_TurnLeft",
+        "channels": 38,
+        "seconds": 0.66
+      },
+      {
+        "name": "SC_Brood_TurnRight",
+        "channels": 38,
+        "seconds": 0.66
+      },
+      {
+        "name": "SC_Brood_Hatch",
+        "channels": 38,
+        "seconds": 0.95
+      },
+      {
+        "name": "SC_Brood_Bite",
+        "channels": 38,
+        "seconds": 0.58
+      },
+      {
+        "name": "SC_Brood_Lunge",
+        "channels": 38,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_Brood_Hit",
+        "channels": 38,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_Brood_DamagedLeft",
+        "channels": 38,
+        "seconds": 0.88
+      },
+      {
+        "name": "SC_Brood_DamagedRight",
+        "channels": 38,
+        "seconds": 0.88
+      },
+      {
+        "name": "SC_Brood_Death",
+        "channels": 38,
+        "seconds": 1.08
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/DrummerKit/Art/drummer_var1_Animated.glb",
+    "bytes": 19461616,
+    "sha256": "0734f67e7b27c3601b2f8d4afdcbbe77d5f5a152d349764ca78a6946b4a6b209",
+    "skin_joints": 28,
+    "meshes": 1,
+    "clip_count": 42,
+    "clips": [
+      {
+        "name": "Running",
+        "channels": 56,
+        "seconds": 0.6333
+      },
+      {
+        "name": "Walking",
+        "channels": 56,
+        "seconds": 1.0333
+      },
+      {
+        "name": "Angry_Ground_Stomp_2",
+        "channels": 56,
+        "seconds": 1.8
+      },
+      {
+        "name": "Back_Jump",
+        "channels": 56,
+        "seconds": 0.9333
+      },
+      {
+        "name": "Dead",
+        "channels": 56,
+        "seconds": 2.9667
+      },
+      {
+        "name": "Elderly_Shaky_Walk_inplace",
+        "channels": 56,
+        "seconds": 2.8333
+      },
+      {
+        "name": "Fast_Ladder_Climb",
+        "channels": 56,
+        "seconds": 0.7333
+      },
+      {
+        "name": "Heavy_Hammer_Swing",
+        "channels": 56,
+        "seconds": 1.8333
+      },
+      {
+        "name": "Jump_with_Arms_Open",
+        "channels": 56,
+        "seconds": 3.6667
+      },
+      {
+        "name": "Jumping_Down",
+        "channels": 56,
+        "seconds": 3.2667
+      },
+      {
+        "name": "Knock_Down_1",
+        "channels": 56,
+        "seconds": 3.2667
+      },
+      {
+        "name": "Shot_and_Slow_Fall_Backward",
+        "channels": 56,
+        "seconds": 4.4
+      },
+      {
+        "name": "run_fast_10",
+        "channels": 56,
+        "seconds": 0.8
+      },
+      {
+        "name": "SC_Idle",
+        "channels": 56,
+        "seconds": 2.4
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 56,
+        "seconds": 1.0333
+      },
+      {
+        "name": "SC_Run",
+        "channels": 56,
+        "seconds": 0.6333
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 56,
+        "seconds": 2.8333
+      },
+      {
+        "name": "SC_DrumSlam",
+        "channels": 56,
+        "seconds": 1.38
+      },
+      {
+        "name": "SC_Slam",
+        "channels": 56,
+        "seconds": 1.38
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 56,
+        "seconds": 0.76
+      },
+      {
+        "name": "SC_HitFront",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_HitBack",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_HitSide",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 56,
+        "seconds": 1.25
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 56,
+        "seconds": 1.25
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 56,
+        "seconds": 1.25
+      },
+      {
+        "name": "SC_Crawl",
+        "channels": 56,
+        "seconds": 1.25
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "channels": 56,
+        "seconds": 0.78
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 56,
+        "seconds": 0.8
+      },
+      {
+        "name": "SC_CrawlHit",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_JumpStart",
+        "channels": 56,
+        "seconds": 0.26
+      },
+      {
+        "name": "SC_JumpAir",
+        "channels": 56,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_JumpLand",
+        "channels": 56,
+        "seconds": 0.32
+      },
+      {
+        "name": "SC_VaultLow",
+        "channels": 56,
+        "seconds": 0.7
+      },
+      {
+        "name": "SC_ClimbUp",
+        "channels": 56,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_ClimbDown",
+        "channels": 56,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_LadderLoop",
+        "channels": 56,
+        "seconds": 0.82
+      },
+      {
+        "name": "SC_LadderDown",
+        "channels": 56,
+        "seconds": 0.9
+      },
+      {
+        "name": "SC_LadderEnter",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_LadderExit",
+        "channels": 56,
+        "seconds": 0.4
+      },
+      {
+        "name": "SC_Death",
+        "channels": 56,
+        "seconds": 2.9667
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/DrummerKit/Art/drummer_var2_Animated.glb",
+    "bytes": 14082692,
+    "sha256": "f7f07c8e6e0cb9f2d7dfd8fa7cb80c6dc26b4f3b6a8a4a8e57b75b8d8e34cb1d",
+    "skin_joints": 42,
+    "meshes": 1,
+    "clip_count": 18,
+    "clips": [
+      {
+        "name": "SC_Idle",
+        "channels": 84,
+        "seconds": 1.5
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 84,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_Run",
+        "channels": 84,
+        "seconds": 0.6
+      },
+      {
+        "name": "SC_PistonMove",
+        "channels": 84,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 84,
+        "seconds": 0.96
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 84,
+        "seconds": 1.02
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 84,
+        "seconds": 1.02
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 84,
+        "seconds": 1.2
+      },
+      {
+        "name": "SC_Pulse",
+        "channels": 84,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_Slam",
+        "channels": 84,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_Crawl",
+        "channels": 84,
+        "seconds": 1.2
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 84,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 84,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 84,
+        "seconds": 0.65
+      },
+      {
+        "name": "SC_HitFront",
+        "channels": 84,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_HitBack",
+        "channels": 84,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_HitSide",
+        "channels": 84,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_Death",
+        "channels": 84,
+        "seconds": 1.35
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/HookerKit/Models/HookExact.glb",
+    "bytes": 14314376,
+    "sha256": "23fa3f472e432f5e5416c18054a929dd4ab2386d266538d79cf7c60e5192cc9a",
+    "skin_joints": 0,
+    "meshes": 1,
+    "clip_count": 0,
+    "clips": [],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/HookerKit/Models/Hooker_Animated.glb",
+    "bytes": 14993704,
+    "sha256": "7d7426fa5447e54c9e22a4ec41e4c8e8ef64e621b22baf9fe1505e1b6738c5f1",
+    "skin_joints": 68,
+    "meshes": 1,
+    "clip_count": 32,
+    "clips": [
+      {
+        "name": "SC_Idle",
+        "channels": 69,
+        "seconds": 1.8
+      },
+      {
+        "name": "SC_Walk",
+        "channels": 69,
+        "seconds": 0.82
+      },
+      {
+        "name": "SC_Run",
+        "channels": 69,
+        "seconds": 0.62
+      },
+      {
+        "name": "SC_HurtWalk",
+        "channels": 69,
+        "seconds": 1.04
+      },
+      {
+        "name": "SC_Melee",
+        "channels": 69,
+        "seconds": 0.84
+      },
+      {
+        "name": "SC_MeleeB",
+        "channels": 69,
+        "seconds": 0.9
+      },
+      {
+        "name": "SC_Hit",
+        "channels": 69,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_HitSide",
+        "channels": 69,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_HitBack",
+        "channels": 69,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_Death",
+        "channels": 69,
+        "seconds": 1.18
+      },
+      {
+        "name": "SC_FallToCrawl",
+        "channels": 69,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_CrawlLeft",
+        "channels": 69,
+        "seconds": 1.1
+      },
+      {
+        "name": "SC_CrawlRight",
+        "channels": 69,
+        "seconds": 1.1
+      },
+      {
+        "name": "SC_CrawlBoth",
+        "channels": 69,
+        "seconds": 1.15
+      },
+      {
+        "name": "SC_CrawlAttack",
+        "channels": 69,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_CrawlHit",
+        "channels": 69,
+        "seconds": 0.44
+      },
+      {
+        "name": "SC_JumpStart",
+        "channels": 69,
+        "seconds": 0.18
+      },
+      {
+        "name": "SC_JumpAir",
+        "channels": 69,
+        "seconds": 0.42
+      },
+      {
+        "name": "SC_JumpLand",
+        "channels": 69,
+        "seconds": 0.22
+      },
+      {
+        "name": "SC_VaultLow",
+        "channels": 69,
+        "seconds": 0.68
+      },
+      {
+        "name": "SC_ClimbUp",
+        "channels": 69,
+        "seconds": 0.86
+      },
+      {
+        "name": "SC_ClimbDown",
+        "channels": 69,
+        "seconds": 0.75
+      },
+      {
+        "name": "SC_LadderEnter",
+        "channels": 69,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_LadderLoop",
+        "channels": 69,
+        "seconds": 0.92
+      },
+      {
+        "name": "SC_LadderExit",
+        "channels": 69,
+        "seconds": 0.35
+      },
+      {
+        "name": "SC_LadderDown",
+        "channels": 69,
+        "seconds": 0.92
+      },
+      {
+        "name": "SC_HookSequence",
+        "channels": 69,
+        "seconds": 1.54
+      },
+      {
+        "name": "SC_Cast",
+        "channels": 69,
+        "seconds": 1.54
+      },
+      {
+        "name": "SC_HookWindup",
+        "channels": 69,
+        "seconds": 0.48
+      },
+      {
+        "name": "SC_HookRelease",
+        "channels": 69,
+        "seconds": 0.18
+      },
+      {
+        "name": "SC_HookPull",
+        "channels": 69,
+        "seconds": 0.44
+      },
+      {
+        "name": "SC_HookRecover",
+        "channels": 69,
+        "seconds": 0.44
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "path": "dec24/shipment/Assets/SectorCrest/RelayKit/Art/Relay_Animated.glb",
+    "bytes": 106052868,
+    "sha256": "1b8d1a16c4849f53af72395e30157c0eb608491647e9efe41158536bf4bc40f2",
+    "skin_joints": 56,
+    "meshes": 1,
+    "clip_count": 19,
+    "clips": [
+      {
+        "name": "Running",
+        "channels": 112,
+        "seconds": 0.6333
+      },
+      {
+        "name": "Walking",
+        "channels": 112,
+        "seconds": 1.0333
+      },
+      {
+        "name": "Back_Jump_inplace",
+        "channels": 112,
+        "seconds": 0.9333
+      },
+      {
+        "name": "SC_RelayIdle",
+        "channels": 112,
+        "seconds": 2.4
+      },
+      {
+        "name": "SC_RelayIdlePhase2",
+        "channels": 112,
+        "seconds": 1.7
+      },
+      {
+        "name": "SC_RelayCharge",
+        "channels": 112,
+        "seconds": 1.2
+      },
+      {
+        "name": "SC_RelayCast",
+        "channels": 112,
+        "seconds": 1.25
+      },
+      {
+        "name": "SC_RelayShield",
+        "channels": 112,
+        "seconds": 1.1
+      },
+      {
+        "name": "SC_RelayPulse",
+        "channels": 112,
+        "seconds": 1.65
+      },
+      {
+        "name": "SC_RelayMelee",
+        "channels": 112,
+        "seconds": 1.1
+      },
+      {
+        "name": "SC_RelayHit",
+        "channels": 112,
+        "seconds": 0.64
+      },
+      {
+        "name": "SC_RelayStagger",
+        "channels": 112,
+        "seconds": 1.05
+      },
+      {
+        "name": "SC_RelayTransition",
+        "channels": 112,
+        "seconds": 2.5
+      },
+      {
+        "name": "SC_RelayDualPulse",
+        "channels": 112,
+        "seconds": 2.05
+      },
+      {
+        "name": "SC_RelayDeath",
+        "channels": 112,
+        "seconds": 2.65
+      },
+      {
+        "name": "SC_RelayMove",
+        "channels": 112,
+        "seconds": 1.18
+      },
+      {
+        "name": "SC_RelayMovePhase2",
+        "channels": 112,
+        "seconds": 0.92
+      },
+      {
+        "name": "SC_RelayRun",
+        "channels": 112,
+        "seconds": 0.72
+      },
+      {
+        "name": "SC_RelayBackStep",
+        "channels": 112,
+        "seconds": 0.95
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  }
+]
