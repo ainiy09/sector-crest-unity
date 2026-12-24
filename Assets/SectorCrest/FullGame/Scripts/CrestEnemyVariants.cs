@@ -8,10 +8,9 @@ namespace SectorCrest.FullGame {
         public NetworkVariable<int> Variant=new NetworkVariable<int>(0);
         public string Profile=>Variant.Value==7?"drummer-piston":Variant.Value==8?"relay":Variant.Value==9?"brood":Id;
         public float NormalHealth=>Variant.Value==9?24:Boss?Data["survival"]["hp"].F(Data["hp"].F(100)):Data["hp"].F(100);
-        public CrestVisualLibrary.Entry Extra=>Variant.Value>0 && CrestReinforcements.Bank?CrestReinforcements.Bank.entries[Variant.Value-1]:null;
+        public CrestVisualLibrary.Entry Extra=>CrestRoster.Entry(Variant.Value!=0?Variant.Value:CrestRoster.Slot(Id));
         internal bool ruptured;
-        float pistonAt,linkAt;
-        int linked;
+        float pistonAt;
         HookerVisual chain;
         float castAt=-100;
         int previewSequence=-1;
@@ -43,26 +42,6 @@ namespace SectorCrest.FullGame {
             Transform victim=null;
             foreach(var p in CrestPlayer.All)if(p && p.IsSpawned && p.NetworkObjectId==id){victim=p.transform;break;}
             chain.Resolve(victim!=null,victim,victim?victim.position:aim);
-        }
-        void UpdateLinks(){
-            linkAt=Time.time+.5f;linked=0;
-            foreach(var ally in All){
-                if(!ally||ally==this||ally.Boss||!ally.Alive||!ally.Revealed.Value)continue;
-                if((transform.position-ally.transform.position).sqrMagnitude>100 ||
-                    !CrestCombat.Visible(transform.position,ally.transform.position,transform))continue;
-                CrestSession.Instance.Line(transform.position,ally.transform.position,0x55ccff);
-                if(++linked>=(Phase.Value==2?3:2))break;
-            }
-        }
-        IEnumerator RelayPulse(){
-            busy=true;SetAction(20,1.8f);
-            Vector3 floor=transform.position-Vector3.up*Height*.5f;
-            CrestSession.Instance.Effect(6,floor,Vector3.zero,0x64ceff,.85f,7);
-            yield return new WaitForSeconds(.85f);
-            for(int i=0;i<(Phase.Value==2?2:1)&&Alive;i++){
-                CrestCombat.Wave(floor,7,9,13);yield return new WaitForSeconds(.44f);
-            }
-            busy=false;
         }
         IEnumerator BroodJump(){
             busy=true;var victim=target;

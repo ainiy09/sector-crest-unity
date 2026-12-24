@@ -56,7 +56,7 @@ namespace SectorCrest.FullGame
             if(cache.TryGetValue(path,out var data))return data;
             var asset=Resources.Load<TextAsset>("SectorCrest/FullGame/"+path.Replace(".json",""));
             if(!asset)throw new InvalidOperationException("Missing game data: "+path);
-            return cache[path]=J.Parse(asset.text);
+            return cache[path]=J.Parse(asset.text.TrimStart('\uFEFF'));
         }
         static string[] Ids(string group)
         {

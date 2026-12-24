@@ -45,6 +45,7 @@ namespace SectorCrest.FullGame {
             foreach(string path in paths.OrderBy(t=>t,System.StringComparer.Ordinal)){
                 var c=AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if(!c){Debug.LogWarning("Аудио не импортировано: "+path);continue;}
+                if(CrestRoster.Voice(c))continue;
                 string key=new string(c.name.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
                 if(key.Contains("главнаятема")||key.Contains("главноеменю")||key.Contains("заглавнаятема")||key.Contains("maintheme")||key.Contains("mainmenu")||key.Contains("темаменю")||key.Contains("менютема")||key.Contains("menutheme")||key=="меню"||key=="menu")themes.Add(c);
                 else found.Add(c);

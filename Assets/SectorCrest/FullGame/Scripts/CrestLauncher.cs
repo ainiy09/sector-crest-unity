@@ -15,9 +15,9 @@ namespace SectorCrest.FullGame
         void Awake()
         {
             CrestEffects.Template=fxTemplate;
-            Application.runInBackground=true;Application.targetFrameRate=60;manager.NetworkConfig.ProtocolVersion=3;manager.NetworkConfig.ConnectionApproval=true;
+            Application.runInBackground=true;Application.targetFrameRate=60;manager.NetworkConfig.ProtocolVersion=4;manager.NetworkConfig.ConnectionApproval=true;
             manager.ConnectionApprovalCallback=Approve;manager.OnClientDisconnectCallback+=Disconnected;
-            fingerprint=Fingerprint();manager.NetworkConfig.ConnectionData=fingerprint;
+            fingerprint=Fingerprint();Debug.Log("[SC] Network 0.7.0 "+System.BitConverter.ToString(fingerprint,0,6));manager.NetworkConfig.ConnectionData=fingerprint;
             music=gameObject.AddComponent<AudioSource>();music.playOnAwake=false;music.loop=false;
             oldGain=AudioListener.volume;
             if(!CrestAILab.Current){
@@ -33,16 +33,95 @@ namespace SectorCrest.FullGame
                 playlist.RemoveAll(c=>c==theme || (theme && c.name==theme.name));
                 foreach(var c in library.battle)if(c && c!=theme && !playlist.Exists(old=>old.name==c.name))playlist.Add(c);
             }
+            playlist.RemoveAll(CrestRoster.Voice);
         }
-        byte[] Fingerprint()
-        {
-            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.9");foreach(var f in files)text.Append(f.name).Append(f.text);
+        static void Canon(StringBuilder b,J j){
+            if(j.Value is Dictionary<string,J> map){
+                b.Append('{');
+                var keys=new List<string>(map.Keys);keys.Sort(System.StringComparer.Ordinal);
+                foreach(var k in keys){Canon(b,new J(k));Canon(b,map[k]);}
+                b.Append('}');
+            }else if(j.Value is List<J> list){
+                b.Append('[');foreach(var v in list)Canon(b,v);b.Append(']');
+            }else if(j.Value is string value)b.Append('s').Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':').Append(value);
+            else if(j.Value is double number)b.Append('d').Append(number.ToString("R",System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+            else b.Append(j.Value==null?'n':j.B()?'t':'f');
+        }
+        byte[] Fingerprint(){
+            var text=new StringBuilder("SectorCrest-Unity-arena-0.7.0");
+            foreach(string path in new string[]{
+                "config/ammo/blast",
+                "config/ammo/push",
+                "config/bosses/armor",
+                "config/bosses/crusher",
+                "config/bosses/oracle",
+                "config/bosses/phantom",
+                "config/bosses/titan",
+                "config/bosses/venom",
+                "config/catalog",
+                "config/impact",
+                "config/mobs/biohead",
+                "config/mobs/bomber",
+                "config/mobs/brute",
+                "config/mobs/drummer",
+                "config/mobs/grunt",
+                "config/mobs/healer",
+                "config/mobs/healer-beam",
+                "config/mobs/healer-bug",
+                "config/mobs/hook",
+                "config/mobs/mimic",
+                "config/mobs/mimic-armor",
+                "config/mobs/runner",
+                "config/mobs/screecher",
+                "config/mobs/screecher-support",
+                "config/mobs/shield",
+                "config/mobs/shield-heavy",
+                "config/mobs/spitter",
+                "config/mobs/stalker",
+                "config/modes/campaign",
+                "config/modes/difficulties",
+                "config/modes/mob-pools",
+                "config/modes/special-roster",
+                "config/modes/waves",
+                "config/network",
+                "config/pace",
+                "config/physics",
+                "config/player",
+                "config/upgrades/armor",
+                "config/upgrades/damage",
+                "config/upgrades/drone",
+                "config/upgrades/health",
+                "config/upgrades/mag",
+                "config/upgrades/mobility",
+                "config/upgrades/reload",
+                "config/upgrades/resist",
+                "config/weapons/granit",
+                "config/weapons/grom",
+                "config/weapons/grozovoy-kontur",
+                "config/weapons/impuls",
+                "config/weapons/iskra",
+                "config/weapons/kriostaz",
+                "config/weapons/peklo",
+                "config/weapons/plazmator",
+                "config/weapons/razlom",
+                "config/weapons/relsa",
+                "config/weapons/shmel",
+                "config/weapons/vihr",
+                "survival-map"
+            }){
+                var asset=Resources.Load<TextAsset>("SectorCrest/FullGame/"+path);
+                text.Append(path).Append('|');
+                if(asset)Canon(text,J.Parse(asset.text.TrimStart('\uFEFF')));
+                else text.Append("missing");
+            }
+            foreach(string id in CrestData.MobIds)text.Append(CrestRoster.Has(id)?'1':'0');
             using(var sha=SHA256.Create())return sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
         {
             bool same=request.Payload!=null && request.Payload.Length==fingerprint.Length;if(same)for(int i=0;i<fingerprint.Length;i++)if(request.Payload[i]!=fingerprint[i]){same=false;break;}
             bool room=admitted.Count<CrestData.Load("config/network.json")["maxPlayers"].I(4);
+            if(!same)Debug.LogWarning("[SC] Incompatible network build. Host "+System.BitConverter.ToString(fingerprint,0,6)+" client "+(request.Payload!=null && request.Payload.Length>=6?System.BitConverter.ToString(request.Payload,0,6):"missing"));
             response.Approved=same && room && (!CrestAILab.Current || admitted.Count==0);
             response.CreatePlayerObject=response.Approved;
             response.Pending=false;
@@ -51,7 +130,7 @@ namespace SectorCrest.FullGame
             response.Position=spawnPosition;
             response.Reason=!same?"Разные версии игры или JSON баланса":!room?"Сессия заполнена (4 игрока)":"";if(response.Approved)admitted.Add(request.ClientNetworkId);
         }
-        void Disconnected(ulong id){admitted.Remove(id);if(id==manager.LocalClientId)status="Отключено. "+manager.DisconnectReason;}
+        void Disconnected(ulong id){admitted.Remove(id);if(!manager.IsServer || id==manager.LocalClientId){status="Отключено. "+manager.DisconnectReason;Debug.LogWarning("[SC] "+status);}}
         void OnDestroy(){SaveGain();AudioListener.volume=oldGain;hud.Dispose();if(manager){manager.OnClientDisconnectCallback-=Disconnected;manager.ConnectionApprovalCallback-=Approve;}}
         void Host(bool campaign)
         {
@@ -197,7 +276,14 @@ namespace SectorCrest.FullGame
                 if(Button(230,250,204,"ПОДКЛЮЧИТЬСЯ")){
                     if(string.IsNullOrWhiteSpace(ip)){status="Введите IP хоста";return;}
                     CrestCampaignSave.Pending=null;
-                    manager.GetComponent<UnityTransport>().SetConnectionData(ip.Trim(),(ushort)CrestData.Load("config/network.json")["port"].I(7777));
+                    var parts=ip.Trim().Split(':');
+                    ushort port=(ushort)CrestData.Load("config/network.json")["port"].I(7777);
+                    if(parts.Length>2 || (parts.Length==2 && (!ushort.TryParse(parts[1],out port)||port==0)) ||
+                        !System.Net.IPAddress.TryParse(parts[0].Trim(),out var address) || address.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork){
+                        status="Введите IPv4 или IPv4:порт";return;
+                    }
+                    manager.NetworkConfig.ConnectionData=fingerprint;
+                    manager.GetComponent<UnityTransport>().SetConnectionData(address.ToString(),port);
                     status=manager.StartClient()?"Подключение…":"Ошибка запуска клиента";return;
                 }
                 Line(new Rect(30,293,404,40),status=="СЕКТОР КРЕСТ · Unity"?"Введите IP хоста для совместной игры":status,14,LightText);

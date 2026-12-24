@@ -12,9 +12,10 @@ namespace SectorCrest.FullGame
         public int Region(int zone,Vector3 point)
         {
             if(zone==1)return Skull;
+            if(zone==17)return Arm;
             if(zone>5 || (actor.Id=="venom" && actor.Phase.Value==2 && zone>=2))return Other;
             float h=Mathf.Max(.4f,actor.Height);
-            string side=zone==2 || zone==4?"Left":"Right";
+            string side=zone==2 || zone==4 || zone==17?"Left":"Right";
             if(zone==4 || zone==5){
                 Transform knee=Joint(side+"Leg"),foot=Joint(side+"Foot");
                 if(!knee || !foot)return Thigh;
@@ -102,7 +103,7 @@ namespace SectorCrest.FullGame
             var axis=Vector3.Cross(Vector3.up,dir);
             if(axis.sqrMagnitude<.01f)axis=transform.right;
             Vector3 right=transform.right;
-            string side=zone==2 || zone==4?"Left":"Right";
+            string side=zone==2 || zone==4 || zone==17?"Left":"Right";
             var chest=Joint("Spine2")??Joint("Spine1")??Joint("Spine")??motion;
             bool matriarch=actor.Id=="venom" && actor.Phase.Value==2;
             var skull=matriarch?Node("Bone_050"):Joint("Head")??Node("sk-part-head");
@@ -112,7 +113,11 @@ namespace SectorCrest.FullGame
                 if(string.IsNullOrEmpty(name))name=headData[0].S();
                 if(!string.IsNullOrEmpty(name))skull=Node(name);
             }
-            if(!cut && zone>=9 && zone-9<legs.Count){
+            bool customBones=actor.Variant.Value==5 || actor.Variant.Value==7 || actor.Variant.Value==9;
+            var variantBone=actor.Anatomy && customBones?actor.Anatomy.VariantHitBone(zone,point):null;
+            if(!cut && variantBone && zone>0)
+                Kick(variantBone,axis,24*f,24,32);
+            if(!cut && !variantBone && CrestAnatomy.IsLegZone(zone) && zone>=9 && zone-9<legs.Count){
                 var leg=legs[zone-9];
                 Transform nearest=null;float best=float.MaxValue;
                 foreach(var joint in leg)if(joint && (point-joint.position).sqrMagnitude<best){

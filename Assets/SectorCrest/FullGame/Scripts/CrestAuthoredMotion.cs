@@ -8,7 +8,7 @@ namespace SectorCrest.FullGame
         public const int JumpStart=30,JumpAir=31,JumpLand=32,VaultLow=33,ClimbUp=34,ClimbDown=35,
           LadderEnter=36,LadderLoop=37,LadderExit=38,LadderDown=39,PhaseOut=40,PhaseIn=41,
           ChargeStart=42,ChargeBrake=43,SlamTriple=44;
-        public static bool MultiLeg(CrestEnemy e) => e.Id=="healer-bug" || e.Id=="screecher-support" ||
+        public static bool MultiLeg(CrestEnemy e) => e.Id=="phantom" || e.Variant.Value==7 || e.Variant.Value==9 || e.Id=="healer-bug" || e.Id=="screecher-support" ||
             e.Id.StartsWith("mimic",StringComparison.Ordinal) || (e.Id=="venom" && e.Phase.Value==2);
         public static bool Humanoid(CrestEnemy e) => !MultiLeg(e) && e.Id!="biohead";
         public static bool Heavy(CrestEnemy e) => e.Boss || e.Id=="brute" || e.Id=="shield-heavy" || e.Id=="shield";

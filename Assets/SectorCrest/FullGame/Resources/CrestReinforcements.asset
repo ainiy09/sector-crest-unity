@@ -244,4 +244,72 @@ MonoBehaviour:
     - {fileID: -2661673459824947107, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
     - {fileID: 8744569895374091607, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
     - {fileID: -315673711911996745, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+  - key: Incubator
+    source: Assets/models/Incubator_Animated.glb
+    prefab: {fileID: -7981514964708312862, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    clips:
+    - {fileID: -4669247909627572057, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -6227345883612597370, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -5193681874456876713, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 8513874004014098567, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -6525179978487423979, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -4081375800610795833, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 9093798714712031505, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 3575096733575835486, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -2581142465496644539, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 2946634481591649639, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 2912140508948450754, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -5524110433586284700, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 1391512737214871753, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 1379340746717704362, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 7151304767440361802, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -2249968110621826454, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -3328982068648254688, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -6392216773539771552, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -126954461617047386, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -1261380379320011691, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: -9002056238778748239, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+  - key: Pole
+    source: Assets/models/Pole_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    clips:
+    - {fileID: -4669247909627572057, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 6473065078276022693, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -5193681874456876713, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 8513874004014098567, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -6525179978487423979, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 9093798714712031505, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 3575096733575835486, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 2946634481591649639, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -5077345122606651118, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 3183994717084848310, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 1088934252971367522, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -4452360161731302538, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -6378472049060662560, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 1319443906882929133, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 5525444586641928382, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -2861062154790860484, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: -4302757731527265723, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 3026595006220054638, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 8502151019381162598, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+  - key: Echo
+    source: Assets/models/Echo_Animated.glb
+    prefab: {fileID: 8771091787928289351, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    clips:
+    - {fileID: 1180857128026568520, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -4669247909627572057, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -5193681874456876713, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 8513874004014098567, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -6525179978487423979, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 9093798714712031505, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 3575096733575835486, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -8361826679591570536, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 2946634481591649639, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 2912140508948450754, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -5524110433586284700, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 961862225936841160, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -1040670563850934161, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -9002056238778748239, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: -2683282760398775375, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 2288705919099162521, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
   hook: {fileID: 1792076736440478862, guid: 4af6de8845d8540eac4c6533fd2329d2, type: 3}

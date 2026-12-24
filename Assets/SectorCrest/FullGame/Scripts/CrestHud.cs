@@ -201,7 +201,7 @@ namespace SectorCrest.FullGame
                 float cx=W/2,cy=H/2;
                 foreach(var b in CrestEnemy.All)if(b&&b.Alive&&b.Boss){
                     Box(cx-212,22,424,39,Ink);
-                    Text(cx-210,38,420,b.Data["name"].S()+"   ·   ФАЗА "+b.Phase.Value,16,White);
+                    Text(cx-210,38,420,b.Data["name"].S()+"   ·   ФАЗА "+b.Phase.Value+(b.Modules.Value!=0 && b.Id=="crusher"?"   ЩИТ":b.Exposed.Value?"   УЯЗВИМ":""),16,White);
                     Box(cx-210,54,420*Mathf.Clamp01(b.HP.Value/Mathf.Max(1,b.MaxHP.Value)),5,Red);
                     break;
                 }

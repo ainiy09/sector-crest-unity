@@ -1,44 +1,128 @@
 [
   {
     "count": 36,
-    "boss": "armor",
+    "boss": "",
     "cap": 36,
     "delay": 0.68,
     "hpMultiplier": 0.85
   },
   {
-    "count": 72,
+    "count": 44,
+    "boss": "",
+    "cap": 44,
+    "delay": 0.655,
+    "hpMultiplier": 0.95
+  },
+  {
+    "count": 52,
+    "boss": "armor",
+    "cap": 52,
+    "delay": 0.63,
+    "hpMultiplier": 1.05
+  },
+  {
+    "count": 60,
+    "boss": "",
+    "cap": 60,
+    "delay": 0.605,
+    "hpMultiplier": 1.15
+  },
+  {
+    "count": 68,
+    "boss": "",
+    "cap": 68,
+    "delay": 0.58,
+    "hpMultiplier": 1.25
+  },
+  {
+    "count": 76,
     "boss": "venom",
-    "cap": 72,
-    "delay": 0.55,
-    "hpMultiplier": 1.1
+    "cap": 76,
+    "delay": 0.555,
+    "hpMultiplier": 1.35
   },
   {
-    "count": 144,
+    "count": 84,
+    "boss": "",
+    "cap": 84,
+    "delay": 0.53,
+    "hpMultiplier": 1.45
+  },
+  {
+    "count": 92,
+    "boss": "",
+    "cap": 92,
+    "delay": 0.505,
+    "hpMultiplier": 1.55
+  },
+  {
+    "count": 100,
     "boss": "crusher",
-    "cap": 144,
-    "delay": 0.46,
-    "hpMultiplier": 1.4
+    "cap": 100,
+    "delay": 0.48,
+    "hpMultiplier": 1.65
   },
   {
-    "count": 288,
-    "boss": "phantom",
-    "cap": 288,
-    "delay": 0.36,
+    "count": 108,
+    "boss": "",
+    "cap": 108,
+    "delay": 0.455,
     "hpMultiplier": 1.75
   },
   {
-    "count": 576,
-    "boss": "oracle",
-    "cap": 576,
-    "delay": 0.28,
-    "hpMultiplier": 2.12
+    "count": 116,
+    "boss": "",
+    "cap": 116,
+    "delay": 0.43,
+    "hpMultiplier": 1.85
   },
   {
-    "count": 1152,
+    "count": 124,
+    "boss": "phantom",
+    "cap": 124,
+    "delay": 0.405,
+    "hpMultiplier": 1.95
+  },
+  {
+    "count": 132,
+    "boss": "",
+    "cap": 132,
+    "delay": 0.38,
+    "hpMultiplier": 2.05
+  },
+  {
+    "count": 140,
+    "boss": "",
+    "cap": 140,
+    "delay": 0.355,
+    "hpMultiplier": 2.15
+  },
+  {
+    "count": 148,
+    "boss": "oracle",
+    "cap": 148,
+    "delay": 0.33,
+    "hpMultiplier": 2.25
+  },
+  {
+    "count": 156,
+    "boss": "",
+    "cap": 156,
+    "delay": 0.305,
+    "hpMultiplier": 2.35
+  },
+  {
+    "count": 164,
+    "boss": "",
+    "cap": 164,
+    "delay": 0.28,
+    "hpMultiplier": 2.45
+  },
+  {
+    "count": 172,
     "boss": "titan",
-    "cap": 1152,
-    "delay": 0.22,
+    "cap": 172,
+    "delay": 0.255,
     "hpMultiplier": 2.55
   }
 ]

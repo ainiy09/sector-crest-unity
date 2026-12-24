@@ -13,8 +13,11 @@ namespace SectorCrest.FullGame
             public CrestEnemy enemy;
             public Collider other;
         }
-        public static readonly string[] Names={"Корпус","Голова","Левая рука","Правая рука","Левая нога","Правая нога","Левое крыло","Правое крыло","Щит","Лапа 1","Лапа 2","Лапа 3","Лапа 4","Лапа 5","Лапа 6"};
-        static readonly Color[] palette={Color.cyan,Color.red,Color.yellow,Color.green,new Color(1,.4f,0),Color.magenta,Color.yellow,Color.green,Color.white,Color.yellow,Color.green,Color.magenta,Color.blue,Color.red,Color.white};
+        public static readonly string[] Names={"Корпус","Голова","Левая рука","Правая рука","Левая нога","Правая нога","Левое крыло","Правое крыло","Щит","Лапа 1","Лапа 2","Лапа 3","Лапа 4","Лапа 5","Лапа 6","Лапа 7","Лапа 8","Внешняя левая рука"};
+        static readonly Color[] palette={Color.cyan,Color.red,Color.yellow,Color.green,new Color(1,.4f,0),Color.magenta,Color.yellow,Color.green,Color.white,Color.yellow,Color.green,Color.magenta,Color.blue,new Color(.62f,.35f,1),Color.white,new Color(1,.7f,.25f),new Color(.2f,.75f,1),new Color(.8f,.3f,1)};
+        public static Color ZoneColor(int zone)=>palette[Mathf.Clamp(zone,0,palette.Length-1)];
+        public const int MultiLegMask=0x1FE00;
+        public static bool IsLegZone(int zone)=>zone==4 || zone==5 || (zone>=9 && zone<=16);
         public sealed class Surface
         {
             public Renderer renderer;
@@ -35,7 +38,7 @@ namespace SectorCrest.FullGame
             {
                 if(frame==Time.frameCount)return;
                 frame=Time.frameCount;
-                if(skin){skin.BakeMesh(baked,true);vertices=baked.vertices;}
+                if(skin){skin.BakeMesh(baked,false);baked.RecalculateBounds();vertices=baked.vertices;}
             }
         }
         readonly List<Surface> surfaces=new List<Surface>();
@@ -43,13 +46,15 @@ namespace SectorCrest.FullGame
         CrestEnemy actor;
         int removed,emitted;
         Transform rig;
+        CrestVariantHitboxes variantHitboxes;
+        internal Transform VariantHitBone(int zone,Vector3 point)=>variantHitboxes?.ClosestBone(zone,point);
         static readonly List<GameObject> pieces=new List<GameObject>();
         static Material debugMaterial;
         public static void ClearPieces(){foreach(var g in pieces)if(g)Destroy(g);pieces.Clear();CrestGoreFx.ClearAll();}
         public void Setup(CrestEnemy enemy,Transform model,Transform shield,GameObject disguise)
         {
             actor=enemy;rig=model;
-            bool mimic=actor.Id.StartsWith("mimic");
+            
             foreach(var t in rig.GetComponentsInChildren<Transform>(true))
             {
                 string n=t.name.Replace("mixamorig","").Replace(":","");int z=0;
@@ -61,15 +66,17 @@ namespace SectorCrest.FullGame
                 if(actor.Id=="biohead")z=n=="Bone_004"?6:n=="Bone_002"?7:0;
                 if(actor.Id=="venom" && actor.Phase.Value==2)
                     z=n=="Bone_050"?1:n=="Bone_045"?2:n=="Bone_049"?3:n=="Bone_007"?4:n=="Bone_011"?5:0;
-                if(!mimic && n.StartsWith("Bone_"))
+                if(n.StartsWith("Bone_"))
                 {
                     var skeleton=actor.Data["skeleton"];int k=9;
-                    foreach(var chain in skeleton["legs"].Items){foreach(var bone in chain.Items)if(n==bone.S())z=k;k++;}
+                    foreach(var chain in skeleton["legs"].Items){foreach(var bone in chain.Items)if(n==bone.S() && k<=16)z=k;k++;}
                     if(n==skeleton["head"].S())z=1;
                     foreach(var bone in skeleton["head"].Items)if(n==bone.S())z=1;
                 }
-                if(z!=0 && !mimic)zones[t]=z;
+                if(z!=0)zones[t]=z;
             }
+            int profile=actor.Variant.Value>0?actor.Variant.Value:CrestRoster.Slot(actor.Id);
+            if(profile>0 && actor.Extra!=null)variantHitboxes=CrestVariantHitboxes.Bind(profile,rig,zones);
             Register(rig,-1);if(shield)Register(shield,8);if(disguise)Register(disguise.transform,0);
         }
         int Zone(Transform t)
@@ -122,14 +129,14 @@ namespace SectorCrest.FullGame
             var local=actor.transform.InverseTransformDirection(point-actor.transform.position)/Mathf.Max(.1f,actor.Height);
             return local.z>.075f && local.x*local.x/.011f+(local.y-.17f)*(local.y-.17f)/.0064f<=1;
         }
-        static readonly Dictionary<(Mesh,int,int,int),(int[][] triangles,int[][] regions)> topology=
-            new Dictionary<(Mesh,int,int,int),(int[][],int[][])>();
+        static readonly Dictionary<(Mesh,int,int,int,int),(int[][] triangles,int[][] regions)> topology=
+            new Dictionary<(Mesh,int,int,int,int),(int[][],int[][])>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetTopology()=>topology.Clear();
         void Prepare(Surface s)
         {
             s.Pose();if(s.triangles!=null)return;
-            var key=(s.original,actor.Kind.Value,actor.Phase.Value,s.constant);
+            var key=(s.original,actor.Kind.Value,actor.Phase.Value,actor.Variant.Value,s.constant);
             bool reusable=s.skin && s.original.isReadable;
             if(reusable && topology.TryGetValue(key,out var saved)){
                 s.triangles=saved.triangles;s.regions=saved.regions;return;
@@ -153,9 +160,17 @@ namespace SectorCrest.FullGame
                         if(best>=0 && best<ids.Length)labels[i]=ids[best];
                     }
                 }
+                else if(variantHitboxes!=null)
+                {
+                    // Read-protected variant import: classify against fitted bone-local hull extents
+                    // in the actual initial pose, rather than borrowing another creature's skeleton.
+                    var classifier=variantHitboxes.BeginClassifier();
+                    for(int i=0;i<labels.Length;i++)
+                        labels[i]=classifier.Classify(s.renderer.transform.TransformPoint(s.vertices[i]));
+                }
                 else
                 {
-                    // For read-protected imports, classify the posed vertices by adjacent bone segments.
+                    // For read-protected legacy imports, classify the posed vertices by adjacent bone segments.
                     var a=new List<Vector3>();var b=new List<Vector3>();var ids=new List<int>();
                     foreach(var bone in bones)if(bone)
                     {
@@ -192,6 +207,15 @@ namespace SectorCrest.FullGame
             {
                 if(!Visible(s))continue;
                 var bounds=s.renderer.bounds;bounds.Expand(.18f);
+                if(s.skin){
+                    // Imported bind-pose bounds may omit animated extremities.
+                    bounds.Encapsulate(new Bounds(actor.transform.position,Vector3.one*actor.Height*2.6f));
+                    if(!bounds.IntersectRay(ray,out float broad) || broad>hit.distance)continue;
+                    s.Pose();
+                    if(s.vertices.Length==0)continue;
+                    var localRay=new Ray(s.skin.transform.InverseTransformPoint(ray.origin),s.skin.transform.InverseTransformVector(ray.direction));
+                    if(!s.baked.bounds.IntersectRay(localRay))continue;
+                }
                 if(!bounds.IntersectRay(ray,out float near) || near>hit.distance)continue;
                 if(s.query)
                 {
@@ -335,7 +359,7 @@ namespace SectorCrest.FullGame
             foreach(var kv in zones)
             {
                 if(kv.Value!=zone || !kv.Key)continue;
-                if(kv.Key.parent && zones.TryGetValue(kv.Key.parent,out int p) && p==zone)continue;
+                if(kv.Key.parent && Zone(kv.Key.parent)==zone)continue;
                 float dist=(kv.Key.position-near).sqrMagnitude;
                 if(dist<d){best=kv.Key;d=dist;}
             }
@@ -507,9 +531,41 @@ namespace SectorCrest.FullGame
             pieces.RemoveAll(g=>!g);pieces.Add(debris);if(pieces.Count>24){Destroy(pieces[0]);pieces.RemoveAt(0);}
             Destroy(debris,6);
         }
+        public void PoseChanged(){
+            foreach(var s in surfaces)if(s.skin)s.frame=-1;
+        }
+        public string Probe(){
+            int checkedMeshes=0, tests=0, hits=0, bad=0;
+            var parts=new HashSet<int>();
+            foreach(var s in surfaces){
+                if(!Visible(s) || s.query)continue;
+                Prepare(s);checkedMeshes++;
+                foreach(var group in s.regions)foreach(int part in group)parts.Add(part);
+                if(s.vertices==null || s.vertices.Length==0){bad++;continue;}
+
+                var tr=s.renderer.transform;
+                foreach(var v in s.vertices)if(float.IsInfinity(v.sqrMagnitude)||float.IsNaN(v.sqrMagnitude)){bad++;break;}
+                foreach(var axis in new[]{Vector3.forward,Vector3.back,Vector3.left,Vector3.right}){
+
+                    // Target real surface vertices rather than the centre of an empty AABB.
+                    for(int i=1;i<=3;i++){
+                        var at=tr.TransformPoint(s.vertices[i*s.vertices.Length/4]);
+                        var ray=new Ray(at-axis*actor.Height*3,axis);
+                        tests++;
+                        if(Trace(ray,actor.Height*6,out var h) && h.zone>=0 && h.zone<Names.Length &&
+                           (h.point-ray.GetPoint(h.distance)).sqrMagnitude<.00001f)hits++;
+                    }
+                }
+            }
+            return (checkedMeshes>0 && hits>0 && bad==0?"OK":"CHECK")+" meshes="+checkedMeshes+" zones="+parts.Count+" rays="+hits+"/"+tests+" bad="+bad;
+        }
         public void DrawZones(Camera camera)
         {
-            if(!debugMaterial){var shader=Shader.Find("Hidden/Internal-Colored");if(!shader)return;debugMaterial=new Material(shader);debugMaterial.SetInt("_ZWrite",0);debugMaterial.SetInt("_ZTest",4);debugMaterial.SetInt("_Cull",0);}
+            if(!debugMaterial){
+                var shader=Resources.Load<Shader>("CrestZoneOverlay");
+                if(!shader){Debug.LogError("Missing CrestZoneOverlay");return;}
+                debugMaterial=new Material(shader);
+            }
             foreach(var s in surfaces)if(Visible(s) && !s.query)
             {
                 Prepare(s);
@@ -524,7 +580,8 @@ namespace SectorCrest.FullGame
                         for(int k=0;k<tri.Length;k+=3)
                         {
                             int z=s.regions[j][k/3];if((removed&(1<<z))!=0)continue;
-                            Color tint=palette[z];
+                            Color tint=ZoneColor(z);
+                            tint.a=.73f;
                             if(z==0 && actor.Id=="bomber"){
                                 var mid=(s.vertices[tri[k]]+s.vertices[tri[k+1]]+s.vertices[tri[k+2]])/3;
                                 if(Reservoir(s,tri[k],tri[k+1],tri[k+2],1f/3,1f/3,s.renderer.transform.TransformPoint(mid)))tint=new Color(1,.29f,0);
@@ -539,9 +596,10 @@ namespace SectorCrest.FullGame
                 }
                 for(int i=0;i<s.display.Length;i++)s.display[i]=s.vertices[s.mapping[i]];
                 s.overlay.vertices=s.display;s.overlay.RecalculateBounds();
-                var m=s.renderer.transform.localToWorldMatrix;m.m03-=camera.transform.forward.x*.002f;m.m13-=camera.transform.forward.y*.002f;m.m23-=camera.transform.forward.z*.002f;
-                Graphics.DrawMesh(s.overlay,m,debugMaterial,0,camera);
+                Graphics.DrawMesh(s.overlay,s.renderer.transform.localToWorldMatrix,debugMaterial,0,camera,0,null,
+                    UnityEngine.Rendering.ShadowCastingMode.Off,false);
             }
+            if(actor.Revealed.Value && CrestPhysicsLab.Current && CrestPhysicsLab.Current.wires)variantHitboxes?.Draw(camera,removed);
         }
         void OnDestroy(){foreach(var s in surfaces){DestroyCap(s);if(s.baked)Destroy(s.baked);if(s.cut)Destroy(s.cut);if(s.overlay)Destroy(s.overlay);}}
     }

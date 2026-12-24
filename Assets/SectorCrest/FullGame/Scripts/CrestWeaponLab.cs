@@ -77,17 +77,17 @@ namespace SectorCrest.FullGame
             }
             if(Mouse.current!=null && Mouse.current.leftButton.isPressed){
                 var pos=Mouse.current.position.ReadValue();
-                if(pos.x>240||pos.y<Screen.height-115)Shoot();
+                if(pos.x>CrestLabFrame.X+230||pos.y<Screen.height-CrestLabFrame.Y-104)Shoot();
             }
         }
         void OnGUI()
         {
 #if UNITY_EDITOR
-            if(GUI.Button(new Rect(10,81,224,29),"Баланс оружия • JSON"))
+            if(GUI.Button(new Rect(CrestLabFrame.X,CrestLabFrame.Y+71,Mathf.Min(224,CrestLabFrame.Space),29),"Баланс оружия • JSON"))
                 UnityEditor.EditorApplication.delayCall+=()=>UnityEditor.EditorApplication.ExecuteMenuItem("Tools/Sector Crest/Weapon Lab - Balance");
 #endif
             float x=Screen.width*.5f,y=Screen.height*.5f;
-            GUI.Box(new Rect(10,10,425,66),CrestData.Weapon(index)["name"].S()+"   /   "+(index+1)+" из "+drafts.Length+
+            GUI.Box(new Rect(CrestLabFrame.X,CrestLabFrame.Y,Mathf.Min(425,CrestLabFrame.Space),66),CrestData.Weapon(index)["name"].S()+"   /   "+(index+1)+" из "+drafts.Length+
                 "\nЛКМ: выстрел   R: перезарядка   Shift+R: пустая\n← →: новое оружие   F6: скорость перезарядки "+previewSpeed.ToString("0.##")+"×");
             GUI.DrawTexture(new Rect(x-7,y,15,1),Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(x,y-7,1,15),Texture2D.whiteTexture);

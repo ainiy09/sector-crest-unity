@@ -73,7 +73,7 @@ namespace SectorCrest.DrummerKit
         void OnGUI()
         {
             if(subjects==null||subjects.Length<2||!clip)return;
-            GUILayout.BeginArea(new Rect(12,12,Mathf.Min(310,Screen.width*.39f),Screen.height-24),GUI.skin.box);
+            GUILayout.BeginArea(SectorCrest.FullGame.CrestLabFrame.Panel(335),GUI.skin.box);
             GUILayout.Label("БАРАБАНЩИК | стенд моделей");GUILayout.BeginHorizontal();if(GUILayout.Button("I — таран"))SelectSubject(0);if(GUILayout.Button("II — поршень"))SelectSubject(1);GUILayout.EndHorizontal();
             GUILayout.Label(clip.name);GUILayout.BeginHorizontal();if(GUILayout.Button(playing?"Пауза":"Пуск"))playing=!playing;if(GUILayout.Button("С начала")){elapsed=0;Sample(0);if(fx)fx.Clear();}GUILayout.EndHorizontal();
             GUILayout.Label($"Скорость {speed:F2}×");speed=GUILayout.HorizontalSlider(speed,.2f,1.5f);

@@ -55,7 +55,7 @@ namespace SectorCrest.BroodBeetleKit
         void OnGUI()
         {
             if(!clip || !cameraRef) return;
-            GUILayout.BeginArea(new Rect(8,8,Mathf.Min(285,Screen.width*.28f),Screen.height-16),GUI.skin.box);
+            GUILayout.BeginArea(SectorCrest.FullGame.CrestLabFrame.Panel(310),GUI.skin.box);
             scroll=GUILayout.BeginScrollView(scroll);
             GUILayout.Label("BROOD BEETLE / LAB");
             GUILayout.Label(current+" "+time.ToString("F2")+"/"+clip.length.ToString("F2")+" s");
@@ -74,7 +74,7 @@ namespace SectorCrest.BroodBeetleKit
             GUILayout.Label("Click model outside panel to inspect animated hitboxes. Not combat simulation.");
             GUILayout.EndScrollView();GUILayout.EndArea();
             var e=Event.current;
-            if(e.type==EventType.MouseDown && e.button==0 && e.mousePosition.x>Mathf.Min(300,Screen.width*.29f))
+            if(e.type==EventType.MouseDown && e.button==0 && e.mousePosition.x>SectorCrest.FullGame.CrestLabFrame.Edge(310))
             {
                 Physics.SyncTransforms();
                 var ray=cameraRef.ScreenPointToRay(new Vector3(e.mousePosition.x,Screen.height-e.mousePosition.y,0));

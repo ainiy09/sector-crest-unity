@@ -21,19 +21,30 @@ namespace SectorCrest.FullGame {
         public static CrestReinforcements Bank=>bank?bank:(bank=Resources.Load<CrestReinforcements>("CrestReinforcements"));
         public static int Pick(string id){
             if(!Bank)return 0;
-            if(CrestPhysicsLab.Current||CrestAILab.Current)return Roles[choice]==id?choice:0;
-            if(id=="grunt")return Random.Range(0,5);
+            if(CrestPhysicsLab.Current||CrestAILab.Current){
+                if(choice>0 && Roles[choice]==id && CrestRoster.Entry(choice)!=null)return choice;
+                return id=="hook"?5:id=="drummer"?(CrestRoster.Entry(6)!=null?6:7):id=="crusher"?8:0;
+            }
+            if(id=="crusher")return 8;
+            if(id=="grunt"){int skin=Random.Range(0,5);return CrestRoster.Entry(skin)!=null?skin:0;}
             if(id=="hook")return 5;
-            if(id=="drummer")return Random.Range(6,8);
+            if(id=="drummer"){int skin=Random.Range(6,8);return CrestRoster.Entry(skin)!=null?skin:13-skin;}
             return 0;
         }
+        static int Cycle(int dir){
+            for(int i=1;i<=Names.Length;i++){
+                int k=(choice+dir*i+Names.Length)%Names.Length;
+                if(k==0 || (CrestRoster.Entry(k)!=null && CrestRoster.Has(Roles[k])))return k;
+            }
+            return choice;
+        }
         public static bool Picker(ref int kind){
-            if(!Bank){GUILayout.Label("Нужен импорт 0.6.9");return false;}
+            if(!Bank){GUILayout.Label("Нужен импорт 0.7.0");return false;}
             int next=choice;
             GUILayout.BeginHorizontal();
-            if(GUILayout.Button("‹",GUILayout.Width(28)))next=(choice+9)%10;
+            if(GUILayout.Button("‹",GUILayout.Width(28)))next=Cycle(-1);
             GUILayout.Label(Names[choice]);
-            if(GUILayout.Button("›",GUILayout.Width(28)))next=(choice+1)%10;
+            if(GUILayout.Button("›",GUILayout.Width(28)))next=Cycle(1);
             GUILayout.EndHorizontal();
             if(next==choice)return false;
             if(next!=0){
@@ -90,7 +101,7 @@ namespace SectorCrest.FullGame {
             }
             return false;
         }
-        [MenuItem("Tools/Sector Crest/0.6.9 - Import enemies")]
+        [MenuItem("Tools/Sector Crest/0.7.0 - Import enemies")]
         public static void Build(){
             const string root="Assets/SectorCrest/";
             const string dir=root+"FullGame/Resources";
@@ -99,16 +110,31 @@ namespace SectorCrest.FullGame {
             var list=new List<CrestVisualLibrary.Entry>();
             foreach(var part in Paths){
                 string path=root+part+".glb";
+                if(!System.IO.File.Exists(path)){
+                    Debug.LogWarning("[SC] Нет GLB, слот пропущен "+path);
+                    list.Add(new CrestVisualLibrary.Entry{key=part,source=path});continue;
+                }
                 if(!ReadEnemy(path,part==Paths[4],out var prefab,out var clips))return;
                 list.Add(new CrestVisualLibrary.Entry{prefab=prefab,key=part,source=path,clips=clips});
             }
+            foreach(string tag in new[]{"Incubator","Pole","Echo"}){
+                string path="Assets/models/"+tag+"_Animated.glb";
+                var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var clips=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(c=>c && c.length>0).ToArray();
+                if(!prefab || !prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) || clips.Length==0){
+                    Debug.LogWarning("[SC] Пропуск босса без модели или анимации "+path);prefab=null;
+                }
+                list.Add(new CrestVisualLibrary.Entry{prefab=prefab,key=tag,source=path,clips=clips});
+            }
             var h=AssetDatabase.LoadAssetAtPath<GameObject>(root+"HookerKit/Models/HookExact.glb");
-            if(!h){Debug.LogError("Нет HookExact.glb");return;}
+            if(!h){Debug.LogWarning("Нет HookExact.glb, Крюкарь отключён");list[4].prefab=null;}
             System.IO.Directory.CreateDirectory(dir);AssetDatabase.Refresh();
             var data=AssetDatabase.LoadAssetAtPath<CrestReinforcements>(file);
             if(!data){data=CreateInstance<CrestReinforcements>();AssetDatabase.CreateAsset(data,file);}
-            data.entries=list.ToArray();data.hook=h;EditorUtility.SetDirty(data);AssetDatabase.SaveAssets();
-            Debug.Log("Sector Crest • 9 моделей + крюк • "+list.Sum(e=>e.clips.Length)+" клипов");
+            data.entries=list.ToArray();data.hook=h;bank=data;
+            var songs=Resources.Load<CrestSoundtrack>("CrestSoundtrack");
+            if(songs && songs.battle.RemoveAll(CrestRoster.Voice)>0)EditorUtility.SetDirty(songs);EditorUtility.SetDirty(data);AssetDatabase.SaveAssets();
+            Debug.Log("Sector Crest • моделей "+list.Count(e=>e.prefab)+" + крюк • "+list.Sum(e=>e.clips.Length)+" клипов");
         }
 #endif
     }

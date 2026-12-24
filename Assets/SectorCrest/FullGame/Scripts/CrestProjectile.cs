@@ -17,6 +17,14 @@ public class CrestProjectile:MonoBehaviour
         void Update()
         {
             Vector3 step=velocity*Time.deltaTime;if(gravity){var dv=Vector3.down*9.81f*Time.deltaTime;step+=dv*(.5f*Time.deltaTime);velocity+=dv;}
+            if(!acid && step.sqrMagnitude>0){
+                var contacts=CrestAnatomy.Cast(transform.position,step.normalized,step.magnitude,owner);
+                if(CrestEnemy.ShootModule(transform.position,step.normalized,contacts.Count==0?step.magnitude:contacts[0].distance,0,out var part)){
+                    Impact(part);return;
+                }
+                if(contacts.Count>0){Impact(contacts[0].point);return;}
+                transform.position+=step;if(Time.time>=end)Impact(transform.position);return;
+            }
             var hits=Physics.RaycastAll(transform.position,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
             foreach(var hit in hits)
             {

@@ -26,6 +26,7 @@ namespace SectorCrest.FullGame
             {
                 foreach(var e in new List<CrestEnemy>(CrestEnemy.All))if(e && e.Alive)
                 {
+                    if(e.Modules.Value!=0)e.BurnModules(from,direction,gun["range"].F(7.6f),gun["coneDot"].F(.93f),damage);
                     var delta=e.transform.position-from;float dist=delta.magnitude;
                     if(dist<gun["range"].F(7.6f) && Vector3.Dot(delta.normalized,direction)>gun["coneDot"].F(0.93f) && Visible(from,e.transform.position,p.transform))
                     {e.Hurt(damage,direction,false,false,source:p);if(charges==1)e.Push(direction*8);if(charges==2)Explosion(e.transform.position,2.4f,48,false,p.transform);e.Burn(gun["burnDuration"].F(2.1f),gun["burnDamage"].F(12),gun["burnInterval"].F(0.42f),p);}
@@ -38,6 +39,11 @@ namespace SectorCrest.FullGame
             {
                 Vector2 spread=Random.insideUnitCircle*scatter;var axis=Quaternion.LookRotation(direction);Vector3 ray=(direction+axis*new Vector3(spread.x,spread.y,0)).normalized;
                 float range=gun["range"].F(90);var hits=CrestAnatomy.Cast(from,ray,range,p.transform);Vector3 end=from+ray*range;
+                if(CrestEnemy.ShootModule(from,ray,hits.Count>0?hits[0].distance:range,damage,out var part)){
+                    endpoints[i]=part;
+                    if(charges==2 && !blastDone){blastDone=true;Explosion(part,2.4f,48,false,p.transform,0xff7844);}
+                    continue;
+                }
                 var hitEnemies=new HashSet<CrestEnemy>();int penetration=gun["penetration"].I(1);
                 foreach(var hit in hits)
                 {
@@ -80,6 +86,7 @@ namespace SectorCrest.FullGame
             float playerRange=radius;
             if(!acid)radius*=1.33f;
             foreach(var e in new List<CrestEnemy>(CrestEnemy.All))if(e && e.Alive && e.transform!=ignore){
+                if(!acid && e.Modules.Value!=0)e.SplashModules(at,radius,damage);
                 Vector3 v=e.transform.position-at;
                 float dist=v.magnitude;
                 if(dist>=radius || !Visible(at+Vector3.up*.09f,e.transform.position,ignore))continue;

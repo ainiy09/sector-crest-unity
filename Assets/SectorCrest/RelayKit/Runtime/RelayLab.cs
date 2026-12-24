@@ -115,8 +115,8 @@ namespace SectorCrest.RelayKit {
         void OnGUI() {
             if(!model)return;
             // IMGUI events work with both old and new input setups.
-            if(Event.current.type==EventType.MouseDown&&Event.current.button==0&&Event.current.mousePosition.x>310)Inspect(Event.current.mousePosition);
-            GUILayout.BeginArea(new Rect(8,8,296,Screen.height-16),GUI.skin.box);
+            if(Event.current.type==EventType.MouseDown&&Event.current.button==0&&Event.current.mousePosition.x>SectorCrest.FullGame.CrestLabFrame.Edge(310))Inspect(Event.current.mousePosition);
+            GUILayout.BeginArea(SectorCrest.FullGame.CrestLabFrame.Panel(310),GUI.skin.box);
             scroll=GUILayout.BeginScrollView(scroll);
             GUILayout.Label("SECTOR CREST / RELAY LAB");
             GUILayout.Label("Phase "+(phase2?"2":"1")+" | "+current);

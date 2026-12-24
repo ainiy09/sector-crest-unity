@@ -20,7 +20,48 @@ namespace SectorCrest.FullGame
         CrestSession session;CrestEnemy target;int kind,weapon,mode;bool overlay=true,slow,paused,phaseTwo,bench,step;
         float oldScale,oldFixed,angle,distance=4,started,fireAt,elevation=7;int lastAction=-1;
         string status="ЛКМ по модели • ПКМ вращение • колесо зум";
-        Vector2 scroll;const float Width=254;
+        Vector2 scroll;const float Width=310;
+        public bool wires;
+        bool scanning,scanRequested;
+        string scanInfo="";
+        System.Collections.IEnumerator ScanAll(){
+            scanning=true;
+            int original=kind,skin=CrestReinforcements.choice,oldMode=mode,checks=0,warnings=0;
+            bool oldPhase=phaseTwo,wasPaused=paused;
+            paused=false;Rate();
+            var log=new System.Text.StringBuilder();
+            try{
+                for(int k=0;k<CrestData.MobIds.Length && scanning;k++){
+                    string id=CrestData.MobIds[k];
+                    if(!CrestRoster.Has(id)){log.AppendLine("SKIP "+id+" GLB");continue;}
+                    for(int v=0;v<CrestReinforcements.Roles.Length && scanning;v++){
+                        if(v==0 && (id=="hook" || id=="drummer" || id=="crusher"))continue;
+                        if(v>0 && (CrestReinforcements.Roles[v]!=id || CrestRoster.Entry(v)==null))continue;
+                        for(int phase=0;phase<(k>=CrestData.MobCount?2:1) && scanning;phase++){
+                            kind=k;phaseTwo=phase==1;CrestReinforcements.choice=v;
+                            mode=0;ResetTarget();
+                            foreach(int sample in new[]{0,2,3}){
+                                mode=sample;started=Time.time;lane=4;
+                                yield return new WaitForSecondsRealtime(.32f);
+                                yield return new WaitForEndOfFrame();
+                                if(!scanning)yield break;
+                                string key=id+" skin="+v+" phase="+(phase+1)+" action="+sample;
+                                string report=target && target.Anatomy?target.Anatomy.Probe():"CHECK missing surface";
+                                if(!report.StartsWith("OK"))warnings++;
+                                checks++;log.AppendLine(key+" "+report);scanInfo=checks+" • "+key;
+                            }
+                        }
+                    }
+                }
+            }finally{
+                scanning=false;
+                if(this && session && session.IsSpawned){
+                    kind=original;CrestReinforcements.choice=skin;mode=oldMode;phaseTwo=oldPhase;paused=wasPaused;Rate();ResetTarget();
+                    scanInfo="Проверено "+checks+" • CHECK "+warnings;
+                    Debug.Log("[SC] "+scanInfo+"\n"+log);
+                }
+            }
+        }
         static readonly string[] modes={"Стойка","Штатный шаг","Бег","Атака","Прыжок","Лестница","Способность"};
         void Awake(){Current=this;oldScale=Time.timeScale;oldFixed=Time.fixedDeltaTime;}
         void Start()
@@ -37,7 +78,7 @@ namespace SectorCrest.FullGame
             Block(new Vector3(-2,.35f,1.8f),new Vector3(1.6f,.7f,1),0x725542);
             manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1",17891,"127.0.0.1");
             if(!manager.StartHost()){status="Не удалось запустить локальный хост, порт 17891";return;}
-            session=Instantiate(sessionPrefab).GetComponent<CrestSession>();session.NetworkObject.Spawn();ResetTarget();
+            session=Instantiate(sessionPrefab).GetComponent<CrestSession>();session.NetworkObject.Spawn();if(!CrestRoster.Has(CrestData.MobIds[kind]))kind=CrestRoster.Next(kind,1);ResetTarget();
         }
         GameObject Block(Vector3 at,Vector3 size,int rgb)
         {
@@ -48,13 +89,15 @@ namespace SectorCrest.FullGame
         float lane=4,blastDistance=1;
         void ResetTarget()
         {
-            if(!session)return;lane=4;
+            if(!session)return;
+            if(!CrestRoster.Has(CrestData.MobIds[kind])){status="Нет импортированной GLB";return;}
+            lane=4;
             if(target && target.IsSpawned)target.NetworkObject.Despawn(true);
             CrestCorpsePhysics.ClearAll();CrestAnatomy.ClearPieces();
             float h=CrestData.Enemy(kind)["height"].F(1.9f);
             target=Instantiate(session.enemyPrefab,new Vector3(0,h*.5f,0),Quaternion.Euler(0,180,0)).GetComponent<CrestEnemy>();
             target.Configure(kind,bench?20:1,false,false);target.Revealed.Value=true;
-            if((target.Id=="venom" || target.Variant.Value==8) && phaseTwo)target.Phase.Value=2;
+            if((target.Boss) && phaseTwo)target.Phase.Value=2;
             target.transform.position=new Vector3(0,target.Height*.5f,0);
             target.NetworkObject.Spawn();lastAction=-1;started=Time.time;fireAt=-1;
             status="Готов • "+target.Profile;distance=Mathf.Clamp(target.Height*2.15f,2.4f,10);
@@ -80,13 +123,15 @@ namespace SectorCrest.FullGame
             if(request!=-2) SwitchStand();
             if(stand)return;
 #endif
+            if(scanRequested){scanRequested=false;StartCoroutine(ScanAll());}
+            if(scanning)return;
             if(step){step=false;Time.timeScale=0;}
             var kb=Keyboard.current;var mouse=Mouse.current;if(kb==null || mouse==null || !session)return;
             if(kb.rKey.wasPressedThisFrame)ResetTarget();
             if(kb.hKey.wasPressedThisFrame)overlay=!overlay;
             if(kb.spaceKey.wasPressedThisFrame){paused=!paused;Rate();}
             if(kb.periodKey.wasPressedThisFrame && paused)Step();
-            var pos=mouse.position.ReadValue();if(pos.x<Width+20)return;
+            var pos=mouse.position.ReadValue();if(pos.x<CrestLabFrame.Edge(Width))return;
             if(mouse.rightButton.isPressed){var delta=mouse.delta.ReadValue();angle+=delta.x*.32f;elevation=Mathf.Clamp(elevation-delta.y*.25f,-8,80);}
             distance=Mathf.Clamp(distance-mouse.scroll.ReadValue().y*.003f,1,14);
         }
@@ -99,10 +144,10 @@ namespace SectorCrest.FullGame
             Vector3 pivot=Vector3.up*(h*.48f+(CrestData.MobIds[kind]=="biohead"?.85f:0));
             if(target && (mode==1 || mode==2) && target.Alive)pivot.x=target.transform.position.x;
             cam.transform.rotation=Quaternion.Euler(elevation,angle,0);
-            cam.transform.position=pivot-cam.transform.forward*distance-cam.transform.right*(distance*.39f*Width/Mathf.Max(1,Screen.height));
+            cam.transform.position=pivot-cam.transform.forward*distance-cam.transform.right*(distance*.39f*CrestLabFrame.Edge(Width)/Mathf.Max(1,Screen.height));
             var mouse=Mouse.current;
             if(mouse==null)return;
-            var pos=mouse.position.ReadValue();if(pos.x>Width+20)
+            var pos=mouse.position.ReadValue();if(!scanning && pos.x>CrestLabFrame.Edge(Width))
             {
             if((mouse.leftButton.wasPressedThisFrame || (mouse.leftButton.isPressed && !paused)) && target && target.Alive && target.Anatomy && (paused || Time.time>=fireAt))
             {
@@ -129,24 +174,32 @@ namespace SectorCrest.FullGame
         {
 #if UNITY_EDITOR
             if(stand){
-                GUILayout.BeginArea(new Rect(330,8,Mathf.Max(80,Screen.width-338),65));
+                GUILayout.BeginArea(new Rect(CrestLabFrame.X,CrestLabFrame.Y+Mathf.Max(0,CrestLabFrame.Height-64),Mathf.Min(310,CrestLabFrame.Space),64));
                 BossButtons();
                 if(GUILayout.Button("Вернуться к мобам"))request=-1;
                 GUILayout.EndArea();
                 return;
             }
 #endif
-            GUILayout.BeginArea(new Rect(8,8,Width,Screen.height-16),GUI.skin.box);
+            GUILayout.BeginArea(CrestLabFrame.Panel(Width),GUI.skin.box);
             scroll=GUILayout.BeginScrollView(scroll);
             GUILayout.Label("SECTOR CREST   /   ПОЛИГОН");
 #if UNITY_EDITOR
+            if(scanning){
+                GUILayout.Label(scanInfo);
+                if(GUILayout.Button("Остановить проверку"))scanning=false;
+                GUILayout.EndScrollView();GUILayout.EndArea();return;
+            }
+            if(session && GUILayout.Button("Проверить все GLB"))scanRequested=true;
+            if(scanInfo!="")GUILayout.Label(scanInfo);
             if(session)BossButtons();
             if(!string.IsNullOrEmpty(problem))GUILayout.Label(problem);
 #endif
             if(CrestReinforcements.Picker(ref kind)){phaseTwo=false;ResetTarget();}
-            int next=Choose(kind,CrestData.MobIds.Length,CrestData.Enemy(kind)["name"].S());
+            wires=GUILayout.Toggle(wires,"Каркасы профилей");
+            int next=Choose(kind,CrestData.MobIds.Length,CrestData.Enemy(kind)["name"].S(),true);
             if(next!=kind){CrestReinforcements.choice=0;kind=next;phaseTwo=false;ResetTarget();}
-            if(CrestData.MobIds[kind]=="venom" || CrestReinforcements.choice==8){bool phase=GUILayout.Toggle(phaseTwo,"Вторая фаза");if(phase!=phaseTwo){phaseTwo=phase;ResetTarget();}}
+            if(kind>=CrestData.MobCount){bool phase=GUILayout.Toggle(phaseTwo,"Вторая фаза");if(phase!=phaseTwo){phaseTwo=phase;ResetTarget();}}
 #if UNITY_EDITOR
             if(target)CrestPace.Controls(target,bench);
             if(GUILayout.Button("Все клипы"))EditorApplication.delayCall+=()=>EditorApplication.ExecuteMenuItem("Tools/Sector Crest/Animation Overhaul - Preview clips");
@@ -159,7 +212,11 @@ namespace SectorCrest.FullGame
             int m=GUILayout.SelectionGrid(mode,modes,2);if(m!=mode){mode=m;ResetTarget();}
             bool x=GUILayout.Toggle(bench,"Живучая мишень ×20 HP");if(x!=bench){bench=x;ResetTarget();}
             overlay=GUILayout.Toggle(overlay,"H   Цвета зон попадания");
-            if(overlay)GUILayout.Label("Красный — голова, голубой — корпус\nЖёлтый / зелёный — руки, крылья\nОранжевый / розовый — ноги");
+            if(overlay){
+                GUILayout.Label("Красный — голова, голубой — корпус\nЖёлтый / зелёный — руки, крылья\nОранжевый / розовый — ноги");
+                if(target && target.Variant.Value>0)
+                    GUILayout.Label("Контуры — привязанные к костям объёмы.\nСеребристый — механизм / модуль.\nФиолетовый у Крюкаря — внешняя рука.\nРазноцветные отдельные зоны — лапы.");
+            }
             if(target)GUILayout.Label("HP "+target.HP.Value.ToString("0")+"   |   Щит "+target.Shield.Value.ToString("0"));
             if(GUILayout.Button("R    Новая мишень"))ResetTarget();
             bool v=GUILayout.Toggle(slow,"Замедлить до 20%");if(v!=slow){slow=v;Rate();}
@@ -182,10 +239,10 @@ namespace SectorCrest.FullGame
             GUILayout.Label("ЛКМ — выстрел\nПКМ — вращение камеры\nКолесо — расстояние");
             GUILayout.EndScrollView();GUILayout.EndArea();
         }
-        int Choose(int value,int count,string title)
+        int Choose(int value,int count,string title,bool enemy=false)
         {
-            GUILayout.BeginHorizontal();if(GUILayout.Button("‹",GUILayout.Width(30)))value=(value+count-1)%count;
-            GUILayout.Label(title,GUILayout.ExpandWidth(true));if(GUILayout.Button("›",GUILayout.Width(30)))value=(value+1)%count;
+            GUILayout.BeginHorizontal();if(GUILayout.Button("‹",GUILayout.Width(30)))value=enemy?CrestRoster.Next(value,-1):(value+count-1)%count;
+            GUILayout.Label(title,GUILayout.ExpandWidth(true));if(GUILayout.Button("›",GUILayout.Width(30)))value=enemy?CrestRoster.Next(value,1):(value+1)%count;
             GUILayout.EndHorizontal();return value;
         }
 #if UNITY_EDITOR
@@ -196,9 +253,9 @@ namespace SectorCrest.FullGame
         readonly string[] actions={"Pull Push DualField","Cast MultiCast","LayCocoon Hatch MultiSpawn"};
         void BossButtons(){
             GUILayout.BeginHorizontal();
-            if(GUILayout.Button("Полюс"))request=0;
-            if(GUILayout.Button("Отголосок"))request=1;
-            if(GUILayout.Button("Инкубатор"))request=2;
+            if(CrestRoster.Has("oracle") && GUILayout.Button("Полюс"))request=0;
+            if(CrestRoster.Has("titan") && GUILayout.Button("Отголосок"))request=1;
+            if(CrestRoster.Has("phantom") && GUILayout.Button("Инкубатор"))request=2;
             GUILayout.EndHorizontal();
         }
         void ClearStand(){

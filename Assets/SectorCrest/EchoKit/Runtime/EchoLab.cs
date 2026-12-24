@@ -94,7 +94,7 @@ namespace SectorCrest.EchoKit
         void OnGUI()
         {
             if (!model) return;
-            GUILayout.BeginArea(new Rect(12,12,310,Screen.height-24), GUI.skin.box);
+            GUILayout.BeginArea(SectorCrest.FullGame.CrestLabFrame.Panel(310, true),GUI.skin.box);
             panelScroll=GUILayout.BeginScrollView(panelScroll);
             GUILayout.Label("SECTOR CREST / ECHO LAB");
             GUILayout.Label("Phase " + (phase2 ? "2" : "1") + " | " + current +
@@ -130,7 +130,7 @@ namespace SectorCrest.EchoKit
             GUILayout.EndArea();
 
             var e=Event.current;
-            if (e.type==EventType.MouseDown && e.button==0 && e.mousePosition.x>330 && labCamera)
+            if (e.type==EventType.MouseDown && e.button==0 && e.mousePosition.x>SectorCrest.FullGame.CrestLabFrame.Edge(310) && labCamera)
             {
                 Physics.SyncTransforms();
                 var ray=labCamera.ScreenPointToRay(new Vector3(e.mousePosition.x,Screen.height-e.mousePosition.y,0));

@@ -132,7 +132,7 @@ namespace SectorCrest.HookerKit
         void OnGUI()
         {
             if(!model)return;
-            GUILayout.BeginArea(new Rect(8,8,325,Screen.height-16),GUI.skin.box);
+            GUILayout.BeginArea(SectorCrest.FullGame.CrestLabFrame.Panel(335),GUI.skin.box);
             panelScroll=GUILayout.BeginScrollView(panelScroll);
             GUILayout.Label("SECTOR CREST / HOOKER LAB");
             GUILayout.Label(playing+(clip?$" {time:F2}/{clip.length:F2}s":""));
@@ -182,7 +182,7 @@ namespace SectorCrest.HookerKit
             GUILayout.Label("Red = head, green = organic arm/leg, amber = launcher, cyan = body.\nRelease .48s / contact .66s / pull .44s. Lab is visual-only.");
             GUILayout.EndScrollView();GUILayout.EndArea();
             var e=Event.current;
-            if(e.type==EventType.MouseDown&&e.button==0&&e.mousePosition.x>340&&labCamera)
+            if(e.type==EventType.MouseDown&&e.button==0&&e.mousePosition.x>SectorCrest.FullGame.CrestLabFrame.Edge(335)&&labCamera)
             {
                 Physics.SyncTransforms();
                 var ray=labCamera.ScreenPointToRay(new Vector3(e.mousePosition.x,Screen.height-e.mousePosition.y,0));

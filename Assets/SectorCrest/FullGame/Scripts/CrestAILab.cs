@@ -12,6 +12,7 @@ namespace SectorCrest.FullGame
         public bool Inspecting=>panel || observer;
         bool panel=true,paths=true,radii,started;
         Camera observer;
+        Vector2 panelScroll;
         int kind,selected;
         float nextSpawn;
         readonly Queue<(int role,int skin)> queue=new Queue<(int,int)>();
@@ -38,11 +39,11 @@ namespace SectorCrest.FullGame
         {
             var p=CrestPlayer.Local;var session=CrestSession.Instance;
             if(!p || !session || !session.Ready || !session.IsServer)return;
-            if(!started){started=true;CursorMode();}
+            if(!started){if(!CrestRoster.Has(CrestData.MobIds[kind]))kind=CrestRoster.Next(kind,1);started=true;CursorMode();}
             if(queue.Count>0 && Time.time>=nextSpawn && CrestEnemy.All.Count<60){
                 int previous=CrestReinforcements.choice;
                 var spawn=queue.Peek();CrestReinforcements.choice=spawn.skin;
-                try{if(session.LabSpawn(spawn.role))queue.Dequeue();}finally{CrestReinforcements.choice=previous;}nextSpawn=Time.time+.12f;
+                try{if(!CrestRoster.Has(CrestData.MobIds[spawn.role]) || session.LabSpawn(spawn.role))queue.Dequeue();}finally{CrestReinforcements.choice=previous;}nextSpawn=Time.time+.12f;
             }
             var k=Keyboard.current;if(k==null)return;
             if(k.f1Key.wasPressedThisFrame){panel=!panel;CursorMode();}
@@ -95,17 +96,16 @@ namespace SectorCrest.FullGame
                 }
             }
             if(!panel){if(!observer)GUI.Box(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),"");GUI.Label(new Rect(8,5,460,24),"F1 · AI Lab    F2 · Камера    HP "+Mathf.CeilToInt(p.HP.Value));return;}
-            var scale=Mathf.Min(1,Screen.height/492f,Screen.width/345f);
-            var old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            GUILayout.BeginArea(new Rect(7,6,330,484),GUI.skin.box);
+            GUILayout.BeginArea(CrestLabFrame.Panel(365),GUI.skin.box);
+            panelScroll=GUILayout.BeginScrollView(panelScroll);
             GUILayout.Label("AI LAB    F1 · Играть    F2 · Камера");
             GUILayout.Label("На карте "+all.Count+" / 60     В очереди "+queue.Count);
             GUILayout.BeginHorizontal();
             int oldKind=kind;
             int n=CrestData.MobIds.Length;
-            if(GUILayout.Button("<"))kind=(kind+n-1)%n;
-            GUILayout.Label(CrestData.MobIds[kind],GUILayout.Width(185));
-            if(GUILayout.Button(">"))kind=(kind+1)%n;
+            if(GUILayout.Button("<"))kind=CrestRoster.Next(kind,-1);
+            GUILayout.Label(CrestData.Enemy(kind)["name"].S(),GUILayout.Width(185));
+            if(GUILayout.Button(">"))kind=CrestRoster.Next(kind,1);
             GUILayout.EndHorizontal();
             if(kind!=oldKind)CrestReinforcements.choice=0;
             CrestReinforcements.Picker(ref kind);
@@ -115,6 +115,15 @@ namespace SectorCrest.FullGame
             if(GUILayout.Button("+20"))Add(20);
             if(GUILayout.Button("Орда 36"))Add(36,true);
             GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            for(int j=0;j<4;j++){
+                int k=CrestData.MobCount+2+j;
+                if(!CrestRoster.Has(CrestData.MobIds[k]))continue;
+                if(GUILayout.Button("Босс "+(9+j*3))){Clear();kind=k;CrestReinforcements.choice=0;Add(1);}
+            }
+            GUI.enabled=true;GUILayout.EndHorizontal();
+            if(GUILayout.Button("Боссы → вторая фаза"))foreach(var boss in CrestEnemy.All)
+                if(boss.Alive && boss.Boss && boss.Phase.Value==1)boss.HP.Value=boss.MaxHP.Value*.3f;
             if(GUILayout.Button("Очистить мобов"))Clear();
             God=GUILayout.Toggle(God,"Бессмертие");
             paths=GUILayout.Toggle(paths,"Путь и направление к цели");
@@ -131,7 +140,7 @@ namespace SectorCrest.FullGame
                 GUILayout.Label("Действие "+e.Action.Value+"    Обходов "+e.Recoveries+"    HP "+Mathf.CeilToInt(e.HP.Value));
             }
             GUILayout.Label("Камера · WASD / Q E / ПКМ / Shift");
-            GUILayout.EndArea();GUI.matrix=old;
+            GUILayout.EndScrollView();GUILayout.EndArea();
         }
         static void Label(Camera cam,Vector3 world,string text)
         {
