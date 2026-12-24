@@ -81,11 +81,22 @@ namespace SectorCrest.FullGame
             var e=new ParticleSystem.EmitParams{position=pos,velocity=speed,startColor=color,startSize=diameter,startLifetime=duration,rotation=ps==mist?R()*360:0};
             ps.Emit(e,1);
         }
+        // Preserve the established explosion sound for the new dedicated visual without
+        // emitting the old smoke/flash/particles a second time.
+        public static void PlayBlastAudio(Vector3 at)
+        {
+            Prepare();if(!instance || !CrestMap.Root)return;
+            instance.BlastAudio(at);instance.sequence++;
+        }
+        void BlastAudio(Vector3 at)
+        {
+            var a=voices[sequence%voices.Length];a.transform.position=at;a.pitch=.9f+R()*.17f;
+            if(boom){a.clip=boom;a.volume=.82f;a.Play();}
+        }
         void Blast(Vector3 at,float radius,bool acid)
         {
             float r=Mathf.Clamp(radius,2.4f,8);
-            var a=voices[sequence%voices.Length];a.transform.position=at;a.pitch=.9f+R()*.17f;
-            if(boom){a.clip=boom;a.volume=.82f;a.Play();}
+            BlastAudio(at);
             var l=flash[sequence%flash.Length];sequence++;
             l.transform.position=at;l.color=acid?Color.green:new Color(1,.38f,.06f);l.range=r*2.35f;l.intensity=8;l.enabled=true;
             Color hot=acid?new Color(.78f,1,.28f):new Color(1,.91f,.52f);

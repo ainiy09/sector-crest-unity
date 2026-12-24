@@ -110,6 +110,8 @@ namespace SectorCrest.FullGame
             float age=Time.time-started;float t=age%2;
             if(mode==1 || mode==2){
                 float velocity=enemy.Id=="biohead"?enemy.BaseMetres*CrestPace.Factor(enemy):enemy.GaitSpeed;
+                // Preview the Hooker's actual run stride instead of playing a fast cycle at walking pace.
+                if(enemy.Id=="hook" && mode==2)velocity=Mathf.Max(velocity,2.7f);
                 lane=(lane+Time.deltaTime*velocity*(enemy.Crawling?.44f:1))%16;
             }else lane=4;
             float x=mode==1 || mode==2?Mathf.PingPong(lane,8)-4:0;
@@ -117,6 +119,16 @@ namespace SectorCrest.FullGame
             enemy.transform.position=new Vector3(x,enemy.Height*.5f+y,0);
             enemy.transform.rotation=Quaternion.Euler(0,mode==1 || mode==2?(lane<8?90:270):180,0);
             int action=mode==1?1:mode==2?21:mode==3?(t<.85f?2:0):mode==4?(t<1?6:0):mode==5?7:mode==6?(t<1.3f?(enemy.Id=="armor"?22:20):0):0;
+            if(enemy.Id=="hook" && mode==4)
+            {
+                // Three actual clips: prepare on the ground, tuck during the simulated arc,
+                // absorb landing on the ground. This is the same split used by TraverseAuthored.
+                const float prep=.18f,air=.42f,land=.22f;
+                action=t<prep?CrestAuthoredMotion.JumpStart:t<prep+air?CrestAuthoredMotion.JumpAir:
+                    t<prep+air+land?CrestAuthoredMotion.JumpLand:0;
+                float yy=t>=prep && t<prep+air?Mathf.Sin(Mathf.PI*(t-prep)/air)*1.15f:0;
+                enemy.transform.position=new Vector3(x,enemy.Height*.5f+yy,0);
+            }
             if(action!=lastAction){lastAction=action;enemy.Action.Value=action;enemy.Sequence.Value++;}
         }
         void Update()
@@ -172,6 +184,56 @@ namespace SectorCrest.FullGame
         }
         void Rate(){Time.timeScale=paused?0:slow?.2f:1;Time.fixedDeltaTime=oldFixed*(slow?.2f:1);}
         void Step(){Time.timeScale=1;Time.fixedDeltaTime=oldFixed;step=true;}
+        int previewStream=-100000;
+        float nextFxPreview;
+        void PreviewEffects(int kind)
+        {
+            if(!session || !session.IsSpawned || !session.IsServer || Time.unscaledTime<nextFxPreview)return;
+            nextFxPreview=Time.unscaledTime+.30f;
+            if(paused){paused=false;Rate();}
+            Vector3 floor=target?target.transform.position-Vector3.up*target.Height*.5f:Vector3.zero;
+            floor.y=Mathf.Max(.02f,floor.y+.02f);
+            Vector3 center=floor+Vector3.up*(target?target.Height*.66f:1.2f);
+            Vector3 side=cam?Vector3.ProjectOnPlane(cam.transform.right,Vector3.up).normalized:Vector3.right;
+            distance=Mathf.Max(distance,10f);elevation=Mathf.Max(elevation,24f);
+            if(kind==170)session.Effect(170,floor,Vector3.zero,0xffa65e,1.05f,5f);
+            else if(kind==171)session.Effect(171,floor,Vector3.zero,0xff4477,.7f,5f);
+            else if(kind==172)session.Effect(172,center,side,300,.6f,5f);
+            else if(kind==174)session.Effect(174,center,Vector3.zero,0xff7944,.45f,5.005f);
+            else if(kind==65)StartCoroutine(PreviewAcid(center,floor+side*3.4f));
+            status="VFX без урона • "+(kind==170?"Сейсмика":kind==171?"Бафф":kind==172?"Конус":kind==174?"Взрыв":"Кислота");
+        }
+        System.Collections.IEnumerator PreviewAcid(Vector3 from,Vector3 hit)
+        {
+            const float flight=.56f;
+            Vector3 velocity=(hit-from)/flight+Vector3.up*(4.905f*flight);
+            int stream=previewStream--;
+            session.Effect(65,from,velocity,stream,flight+.08f,1.3f);
+            yield return new WaitForSeconds(flight);
+            if(!session || !session.IsSpawned)return;
+            session.Effect(66,hit,velocity+Vector3.down*(9.81f*flight),stream,.34f,1.3f);
+            session.Effect(4,hit,Vector3.zero,0x9dff21,3f,1.3f);
+        }
+        void VfxControls()
+        {
+            if(!session || !session.IsSpawned)return;
+            GUILayout.Label("VFX • только визуальные эффекты");
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("Взрыв"))PreviewEffects(174);
+            if(GUILayout.Button("Сейсмика"))PreviewEffects(170);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("Бафф"))PreviewEffects(171);
+            if(GUILayout.Button("Конус"))PreviewEffects(172);
+            if(GUILayout.Button("Кислота"))PreviewEffects(65);
+            GUILayout.EndHorizontal();
+            if(target && target.Alive && target.Id=="bomber" && GUILayout.Button("Реальный подрыв моба"))
+            {
+                if(paused){paused=false;Rate();}
+                distance=Mathf.Max(distance,10f);elevation=Mathf.Max(elevation,24f);
+                target.LabDetonate();
+            }
+        }
         void OnGUI()
         {
 #if UNITY_EDITOR
@@ -225,6 +287,7 @@ namespace SectorCrest.FullGame
             if(GUILayout.Button(paused?"Пробел    Продолжить":"Пробел    Пауза")){paused=!paused;Rate();}
             if(paused && GUILayout.Button(".    На один кадр"))Step();
             GUILayout.Label(status);
+            VfxControls();
             if(target && target.Alive){
                 GUILayout.Label($"Взрыв • дистанция {blastDistance:F1} м");
                 blastDistance=GUILayout.HorizontalSlider(blastDistance,.25f,8);

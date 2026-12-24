@@ -68,6 +68,8 @@ namespace SectorCrest.FullGame
                 if(score>=best || !CanSee(p.transform.position))continue;
                 pick=p;best=score;
             }
+            if(Guarding.Value && aggressor && aggressor.Alive && now<revengeUntil &&
+               CanSee(aggressor.transform.position))pick=aggressor;
             var old=target;
             target=pick?pick:(target && target.Alive?target:FindTarget());
             gaze.Value=pick?pick.OwnerClientId:ulong.MaxValue;
@@ -138,6 +140,12 @@ namespace SectorCrest.FullGame
                 return transform.position-Vector3.up*Height*.5f+Vector3.Cross(away,Vector3.up)*(Recoveries%2==0?2:-2)-away;
             }
             if(!sees)return floor;
+            if(Guarding.Value && (Id=="shield" || Id=="shield-heavy"))
+            {
+                slot=-1;Tactic="Защита • вперёд";
+                // Keep advancing head-on rather than choosing an exposed flanking slot.
+                return floor+away*Mathf.Clamp(Ability["meleeRange"].F(1.65f)-.6f,.48f,1.14f);
+            }
             if(Id=="spitter" && distance>3 && distance<10 && Mathf.Abs(Goal.y-transform.position.y)<1.5f){
                 holdingRange=true;Tactic="Дистанция";slot=-1;return floor+away*6.2f;
             }

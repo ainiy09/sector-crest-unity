@@ -47,6 +47,13 @@ namespace SectorCrest.FullGame
                 float stumble=Mathf.Clamp01(1-(Time.time-impactTime)/.38f)*Mathf.Clamp01(momentumBank.magnitude*.55f);
                 float bend=walk*(2+Seed%4)+Wound*7+stumble*(actor.Boss?1:6);
                 float roll=lean+walk*(1+4*Wound)*Mathf.Sin(phaseStep);
+                if(actor.Variant.Value==5)
+                {
+                    // SmartRig Hooker has a heavy asymmetrical upper body. Locomotion now
+                    // includes support-foot shift and torso counter-rotation in the clip.
+                    // Keep a subtle steering lean; don't reintroduce a procedural side waddle.
+                    roll=lean*.38f;bend*=.28f;
+                }
                 PoseRotation(spine,Quaternion.AngleAxis(roll,transform.forward)*Quaternion.AngleAxis(bend,transform.right)*spine.rotation);
             }
             if(headJoint){
@@ -64,7 +71,9 @@ namespace SectorCrest.FullGame
         {
             Transform a=chain[i],b=chain[i+1],c=chain[i+2];
             if(!a || !b || !c || !b.IsChildOf(a) || !c.IsChildOf(b))return;
-            float h=actor.Height,sole=.052f*h;
+            bool hook=actor.Variant.Value==5;
+            // Hooker source ankle is 0.146 m above its 2.2 m sole. Fit scales to actor.Height.
+            float h=actor.Height,sole=(hook?.0664f:.052f)*h;
             var ankle=c.position;
             int n=Physics.RaycastNonAlloc(ankle+Vector3.up*(.15f*h),Vector3.down,probes,.31f*h,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             float nearest=float.MaxValue;Vector3 normal=Vector3.up;
@@ -75,6 +84,9 @@ namespace SectorCrest.FullGame
             }
             if(nearest==float.MaxValue)return;
             float shift=.15f*h+sole-nearest;
+            // Authored Hooker heel/toe roll already keeps the support sole on level ground.
+            // Only correct a terrain elevation error, preserving swing and the authored foot roll.
+            if(hook && Mathf.Abs(shift)<.037f*h && normal.y>.96f)return;
             float weight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.018f*h,.06f*h,-shift));
             if(weight<.01f)return;
             var goal=ankle+Vector3.up*(weight*Mathf.Clamp(shift,-.04f*h,.085f*h));

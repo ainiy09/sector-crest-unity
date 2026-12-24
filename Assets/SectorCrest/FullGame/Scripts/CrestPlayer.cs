@@ -20,6 +20,54 @@ namespace SectorCrest.FullGame
         void Awake(){Magazines=new NetworkList<int>();Reserves=new NetworkList<int>();Levels=new NetworkList<int>();}
         CharacterController cc;AudioSource sound;Light flash;float fallAt;float pitch,vertical,fireAt,droneAt,respawnAt,stumbleUntil,reloadVisualAt,shotUntil;bool previousReload,emptyReload;int reloadCues;int visualWeapon=-1;Vector3 externalVelocity;
         public bool Alive=>IsSpawned && HP.Value>0;
+        // Capture belongs to the server. No owner RPC can change it; camera/weapon
+        // controls remain available while movement input and jumping are suppressed.
+        public NetworkVariable<ulong> HookCaptor=new NetworkVariable<ulong>(ulong.MaxValue);
+        public NetworkVariable<Vector3> HookAnchor=new NetworkVariable<Vector3>(Vector3.zero);
+        public NetworkVariable<float> HookPullSpeed=new NetworkVariable<float>(6.65f);
+        public NetworkVariable<float> HookStopDistance=new NetworkVariable<float>(1.55f);
+        public bool IsHookCaptured=>IsSpawned && HookCaptor.Value!=ulong.MaxValue;
+        public ulong HookCapturerId=>HookCaptor.Value;
+        internal bool TryHookCapture(CrestEnemy enemy,float speed,float stopDistance)
+        {
+            if(!IsServer || !Alive || !enemy || !enemy.Alive || IsHookCaptured)return false;
+            HookPullSpeed.Value=Mathf.Max(.1f,speed);
+            HookStopDistance.Value=Mathf.Max(.65f,stopDistance);
+            HookAnchor.Value=enemy.transform.position;
+            HookCaptor.Value=enemy.NetworkObjectId;
+            return true;
+        }
+        internal void RefreshHookAnchor(CrestEnemy enemy)
+        {
+            if(IsServer && IsSpawned && enemy && HookCaptor.Value==enemy.NetworkObjectId)
+                HookAnchor.Value=enemy.transform.position;
+        }
+        internal void ReleaseHook(CrestEnemy enemy)
+        {
+            if(IsServer && IsSpawned && enemy && HookCaptor.Value==enemy.NetworkObjectId)
+                HookCaptor.Value=ulong.MaxValue;
+        }
+        internal void HookCapsule(out Vector3 a,out Vector3 b,out float radius)
+        {
+            var c=cc?cc:GetComponent<CharacterController>();
+            if(!c){a=transform.position+Vector3.down*.5f;b=transform.position+Vector3.up*.5f;radius=.34f;return;}
+            Vector3 scale=transform.lossyScale;
+            radius=c.radius*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.z));
+            float half=Mathf.Max(0,c.height*.5f*Mathf.Abs(scale.y)-radius);
+            Vector3 center=c.transform.TransformPoint(c.center);
+            a=center-c.transform.up*half;b=center+c.transform.up*half;
+        }
+        void ApplyHookPull()
+        {
+            if(!cc || !cc.enabled)return;
+            rung=-1;transfer=0;LadderHint=null;externalVelocity=Vector3.zero;
+            if(cc.isGrounded)vertical=-2;
+            else vertical=Mathf.Min(0,vertical)-CrestData.Player["gravity"].F(11.5f)*1.78f*Time.deltaTime;
+            Vector3 delta=Vector3.ProjectOnPlane(HookAnchor.Value-transform.position,Vector3.up);
+            float travel=Mathf.Min(Mathf.Max(0,delta.magnitude-HookStopDistance.Value),HookPullSpeed.Value*Time.deltaTime);
+            cc.Move((delta.sqrMagnitude>.00001f?delta.normalized*travel:Vector3.zero)+Vector3.up*vertical*Time.deltaTime);
+        }
+
         public J Gun=>CrestData.Weapon(Selected.Value);
         public int Level(int index)=>Levels.Count>index?Levels[index]:0;
         public int Capacity(int index)=>Mathf.CeilToInt(CrestData.Weapon(index)["magazine"].I()*(1+Level(2)*CrestData.Upgrade(2)["perLevel"].F()));
@@ -45,7 +93,11 @@ namespace SectorCrest.FullGame
             if(!IsSpawned || !CrestSession.Instance || !CrestSession.Instance.Ready)return;
             if(IsServer)
             {
-                if(!Alive && Time.time>=respawnAt){HP.Value=MaxHP;Armor.Value=0;Magazines[Selected.Value]=Capacity(Selected.Value);Reserves[Selected.Value]=Mathf.Max(Reserves[Selected.Value],Gun["reserve"].I()/2);TeleportRpc(CrestMap.Start+Vector3.right*(OwnerClientId%4)*1.2f);}
+                // Defensive cleanup for an owner disconnect/despawn during a capture.
+                if(IsHookCaptured && !CrestEnemy.All.Exists(e=>e && e.Alive && e.NetworkObjectId==HookCaptor.Value &&
+                    e.HookPhase.Value==CrestEnemy.HookLatched && e.HookVictimId.Value==NetworkObjectId))
+                    HookCaptor.Value=ulong.MaxValue;
+                if(!Alive && Time.time>=respawnAt){HookCaptor.Value=ulong.MaxValue;HP.Value=MaxHP;Armor.Value=0;Magazines[Selected.Value]=Capacity(Selected.Value);Reserves[Selected.Value]=Mathf.Max(Reserves[Selected.Value],Gun["reserve"].I()/2);TeleportRpc(CrestMap.Start+Vector3.right*(OwnerClientId%4)*1.2f);}
                 // Also handles selecting an empty weapon and picking up reserve ammo.
                 int slot=Selected.Value;
                 if(Alive && !Reloading.Value && Time.time>=autoAt && slot>=0 &&
@@ -58,6 +110,8 @@ namespace SectorCrest.FullGame
                 }
             }
             if(!IsOwner)return;
+            // Continue the pull even if a lab panel or cursor unlock pauses input.
+            if(Alive && IsHookCaptured)ApplyHookPull();
             if(CrestAILab.Current && CrestAILab.Current.Inspecting)return;
             Presentation();if(flash)flash.enabled=false;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null)return;
             if(k.escapeKey.wasPressedThisFrame){bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;return;}
@@ -65,8 +119,8 @@ namespace SectorCrest.FullGame
             if(!Alive)return;
             var look=m.delta.ReadValue()*0.10f;transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
             Vector2 move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));move=Vector2.ClampMagnitude(move,1);
-            bool ladder=OnLadder(move,k.spaceKey.wasPressedThisFrame,k.eKey.wasPressedThisFrame);
-            if(!ladder)
+            bool ladder=!IsHookCaptured && OnLadder(move,k.spaceKey.wasPressedThisFrame,k.eKey.wasPressedThisFrame);
+            if(!ladder && !IsHookCaptured)
             {
                 if(cc.isGrounded && vertical<0)vertical=-2;
                 if(cc.isGrounded && Time.time>=retryAt && k.spaceKey.wasPressedThisFrame)vertical=Mathf.Sqrt(2*(CrestData.Player["gravity"].F(11.5f)*1.78f)*CrestData.Player["jumpHeight"].F(1.89f));
@@ -79,7 +133,7 @@ namespace SectorCrest.FullGame
             if(k.rKey.wasPressedThisFrame)ReloadRpc();if(k.qKey.wasPressedThisFrame)AmmoModeRpc();
             float wheel=m.scroll.ReadValue().y;if(wheel!=0)CycleRpc(wheel>0?1:-1);
             Key[] numberKeys={Key.Digit1,Key.Digit2,Key.Digit3,Key.Digit4,Key.Digit5,Key.Digit6,Key.Digit7,Key.Digit8,Key.Digit9,Key.Digit0};for(int i=0;i<numberKeys.Length;i++)if(k[numberKeys[i]].wasPressedThisFrame)SelectRpc(i);
-            if(!ladder && k.eKey.wasPressedThisFrame)InteractRpc();
+            if(!ladder && !IsHookCaptured && k.eKey.wasPressedThisFrame)InteractRpc();
             if(m.leftButton.isPressed && Time.time>=fireAt && !Reloading.Value && Magazines.Count>Selected.Value && Magazines[Selected.Value]>0){fireAt=Time.time+Gun["shotInterval"].F(0.2f);FireRpc(view.transform.forward);}
         }
         void Presentation()
@@ -102,7 +156,7 @@ namespace SectorCrest.FullGame
         public void Hurt(float damage,bool enemyDamage=true)
         {
             if(!IsServer || !Alive)return;if(CrestAILab.Current && CrestAILab.Current.God && transform.position.y>=-10)return;if(enemyDamage && CrestSession.Instance)damage*=CrestSession.Instance.Difficulty["damage"].F(1);damage*=1-Level(7)*CrestData.Upgrade(7)["perLevel"].F();float absorb=Mathf.Min(Armor.Value,damage*CrestData.Player["armorAbsorbFraction"].F(0.65f));Armor.Value-=absorb;HP.Value=Mathf.Max(0,HP.Value-damage+absorb);
-            if(HP.Value<=0){Deaths.Value++;StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
+            if(HP.Value<=0){HookCaptor.Value=ulong.MaxValue;Deaths.Value++;StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
         }
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void FallRpc(){if(transform.position.y<-10)Hurt(99999);}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void SelectRpc(int index){Select(index);}

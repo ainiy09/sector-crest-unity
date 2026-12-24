@@ -54,7 +54,7 @@ namespace SectorCrest.FullGame
                 disguise.SetActive(!actor.Revealed.Value);
                 disguise.transform.localPosition=Vector3.up*.35f;
             }
-            if(shield)shield.gameObject.SetActive(actor.Shield.Value>0 && actor.Alive);
+            if(shield)shield.gameObject.SetActive(StavenShieldVisible);
         }
         static bool warnedMissingLibrary;
 #if UNITY_EDITOR
@@ -81,7 +81,7 @@ namespace SectorCrest.FullGame
 #endif
         void Build()
         {
-            springs.Clear();UndoTraversalContact();
+            springs.Clear();UndoStavenPose();UndoTraversalContact();
             if(motion)Destroy(motion.gameObject);foreach(var material in ghostMaterials)Destroy(material);ghostMaterials.Clear();ghostRenderers.Clear();originalMaterials.Clear();rest.Clear();bones.Clear();legs.Clear();jaws.Clear();
             kind=actor.Kind.Value;phase=actor.Phase.Value;variant=actor.Variant.Value;fallUntil=-1;authoredFall=false;lastMask=actor.LostParts.Value;deathAnimation=false;hidden=false;sequence=-1;action=-1;shield=null;disguise=null;
             motion=CrestVisualFactory.Group(transform,"Appearance",FeetAnchor);
@@ -105,13 +105,9 @@ namespace SectorCrest.FullGame
             foreach(var chain in actor.Data["skeleton"]["legs"].Items){var list=new List<Transform>();foreach(var name in chain.Items)list.Add(Node(name.S()));legs.Add(list.ToArray());}
             foreach(var name in actor.Data["skeleton"]["jaws"].Items)jaws.Add(Node(name.S()));
             if(actor.detailed)actor.detailed.gameObject.SetActive(false);if(actor.fallbackBody)actor.fallbackBody.gameObject.SetActive(false);if(actor.clips)actor.clips.enabled=false;
-            if(actor.Id=="shield")
-            {
-                var anchor=Node("mixamorigLeftHand")??Node("LeftHand");
-                // Follow the hand position in LateUpdate; keep shield facing the enemy's forward axis.
-                var s=CrestVisualLibrary.Spawn("equipment/staven-shield",motion,out var unused);
-                if(s){shield=CrestVisualFactory.Group(motion,"ShieldMount",Vector3.zero);CrestVisualLibrary.Fit(s,shield,actor.Ability["shieldHeight"].F(1.48f),true,false);}
-            }
+            ResetStavenPose();
+            if(actor.Id=="shield")BuildStavenShield();
+            ApplyStavenPose();
             if(actor.Id.StartsWith("mimic"))disguise=CrestVisualFactory.Pickup(actor.Id=="mimic"?1:2,0,motion);
             if(actor.Id=="stalker")foreach(var renderer in model.GetComponentsInChildren<Renderer>(true))
             {ghostRenderers.Add(renderer);originalMaterials.Add(renderer.sharedMaterials);foreach(var material in renderer.sharedMaterials){var ghost=new Material(Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard"));ghost.color=new Color(.025f,.035f,.055f,.20f);if(ghost.HasProperty("_BaseColor"))ghost.SetColor("_BaseColor",ghost.color);ghost.SetFloat("_Surface",1);ghost.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);ghost.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);ghost.SetInt("_ZWrite",0);ghost.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");ghost.renderQueue=3000;ghostMaterials.Add(ghost);}}
@@ -193,7 +189,7 @@ namespace SectorCrest.FullGame
         void Update()
         {
             if(physicsStarted || !actor || !actor.IsSpawned || !CrestVisualLibrary.Current)return;
-            UndoHit();UndoTraversalContact();UndoPose();
+            UndoStavenPose();UndoHit();UndoTraversalContact();UndoPose();
             if(kind!=actor.Kind.Value || phase!=actor.Phase.Value || variant!=actor.Variant.Value)Build();
             if(!model || !enabled)return;
             if(Time.deltaTime>.0001f)carry=Vector3.Lerp(carry,Vector3.ClampMagnitude((transform.position-lastLocation)/Time.deltaTime,9),1-Mathf.Exp(-16*Time.deltaTime));
@@ -257,10 +253,10 @@ namespace SectorCrest.FullGame
             switch(action)
             {
                 case 0:
-                    clip=crawl??(actor.Id=="biohead"?damagedCreature:null)??Auth(actor.Guarding.Value?"SC_Guard":"","SC_Idle")??animationPlayer.Match(FromConfig("idle"),"Sector_Idle","Idle","Breathing");
+                    clip=crawl??(actor.Id=="biohead"?damagedCreature:null)??Auth("SC_Idle")??animationPlayer.Match(FromConfig("idle"),"Sector_Idle","Idle","Breathing");
                     if(clip==null){clip=animationPlayer.Match("Walking","Walk");animationPlayer.Play(clip,true);animationPlayer.Hold();return;}break;
                 case 1:
-                    clip=crawl??damagedCreature??Auth(actor.Guarding.Value?"SC_GuardWalk":"",hurt?"SC_HurtWalk":actor.RunningGait?"SC_Run":"SC_Walk",
+                    clip=crawl??damagedCreature??Auth(hurt?"SC_HurtWalk":actor.RunningGait?"SC_Run":"SC_Walk",
                         actor.RunningGait?"SC_Run":"SC_Walk");
                     if(clip==null)clip=animationPlayer.Match(actor.Crawling?"Sector_Crawl":"",FromConfig(actor.RunningGait?"run":"walk"),actor.RunningGait?"Running":"Walking","Running","Walking","Walk","Run");
                     break;
@@ -270,7 +266,7 @@ namespace SectorCrest.FullGame
                     if(clip==null)clip=animationPlayer.Match(FromConfig(actor.Id=="shield" && actor.Shield.Value<=0?"unshieldedMelee":"melee"),actor.Boss?"Sector_RightPunch":"Sector_Swipe","Attack","Left_Hook","Punch","Bite","Slash","Kick","Shield_Push_Left");break;
                 case 3:if(crawl!=null){clip=Auth("SC_CrawlHit");if(clip==null){clip=crawl;loop=true;}}else clip=Auth("SC_Hit")??animationPlayer.Match(FromConfig("hit"),"Hit_Reaction","HitReaction","Taking_Punch","React","Hurt");break;
                 case 4:case 5:clip=Auth("SC_Death")??animationPlayer.Match(FromConfig("death"),actor.Boss?"Sector_ForwardFall":"",action==5?"Shot_and_Blown_Back":"Knock_Down_1","Dying","Dead","Death","Shot_and_Slow_Fall_Backward");break;
-                case 6:clip=Auth(actor.Boss?"SC_ClimbUp":"SC_Jump","SC_VaultLow","SC_JumpAir","SC_ClimbUp")??animationPlayer.Match(FromConfig("jump"),"Regular_Jump","Jumping_Down","Jump");break;
+                case 6:clip=Auth(actor.Variant.Value==5?"SC_JumpAir":"",actor.Boss?"SC_ClimbUp":"SC_Jump","SC_VaultLow","SC_JumpAir","SC_ClimbUp")??animationPlayer.Match(FromConfig("jump"),"Regular_Jump","Jumping_Down","Jump");break;
                 case 7:clip=Auth("SC_LadderLoop","SC_ClimbUp")??animationPlayer.Match(FromConfig("ladder"),"Slow_Ladder_Climb","Fast_Ladder_Climb","Ladder");break;
                 case 20:clip=Auth(actor.Id=="bomber"?"SC_Fuse":"",actor.Id=="healer-beam" && (sequence&1)!=0?"SC_CastAlt":"","SC_Cast","SC_Melee")??animationPlayer.Match(FromConfig("cast"),FromConfig("heal"),FromConfig("scream"),"Scream","Roar","Skill_01","Crouch_Walk_Left_with_Torch_inplace","Crouch","Attack");break;
                 case 21:
@@ -293,6 +289,10 @@ namespace SectorCrest.FullGame
                 case CrestAuthoredMotion.ChargeStart:clip=Auth("SC_ChargeStart","SC_JumpStart","SC_Idle");break;
                 case CrestAuthoredMotion.ChargeBrake:clip=Auth("SC_ChargeBrake","SC_JumpLand","SC_Idle");break;
                 case CrestAuthoredMotion.SlamTriple:clip=Auth("SC_SlamTriple","SC_Slam");break;
+                case CrestEnemy.HookWindupAction:clip=Auth("SC_HookWindup","SC_Cast");break;
+                case CrestEnemy.HookReleaseAction:clip=Auth("SC_HookRelease","SC_Cast");break;
+                case CrestEnemy.HookPullAction:clip=Auth("SC_HookPull","SC_Idle");loop=true;break;
+                case CrestEnemy.HookRecoverAction:clip=Auth("SC_HookRecover","SC_Idle");break;
             }
             int skin=actor.Variant.Value;
             if(skin==5 && action==20)clip=Auth("SC_HookSequence")??clip;
@@ -321,8 +321,8 @@ namespace SectorCrest.FullGame
         }
         void LateUpdate()
         {
-            if(actor && actor.IsSpawned)actor.KitFrame();
-            if(physicsStarted || !model || !actor.IsSpawned)return;float age=Time.time-actionAt,walk=action==1 || action==21 || action==7 || CrestAuthoredMotion.IsTraversal(action)?1:0;float t=Time.time*(action==21?13:actor.GaitSpeed*3.2f);
+            if(physicsStarted || !model || !actor || !actor.IsSpawned){if(actor && actor.IsSpawned)actor.KitFrame();return;}
+            UndoStavenPose();float age=Time.time-actionAt,walk=action==1 || action==21 || action==7 || CrestAuthoredMotion.IsTraversal(action)?1:0;float t=Time.time*(action==21?13:actor.GaitSpeed*3.2f);
             motion.localRotation=Quaternion.identity;motion.localPosition=FeetAnchor;
             if(procedural)
             {
@@ -367,16 +367,11 @@ namespace SectorCrest.FullGame
                 Vector3 axis=Vector3.Cross(Vector3.up,deathDirection);
                 motion.rotation=Quaternion.AngleAxis(lean,axis.sqrMagnitude>.001f?axis.normalized:transform.right)*transform.rotation;
             }
-            if(actor.Guarding.Value && actor.Id=="shield-heavy" && actor.Alive && !AuthPlaying)
-            {
-                var skull=Node("mixamorig:Head")??Node("mixamorigHead")??Node("Head");
-                if(skull && rest.TryGetValue(skull,out var neutralHead))skull.localRotation=neutralHead*Quaternion.Euler(30,0,0);
-            }
             if(actor.Crawling && actor.Alive && CrestAuthoredMotion.Humanoid(actor) && !IsAuthoredCrawl && !AuthPlaying)Crawl(age);
-            LivingPose();ApplyTraversalContact();ApplyHit();RecordBones();
-            if(shield)
-            {shield.gameObject.SetActive(actor.Shield.Value>0 && actor.Alive);var hand=Node("mixamorigLeftHand")??Node("LeftHand");shield.position=hand?hand.position+transform.forward*.18f:transform.position+transform.forward*.50f;shield.rotation=transform.rotation;
-                if(actor.Guarding.Value)shield.position=transform.position+transform.forward*.5f+Vector3.up*(actor.Height*.07f);}
+            LivingPose();ApplyTraversalContact();ApplyHit();
+            ApplyStavenPose();RecordBones();
+            // Hook chain uses the completed animated/IK pose, not last frame's hand socket.
+            if(actor && actor.IsSpawned)actor.KitFrame();
             if(ghostRenderers.Count>0)
             {
                 bool conceal=actor.Alive && CrestPlayer.Local && Vector3.Distance(CrestPlayer.Local.transform.position,transform.position)>actor.Ability["revealDistance"].F(10);
@@ -388,7 +383,21 @@ namespace SectorCrest.FullGame
 #endif
         }
         float crawlMix,cycle;
-        Transform Joint(string key)=>Node("mixamorig"+key)??Node(key);
+        Transform Joint(string key)
+        {
+            // SmartRig Hooker names are numeric, unlike the usual Mixamo rigs.
+            if(actor && actor.Variant.Value==5)
+            {
+                string number=key switch{
+                    "Hips"=>"000","Spine"=>"002","Spine1"=>"001","Spine2"=>"009","Neck"=>"016","Head"=>"015",
+                    "LeftArm"=>"020","LeftForeArm"=>"019","LeftHand"=>"026",
+                    "RightArm"=>"024","RightForeArm"=>"023","RightHand"=>"028",
+                    "LeftUpLeg"=>"008","LeftLeg"=>"007","LeftFoot"=>"006",
+                    "RightUpLeg"=>"005","RightLeg"=>"004","RightFoot"=>"003",_=>null};
+                if(number!=null){var b=Node("Bone_"+number);if(b)return b;}
+            }
+            return Node("mixamorig"+key)??Node(key);
+        }
         void AimJoint(Transform joint,Transform end,Vector3 desired,float mix)
         {
             if(!joint || !end)return;

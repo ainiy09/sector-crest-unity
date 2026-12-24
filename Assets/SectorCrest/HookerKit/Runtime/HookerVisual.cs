@@ -3,21 +3,21 @@ using UnityEngine;
 namespace SectorCrest.HookerKit
 {
     // Cosmetic-only model and chain. Do not raycast, move or damage authoritative players here.
-    // Drive BeginVisual/Resolve from the existing server hook sequence and replicating visual events.
+    // Live gameplay uses server HookPoint/HookPhase and drop events. BeginVisual/Resolve remain for the animation-only lab.
     [DisallowMultipleComponent]
     public sealed class HookerVisual : MonoBehaviour
     {
         public GameObject exactHookPrefab;
         public Transform socket;
         public const float ReleaseAt=.48f, ContactAt=.66f, PullEnd=1.10f, RetractEnd=1.34f, SequenceEnd=1.54f;
-        const int Capacity=96;
+        const int Capacity=256; // ~27 m of links with the original 10.7 cm pitch.
         Transform hook;
         Transform chainRoot;
         Mesh linkMesh;
         Material linkMaterial;
         Transform[] links=new Transform[Capacity];
         int activeLinks;
-        bool started, departed, resolved, latched, returning;
+        bool started, departed, resolved, latched, returning, networkDropped;
         float elapsed, returnStart;
         Vector3 aim, releasePosition, retractFrom, lastRing;
         Quaternion releaseRotation, retractRotation;
@@ -35,13 +35,7 @@ namespace SectorCrest.HookerKit
                 if (t.name == "HookerSocket") { socket=t; break; }
             if (!socket) { Debug.LogError("HookerSocket is missing in repaired GLB.",this); return false; }
             modelScale = Mathf.Abs(model.transform.lossyScale.x);
-            if (!hook)
-            {
-                hook=Instantiate(exactHookPrefab,socket,false).transform;
-                hook.name="Exact hook (visual only)";
-                foreach (var c in hook.GetComponentsInChildren<Collider>(true)) c.enabled=false;
-                foreach (var rb in hook.GetComponentsInChildren<Rigidbody>(true)) { rb.isKinematic=true;rb.detectCollisions=false; }
-            }
+            if(!EnsureHook())return false;
             if (!chainRoot)
             {
                 chainRoot=new GameObject("Hook chain, visual only").transform;
@@ -52,24 +46,78 @@ namespace SectorCrest.HookerKit
                 linkMaterial=new Material(shader){name="Dark chain steel",color=new Color(.18f,.155f,.13f)};
                 if(linkMaterial.HasProperty("_Metallic"))linkMaterial.SetFloat("_Metallic",.82f);
                 if(linkMaterial.HasProperty("_Smoothness"))linkMaterial.SetFloat("_Smoothness",.46f);
-                for(int i=0;i<Capacity;i++)
-                {
-                    var g=new GameObject("Link_"+i.ToString("00"));g.transform.SetParent(chainRoot,false);
-                    g.AddComponent<MeshFilter>().sharedMesh=linkMesh;g.AddComponent<MeshRenderer>().sharedMaterial=linkMaterial;
-                    g.SetActive(false);links[i]=g.transform;
-                }
+                linkMaterial.enableInstancing=true;
+                // Allocate only the links actually needed, rather than 256 objects for idle mob.
+
             }
             ResetVisual();return true;
         }
 
+        bool EnsureHook()
+        {
+            if(hook)return true;
+            if(!socket || !exactHookPrefab)return false;
+            hook=Instantiate(exactHookPrefab,socket,false).transform;
+            hook.name="Exact hook (visual only)";
+            foreach(var c in hook.GetComponentsInChildren<Collider>(true))c.enabled=false;
+            foreach(var rb in hook.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.detectCollisions=false;}
+            return true;
+        }
+        Transform Link(int i)
+        {
+            if(links[i])return links[i];
+            var g=new GameObject("Link_"+i.ToString("000"));g.transform.SetParent(chainRoot,false);
+            g.AddComponent<MeshFilter>().sharedMesh=linkMesh;
+            var renderer=g.AddComponent<MeshRenderer>();renderer.sharedMaterial=linkMaterial;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;g.SetActive(false);
+            return links[i]=g.transform;
+        }
+        // Runtime functions use server-authoritative endpoints. They do not predict hits.
+        public void DockWorld()
+        {
+            networkDropped=false;
+            if(!EnsureHook())return;
+            if(!hook.gameObject.activeSelf)hook.gameObject.SetActive(true);
+            if(departed || hook.parent!=socket || activeLinks>0)Attach();
+        }
+        public void HideDocked()
+        {
+            ClearChain();
+            if(hook && hook.gameObject.activeSelf)hook.gameObject.SetActive(false);
+        }
+        public void DriveWorld(Vector3 serverPoint)
+        {
+            // A drop RPC can precede the matching NetworkVariable update by one tick.
+            if(networkDropped || !socket || !EnsureHook())return;
+            if(!hook.gameObject.activeSelf)hook.gameObject.SetActive(true);
+            if(!departed){hook.SetParent(null,true);departed=true;}
+            Vector3 direction=serverPoint-socket.position;
+            hook.SetPositionAndRotation(serverPoint,SafeAim(direction,hook.rotation));lastRing=serverPoint;
+            DrawChain(0); // taut chain is the same straight capsule used by server ray tests
+        }
+        public void DropWorld(Vector3 start,Vector3 end,Vector3 cut)
+        {
+            if(networkDropped || !linkMesh || !linkMaterial || !EnsureHook())return;
+            networkDropped=true;
+            ClearChain();
+            var root=new GameObject("Hook and severed chain — cosmetic debris");
+            root.layer=2;
+            hook.SetParent(root.transform,true);
+            hook.SetPositionAndRotation(end,SafeAim(end-start,hook.rotation));hook.gameObject.SetActive(true);
+            var fallenHook=hook;hook=null;departed=false;
+            // Independent cosmetic lifetime: actor/rig can ragdoll or despawn now.
+            root.AddComponent<HookerGroundDebris>().Begin(fallenHook,start,end,cut,linkMesh,linkMaterial);
+        }
+
         public void BeginVisual(Vector3 aimedContact)
         {
-            if(!socket||!hook)return;
+            if(!socket||!EnsureHook())return;
             ResetVisual();aim=aimedContact;started=true;
         }
 
         // Trigger at the network-authoritative contact, NOT when the cosmetic chain overlaps.
-        // On hit the visual follows the target, but movement still belongs to CrestPlayer.ImpulseRpc.
+        // On hit the visual follows the target, but movement belongs exclusively to the server-directed player capture.
         public void Resolve(bool didHit, Transform target, Vector3 contactPosition)
         {
             if (!started) return;
@@ -139,7 +187,7 @@ namespace SectorCrest.HookerKit
         }
         public void ResetVisual()
         {
-            started=departed=resolved=latched=returning=false;elapsed=0;liveTarget=null;
+            started=departed=resolved=latched=returning=networkDropped=false;elapsed=0;liveTarget=null;
             Attach();ClearChain();
         }
 
@@ -160,7 +208,7 @@ namespace SectorCrest.HookerKit
             for (int i=0;i<count;i++)
             {
                 float t=(i+.5f)/count;Vector3 dir=At((i+1f)/count)-At(i/(float)count);
-                var link=links[i];if(!link)continue;
+                var link=Link(i);
                 link.gameObject.SetActive(true);
                 link.SetPositionAndRotation(At(t),SafeAim(dir,Quaternion.identity)*Quaternion.AngleAxis((i%2)*90f,Vector3.forward));
                 // World scale compensation for the scaled character root.
@@ -192,7 +240,7 @@ namespace SectorCrest.HookerKit
             }
             var mesh=new Mesh{name="Hooker oval chain link"};mesh.vertices=v;mesh.triangles=tri;mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
-        void OnDisable(){ResetVisual();}
+        void OnDisable(){ClearChain();if(hook && hook.gameObject.activeSelf && !networkDropped)Attach();}
         void OnDestroy()
         {
             if(hook && !hook.IsChildOf(transform))Destroy(hook.gameObject);

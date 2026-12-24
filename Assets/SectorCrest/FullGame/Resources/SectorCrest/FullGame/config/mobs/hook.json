@@ -12,11 +12,15 @@
   "meleeDamage": 7,
   "jumpHeight": 1.82,
   "ability": {
-    "attackRange": 10,
+    "attackRange": 25,
     "attackCooldown": 8.5,
-    "attackWindup": 0.66,
+    "attackWindup": 0.48,
     "hookDamage": 5,
-    "pullDuration": 0.44,
-    "pullSpeed": 6.65
-  }
+    "pullSpeed": 6.65,
+    "projectileSpeed": 42,
+    "pullStopDistance": 1.55,
+    "chainHitRadius": 0.085,
+    "hookRecovery": 0.32
+  },
+  "runSpeed": 2.7
 }

@@ -19,9 +19,12 @@ public class CrestProjectile:MonoBehaviour
             Vector3 step=velocity*Time.deltaTime;if(gravity){var dv=Vector3.down*9.81f*Time.deltaTime;step+=dv*(.5f*Time.deltaTime);velocity+=dv;}
             if(!acid && step.sqrMagnitude>0){
                 var contacts=CrestAnatomy.Cast(transform.position,step.normalized,step.magnitude,owner);
-                if(CrestEnemy.ShootModule(transform.position,step.normalized,contacts.Count==0?step.magnitude:contacts[0].distance,0,out var part)){
+                float firstHit=contacts.Count==0?step.magnitude:contacts[0].distance;
+                bool chainHit=CrestEnemy.TraceHookChain(transform.position,step.normalized,firstHit,out var hooker,out _,out var chainPoint);
+                if(CrestEnemy.ShootModule(transform.position,step.normalized,chainHit?Vector3.Distance(transform.position,chainPoint):firstHit,0,out var part)){
                     Impact(part);return;
                 }
+                if(chainHit && hooker && hooker.IsHookActive){hooker.BreakHookAt(chainPoint);Impact(chainPoint);return;}
                 if(contacts.Count>0){Impact(contacts[0].point);return;}
                 transform.position+=step;if(Time.time>=end)Impact(transform.position);return;
             }

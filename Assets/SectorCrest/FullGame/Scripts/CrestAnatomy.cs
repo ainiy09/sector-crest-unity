@@ -85,7 +85,10 @@ namespace SectorCrest.FullGame
             }
             int profile=actor.Variant.Value>0?actor.Variant.Value:CrestRoster.Slot(actor.Id);
             if(!wholeBody && profile>0 && actor.Extra!=null)variantHitboxes=CrestVariantHitboxes.Bind(profile,rig,zones);
-            Register(rig,-1);if(shield)Register(shield,8);if(disguise)Register(disguise.transform,0);
+            // The shield is now physically parented to RightHand, underneath the body rig.
+            // Exclude the whole mount subtree from body (including the grip) and register
+            // its actual independent surface exactly once in zone 8.
+            Register(rig,-1,shield);if(shield)Register(shield,8);if(disguise)Register(disguise.transform,0);
         }
         int Zone(Transform t)
         {
@@ -93,10 +96,11 @@ namespace SectorCrest.FullGame
             for(;t && t!=rig.parent;t=t.parent)if(zones.TryGetValue(t,out int z))return z;
             return actor.Id=="biohead"?1:0;
         }
-        void Register(Transform parent,int forced)
+        void Register(Transform parent,int forced,Transform exclude=null)
         {
             foreach(var r in parent.GetComponentsInChildren<Renderer>(true))
             {
+                if(exclude && (r.transform==exclude || r.transform.IsChildOf(exclude)))continue;
                 var skin=r as SkinnedMeshRenderer;var filter=r.GetComponent<MeshFilter>();
                 Mesh mesh=skin?skin.sharedMesh:filter?filter.sharedMesh:null;if(!mesh)continue;
                 var s=new Surface{renderer=r,skin=skin,original=mesh,constant=forced>=0?forced:Zone(r.transform)};
@@ -154,13 +158,14 @@ namespace SectorCrest.FullGame
             Mesh source=s.original.isReadable?s.original:s.skin?s.baked:s.original;
             s.triangles=new int[source.subMeshCount][];s.regions=new int[source.subMeshCount][];
             int[] labels=null;
-            if(s.skin && !wholeBody && zones.Count>0)
+            if(s.skin && s.constant!=8 && !wholeBody && zones.Count>0)
             {
                 labels=new int[s.vertices.Length];var bones=s.skin.bones;
                 var weights=s.original.isReadable?s.original.boneWeights:null;
                 if(weights!=null && weights.Length==labels.Length)
                 {
                     int[] ids=new int[bones.Length];for(int i=0;i<ids.Length;i++)ids[i]=Zone(bones[i]);
+                    var stavenRest=actor.Id=="shield-heavy"?s.original.vertices:null;
                     for(int i=0;i<labels.Length;i++)
                     {
                         var w=weights[i];int best=w.boneIndex0;float value=w.weight0;
@@ -168,6 +173,11 @@ namespace SectorCrest.FullGame
                         if(w.weight2>value){best=w.boneIndex2;value=w.weight2;}
                         if(w.weight3>value)best=w.boneIndex3;
                         if(best>=0 && best<ids.Length)labels[i]=ids[best];
+                        // On this inspected GLB, lower lateral panels of the head shell
+                        // carry shoulder weights. Correct only the plate's bind-pose edge,
+                        // not arms/torso; ray intersection remains on the actual posed mesh.
+                        if(stavenRest!=null && labels[i]!=1 && labels[i]!=4 && labels[i]!=5 &&
+                           CrestStavenArmor.HeadPlate(stavenRest[i],s.original.bounds))labels[i]=1;
                     }
                 }
                 else if(variantHitboxes!=null)
@@ -212,6 +222,11 @@ namespace SectorCrest.FullGame
         bool Visible(Surface s)=>s.renderer && s.renderer.gameObject.activeInHierarchy && (s.renderer.enabled || s.proxy) && (s.constant!=8 || actor.Shield.Value>0);
         public bool Trace(Ray ray,float limit,out Hit hit)
         {
+            if(actor && (actor.Id=="shield" || actor.Id=="shield-heavy"))
+            {
+                var view=actor.GetComponent<CrestEnemyAppearance>();
+                if(view && view.PrepareStavenTrace())PoseChanged();
+            }
             hit=new Hit{distance=limit};bool found=false;
             foreach(var s in surfaces)
             {
@@ -230,6 +245,9 @@ namespace SectorCrest.FullGame
                 if(s.query)
                 {
                     s.query.enabled=true;
+                    // Read-protected shield assets use their real mesh as a temporary
+                    // query collider; synchronize the just-posed hand/plate transform.
+                    if(s.constant==8)Physics.SyncTransforms();
                     try{if(s.query.Raycast(ray,out var exact,hit.distance)){found=true;hit=new Hit{enemy=actor,zone=s.constant,point=exact.point,distance=exact.distance};}}
                     finally{s.query.enabled=false;}
                     continue;

@@ -219,7 +219,14 @@ namespace SectorCrest.FullGame
                         if(s.Pickups[i]/100==4&&Vector3.Distance(p.transform.position,CrestMap.Loot[i])<2){
                             nearby=CrestData.Weapon(s.Pickups[i]%100)["name"].S();break;
                         }
-                    if(nearby!="")Text(cx-200,cy+52,400,nearby,16,Gold);
+                    if(p.IsHookCaptured)
+                    {
+                        Box(cx-212,cy+36,424,54,Ink);
+                        Box(cx-212,cy+36,424,3,Red);
+                        Text(cx-208,cy+53,416,"ЗАХВАТ КРЮКАРЁМ",16,Red);
+                        Text(cx-208,cy+74,416,"Стреляй в Крюкаря или цепь",14,White);
+                    }
+                    else if(nearby!="")Text(cx-200,cy+52,400,nearby,16,Gold);
                 }
                 if(s.Phase.Value==4||!p.Alive)
                     Text(cx-280,cy+40,560,s.Phase.Value==4?(s.Campaign?"КАМПАНИЯ ЗАВЕРШЕНА":"СЕКТОР ЗАЧИЩЕН"):"ВОЗРОЖДЕНИЕ",22,White);

@@ -14,11 +14,12 @@
   "ability": {
     "shieldHp": 500,
     "shieldModel": "assets/models/mobs/staven-shield.glb",
-    "shieldHeight": 1.48,
+    "shieldHeight": 1.53,
     "guardDuration": 2.2,
     "guardSpeedMultiplier": 0.42,
     "brokenSpeed": 3.3,
-    "meleeRange": 1.65
+    "meleeRange": 1.65,
+    "shieldWidth": 1.0
   },
   "model": "assets/models/mobs/staven-1.glb",
   "modelHeight": 1.9,

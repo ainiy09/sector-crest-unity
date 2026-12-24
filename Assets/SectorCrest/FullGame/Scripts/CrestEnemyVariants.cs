@@ -22,26 +22,22 @@ namespace SectorCrest.FullGame {
         }
         internal void KitFrame(){
             if(!chain)return;
-            if(!Alive){if(castAt> -90)chain.ResetVisual();castAt=-100;return;}
-            if(CrestPhysicsLab.Current && Action.Value==20 && previewSequence!=Sequence.Value){
-                previewSequence=Sequence.Value;
-                castAt=Time.time;chain.BeginVisual(transform.position+transform.forward*5);
+            if(CrestPhysicsLab.Current){
+                // Old animation-only lab sequence; no authoritative player is involved.
+                if(!Alive){chain.ResetVisual();castAt=-100;return;}
+                if(Action.Value==20 && previewSequence!=Sequence.Value){
+                    previewSequence=Sequence.Value;castAt=Time.time;
+                    chain.BeginVisual(transform.position+transform.forward*5);
+                }
+                if(castAt< -90)return;
+                float age=Time.time-castAt;
+                if(age>1.54f){chain.ResetVisual();castAt=-100;}else chain.SetElapsed(age);
+                return;
             }
-            if(castAt< -90)return;
-            float age=Time.time-castAt;
-            if(age>1.54f){chain.ResetVisual();castAt=-100;}
-            else chain.SetElapsed(age);
-        }
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
-        void HookStartRpc(Vector3 aim){
-            if(chain){castAt=Time.time;chain.BeginVisual(aim);}
-        }
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
-        void HookContactRpc(ulong id,Vector3 aim){
-            if(!chain)return;
-            Transform victim=null;
-            foreach(var p in CrestPlayer.All)if(p && p.IsSpawned && p.NetworkObjectId==id){victim=p.transform;break;}
-            chain.Resolve(victim!=null,victim,victim?victim.position:aim);
+            if(HookPhase.Value==HookFlight || HookPhase.Value==HookLatched)
+                chain.DriveWorld(HookVisualPoint());
+            else if(HookPhase.Value==HookLost || !Alive)chain.HideDocked();
+            else chain.DockWorld();
         }
         IEnumerator BroodJump(){
             busy=true;var victim=target;

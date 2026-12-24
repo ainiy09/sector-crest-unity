@@ -39,30 +39,53 @@ namespace SectorCrest.FullGame
             {
                 Vector2 spread=Random.insideUnitCircle*scatter;var axis=Quaternion.LookRotation(direction);Vector3 ray=(direction+axis*new Vector3(spread.x,spread.y,0)).normalized;
                 float range=gun["range"].F(90);var hits=CrestAnatomy.Cast(from,ray,range,p.transform);Vector3 end=from+ray*range;
-                if(CrestEnemy.ShootModule(from,ray,hits.Count>0?hits[0].distance:range,damage,out var part)){
+                bool chainHit=CrestEnemy.TraceHookChain(from,ray,range,out var hooker,out var chainDistance,out var chainPoint);
+                float firstHit=hits.Count>0?hits[0].distance:range;
+                if(CrestEnemy.ShootModule(from,ray,chainHit?Mathf.Min(firstHit,chainDistance):firstHit,damage,out var part)){
                     endpoints[i]=part;
                     if(charges==2 && !blastDone){blastDone=true;Explosion(part,2.4f,48,false,p.transform,0xff7844);}
                     continue;
                 }
-                var hitEnemies=new HashSet<CrestEnemy>();int penetration=gun["penetration"].I(1);
+                var hitEnemies=new HashSet<CrestEnemy>();int penetration=gun["penetration"].I(1);bool stopped=false;
                 foreach(var hit in hits)
                 {
                     
+                    // A chain is just another physical obstruction: a nearer wall, body
+                    // or shield receives the shot first. Piercing shots can reach it later.
+                    if(chainHit && hooker && hooker.IsHookActive && chainDistance<hit.distance)
+                    {
+                        end=chainPoint;hooker.BreakHookAt(end);stopped=true;
+                        if(charges==2 && !blastDone){blastDone=true;Explosion(end,2.4f,48,false,p.transform,0xff7844);}
+                        break;
+                    }
                     end=hit.point;var enemy=hit.enemy;
                     if(enemy && enemy.Alive)
                     {
                         if(!hitEnemies.Add(enemy))continue;
                         
                         enemy.Strike(hit.zone,damage,ray,hit.point,p,pellets,Vector3.Distance(from,hit.point),charges==1,hit.reservoir);
+                        if(hit.zone==8)
+                        {
+                            // A solid shield consumes the pellet (even on the hit that breaks it).
+                            // Explicit explosive payloads detonate on the plate, not on the body.
+                            if(gun["effect"].S()=="plasma")Explosion(hit.point,gun["splashRadius"].F(2.8f),gun["splashDamage"].F(43),false,p.transform,color);
+                            if(charges==2 && !blastDone){blastDone=true;Explosion(hit.point,2.4f,48,false,p.transform,0xff7844);}
+                            stopped=true;break;
+                        }
                         if(charges==1)enemy.Push(ray*6*CrestData.Load("config/ammo/push.json")["force"].F(1.34f));
                         string effect=gun["effect"].S();
                         if(effect=="ice")enemy.Freeze(enemy.Boss?gun["bossFreezeDuration"].F(1.45f):gun["freezeDuration"].F(3.25f));
                         if(effect=="plasma")Explosion(hit.point,gun["splashRadius"].F(2.8f),gun["splashDamage"].F(43),false,p.transform,color);
                         if(effect=="chain")Chain(p,enemy,gun["chainJumps"].I(2),gun["chainRange"].F(5.5f),gun["chainDamage"].F(38),gun["chainDamageDrop"].F(10));
                         if(charges==2 && !blastDone){blastDone=true;Explosion(hit.point,2.4f,48,false,p.transform,0xff7844);}
-                        if(--penetration<=0)break;
+                        if(--penetration<=0){stopped=true;break;}
                     }
-                    else {var other=hit.other?hit.other.GetComponentInParent<CrestPlayer>():null;if(other && other!=p && CrestData.Load("config/network.json")["friendlyFire"].B())other.Hurt(damage,false);break;}
+                    else {var other=hit.other?hit.other.GetComponentInParent<CrestPlayer>():null;if(other && other!=p && CrestData.Load("config/network.json")["friendlyFire"].B())other.Hurt(damage,false);stopped=true;break;}
+                }
+                if(!stopped && chainHit && hooker && hooker.IsHookActive)
+                {
+                    end=chainPoint;hooker.BreakHookAt(end);
+                    if(charges==2 && !blastDone){blastDone=true;Explosion(end,2.4f,48,false,p.transform,0xff7844);}
                 }
                 endpoints[i]=end;
             }
@@ -78,7 +101,7 @@ namespace SectorCrest.FullGame
                 if(!target)break;seen.Add(target);CrestSession.Instance.Line(last,target.transform.position,0x66ccff);target.Hurt(Mathf.Max(1,damage-i*drop),target.transform.position-last,false,false,source:shooter);last=target.transform.position;
             }
         }
-        public static void Explosion(Vector3 at,float radius,float damage,bool hurtPlayers,Transform ignore=null,int color=0xff7944,CrestPlayer credit=null)
+        public static void Explosion(Vector3 at,float radius,float damage,bool hurtPlayers,Transform ignore=null,int color=0xff7944,CrestPlayer credit=null,bool bomberFx=false)
         {
             if(!credit && ignore)credit=ignore.GetComponentInParent<CrestPlayer>();
             CrestEnemy.Noise(at,30);
@@ -96,10 +119,12 @@ namespace SectorCrest.FullGame
             }
             if(hurtPlayers)foreach(var p in CrestPlayer.All)if(p.Alive)
             {float dist=Vector3.Distance(at,p.transform.position);if(dist<playerRange && Visible(at+Vector3.up*0.15f,p.transform.position))p.Hurt(damage*(1-dist/playerRange*0.65f),!ignore || ignore.GetComponent<CrestEnemy>());}
-            CrestSession.Instance.Effect(1,at,Vector3.zero,color,0.45f,radius);
+            // Dedicated bomber presentation uses the existing player hazard radius; all damage and impulse above remain unchanged.
+            if(bomberFx)CrestSession.Instance.Effect(174,at,Vector3.zero,color,0.45f,playerRange);
+            else CrestSession.Instance.Effect(1,at,Vector3.zero,color,0.45f,radius);
         }
         public static void Wave(Vector3 at,float radius,float speed,float damage)
-        {var o=new GameObject("Server seismic wave");o.transform.SetParent(CrestSession.Instance.transform);var w=o.AddComponent<CrestWave>();w.at=at;w.range=radius;w.speed=speed;w.damage=damage;CrestSession.Instance.Effect(3,at,Vector3.zero,0xffa65e,radius/speed,radius);}
+        {var o=new GameObject("Server seismic wave");o.transform.SetParent(CrestSession.Instance.transform);var w=o.AddComponent<CrestWave>();w.at=at;w.range=radius;w.speed=speed;w.damage=damage;CrestSession.Instance.Effect(170,at,Vector3.zero,0xffa65e,radius/speed,radius);}
         public static void Cloud(Vector3 at,float radius,float seconds,float damage,float heal=0)
         {var go=new GameObject("Server acid cloud");go.transform.SetParent(CrestSession.Instance.transform);var cloud=go.AddComponent<CrestCloud>();cloud.at=at;cloud.radius=radius;cloud.end=Time.time+seconds;cloud.damage=damage;cloud.heal=heal;CrestSession.Instance.Effect(4,at,Vector3.zero,heal>0?0x42c7b8:0x9dff21,seconds,radius);}
     }

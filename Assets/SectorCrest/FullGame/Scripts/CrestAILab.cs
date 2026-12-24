@@ -15,6 +15,7 @@ namespace SectorCrest.FullGame
         Vector2 panelScroll;
         int kind,selected;
         float nextSpawn;
+        string controlledStatus="";
         readonly Queue<(int role,int skin)> queue=new Queue<(int,int)>();
         void Awake(){Current=this;}
         void OnDestroy(){if(Current==this)Current=null;}
@@ -64,6 +65,48 @@ namespace SectorCrest.FullGame
             for(int i=0;i<count && queue.Count+CrestEnemy.All.Count<60;i++)
                 queue.Enqueue((mix?(i%3==0?Random.Range(0,CrestData.MobCount):0):kind,mix?0:CrestReinforcements.choice));
         }
+        // A real host-controlled spawn in the existing arena. Finds a nearby open direction,
+        // never teleports the player and never bypasses the production enemy prefab or AI.
+        void ControlledSpawn(string role,float distance)
+        {
+            var player=CrestPlayer.Local;var session=CrestSession.Instance;
+            if(!player || !player.Alive || !session || !session.IsServer || !session.Ready || CrestEnemy.All.Count>=60)
+            {controlledStatus="Нужен живой игрок на локальном хосте";return;}
+            int k=System.Array.IndexOf(CrestData.MobIds,role);
+            if(k<0 || !CrestRoster.Has(role)){controlledStatus="Модель "+role+" не импортирована";return;}
+            Vector3 forward=Vector3.ProjectOnPlane(player.transform.forward,Vector3.up).normalized;
+            if(forward.sqrMagnitude<.01f)forward=Vector3.forward;
+            float height=CrestData.Enemy(k)["height"].F(1.9f);
+            Vector3 from=player.transform.position, aim=player.view?player.view.transform.position:from+Vector3.up*.8f;
+            Vector3 at=default;bool found=false;
+            for(int i=0;i<24;i++)
+            {
+                float angle=i==0?0:((i+1)/2)*15*(i%2==1?1:-1);
+                Vector3 sample=from+Quaternion.Euler(0,angle,0)*forward*distance;
+                if(!NavMesh.SamplePosition(sample,out var nav,1.3f,NavMesh.AllAreas))continue;
+                Vector3 center=nav.position+Vector3.up*(height*.5f+.05f);
+                float actual=Vector3.Distance(center,from);
+                if(Mathf.Abs(actual-distance)>.65f || (role=="hook" && actual>25f) ||
+                   Mathf.Abs(nav.position.y-from.y)>1.65f ||
+                   CrestEnemy.Nearest(center,1.9f) || !CrestCombat.Visible(aim,center,player.transform))continue;
+                at=center;found=true;break;
+            }
+            if(!found){controlledStatus="Не нашёл открытый участок около "+distance.ToString("0.#")+" м; встань в большом зале";return;}
+            Vector3 face=Vector3.ProjectOnPlane(from-at,Vector3.up);int previous=CrestReinforcements.choice;
+            CrestReinforcements.choice=role=="hook"?5:0;
+            try
+            {
+                var go=Instantiate(session.enemyPrefab,at,Quaternion.LookRotation(face));
+                var enemy=go.GetComponent<CrestEnemy>();
+                if(!enemy){Destroy(go);controlledStatus="Нет CrestEnemy в префабе";return;}
+                enemy.Configure(k,1,false,session.Campaign);
+                enemy.NetworkObject.Spawn();
+                selected=Mathf.Max(0,CrestEnemy.All.IndexOf(enemy));kind=k;
+                controlledStatus=CrestData.Enemy(k)["name"].S()+" • "+Vector3.Distance(at,from).ToString("F1")+" м • F1 для игры";
+                Debug.Log("[SC] AI Lab: "+controlledStatus);
+            }
+            finally{CrestReinforcements.choice=previous;}
+        }
         void Clear()
         {
             queue.Clear();
@@ -95,11 +138,12 @@ namespace SectorCrest.FullGame
                     }
                 }
             }
-            if(!panel){if(!observer)GUI.Box(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),"");GUI.Label(new Rect(8,5,460,24),"F1 · AI Lab    F2 · Камера    HP "+Mathf.CeilToInt(p.HP.Value));return;}
+            if(!panel){if(!observer)GUI.Box(new Rect(Screen.width*.5f-2,Screen.height*.5f-2,4,4),"");GUI.Label(new Rect(8,5,640,24),"F1 · AI Lab    F2 · Камера    HP "+Mathf.CeilToInt(p.HP.Value)+(p.IsHookCaptured?"    ЗАХВАТ — стреляй в Крюкаря или цепь":""));return;}
             GUILayout.BeginArea(CrestLabFrame.Panel(365),GUI.skin.box);
             panelScroll=GUILayout.BeginScrollView(panelScroll);
             GUILayout.Label("AI LAB    F1 · Играть    F2 · Камера");
             GUILayout.Label("На карте "+all.Count+" / 60     В очереди "+queue.Count);
+            GUILayout.Label(p.IsHookCaptured?"Игрок захвачен":"Игрок свободен");
             GUILayout.BeginHorizontal();
             int oldKind=kind;
             int n=CrestData.MobIds.Length;
@@ -115,6 +159,13 @@ namespace SectorCrest.FullGame
             if(GUILayout.Button("+20"))Add(20);
             if(GUILayout.Button("Орда 36"))Add(36,true);
             GUILayout.EndHorizontal();
+            GUILayout.Label("Контрольные дистанции (прямая видимость)");
+            if(GUILayout.Button("Крюкарь • 24,5 м"))ControlledSpawn("hook",24.5f);
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("Щит • 6 м"))ControlledSpawn("shield",6f);
+            if(GUILayout.Button("Панцирь • 6 м"))ControlledSpawn("shield-heavy",6f);
+            GUILayout.EndHorizontal();
+            if(controlledStatus.Length>0)GUILayout.Label(controlledStatus);
             GUILayout.BeginHorizontal();
             for(int j=0;j<4;j++){
                 int k=CrestData.MobCount+2+j;
@@ -138,6 +189,10 @@ namespace SectorCrest.FullGame
                 GUILayout.Label(e.Tactic+" · "+(e.Contact?"Видит":"Нет контакта")+" · "+(e.Focus?"P"+e.Focus.OwnerClientId:"—"));
                 if(e.TryGetComponent<CrestEnemyAppearance>(out var response))GUILayout.Label(response.HitInfo);
                 GUILayout.Label("Действие "+e.Action.Value+"    Обходов "+e.Recoveries+"    HP "+Mathf.CeilToInt(e.HP.Value));
+                GUILayout.Label("Дистанция "+Vector3.Distance(e.transform.position,p.transform.position).ToString("F1")+" м"
+                    +(e.Id=="shield"?"    Щит HP "+Mathf.CeilToInt(e.Shield.Value):"")
+                    +(e.Id=="shield" || e.Id=="shield-heavy"?"    "+(e.Guarding.Value?"Защита":"Открыт"):""));
+                if(e.Id=="hook")GUILayout.Label("Крюк: "+new[]{"Готов","Замах","Полёт","Захват","Разрыв"}[Mathf.Clamp(e.HookPhase.Value,0,4)]);
             }
             GUILayout.Label("Камера · WASD / Q E / ПКМ / Shift");
             GUILayout.EndScrollView();GUILayout.EndArea();

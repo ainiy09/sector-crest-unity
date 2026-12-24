@@ -78,10 +78,88 @@ namespace SectorCrest.FullGame
             float factor=ScaleOf(shape.transform);var capsule=shape.AddComponent<CapsuleCollider>();capsule.direction=1;
             capsule.radius=radius/factor;capsule.height=Mathf.Max(delta.magnitude+radius*.8f,radius*2)/factor;shapes.Add(capsule);
         }
+        // The Hooker is SmartRig (Bone_000…067), with two legs, three independent arms
+        // and a heavy launcher. It must not enter the generic creature fallback (one body).
+        bool HookerRagdoll()
+        {
+            if(actorId!="hook")return false;
+            var pelvis=Find("Bone_000");var waist=Find("Bone_002");
+            var chest=Find("Bone_001");var upper=Find("Bone_009");
+            if(!pelvis || !waist || !chest || !upper)return false;
+            Segment(pelvis,waist,height*.085f,20);
+            Segment(chest,upper,height*.082f,13);
+            Segment(upper,Find("Bone_016"),height*.105f,19);
+            if((missing&2)==0)Segment(Find("Bone_016"),Find("Bone_014"),height*.056f,6);
+            // The original mesh has a small welded seam between its two left hands.
+            // A common shoulder Rigidbody preserves this seam during ragdoll, while both
+            // arms follow their actual sampled pose. If severed, the surviving arm is free.
+            if((missing&((1<<2)|(1<<17)))==0 && Find("Bone_012"))
+            {
+                var shoulder=Find("Bone_012");Body(shoulder,15);
+                HookerPairedArm(shoulder,"Bone_020","Bone_019","Bone_026");
+                HookerPairedArm(shoulder,"Bone_022","Bone_021","Bone_027");
+            }
+            else
+            {
+                HookerArm("Bone_020","Bone_019","Bone_026",2,4.5f);
+                HookerArm("Bone_022","Bone_021","Bone_027",17,4.5f);
+            }
+            HookerArm("Bone_024","Bone_023","Bone_028",3,4.5f);
+            HookerLeg("Bone_008","Bone_007","Bone_006",4);
+            HookerLeg("Bone_005","Bone_004","Bone_003",5);
+            // The launcher follows the torso, not an independently dangling physics body.
+            // Attach its collider to the upper torso rigidbody; no extra animated joints.
+            var mount=Find("Bone_025");var reel=Find("Bone_035");var outlet=Find("Bone_036");
+            if(mount && reel)HookerCollider(upper,mount.position,reel.position,height*.082f);
+            if(reel && outlet)HookerCollider(upper,reel.position,outlet.position,height*.058f);
+            return true;
+        }
+        void HookerPairedArm(Transform body,string upper,string fore,string hand)
+        {
+            var a=Find(upper);var b=Find(fore);var c=Find(hand);
+            if(a && b)HookerCollider(body,a.position,b.position,height*.036f);
+            if(b && c)HookerCollider(body,b.position,c.position,height*.028f);
+            if(c){Vector3 aim=b?(c.position-b.position).normalized:-transform.up;
+                HookerCollider(body,c.position,c.position+aim*height*.072f,height*.025f);}
+        }
+        void HookerArm(string upper,string fore,string hand,int zone,float weight)
+        {
+            if((missing&(1<<zone))!=0)return;
+            var a=Find(upper);var b=Find(fore);var c=Find(hand);
+            Segment(a,b,height*.036f,weight);Segment(b,c,height*.028f,weight*.72f);
+            // A hand collider is short (the numeric terminal finger's tail is not anatomical).
+            if(c){Body(c,1.3f);Vector3 aim=b?(c.position-b.position).normalized:-transform.up;
+                HookerCollider(c,c.position,c.position+aim*height*.072f,height*.025f);}
+        }
+        void HookerLeg(string upper,string shin,string foot,int zone)
+        {
+            if((missing&(1<<zone))!=0)return;
+            var a=Find(upper);var b=Find(shin);var c=Find(foot);
+            Segment(a,b,height*.048f,10);Segment(b,c,height*.041f,7);
+            if(c)
+            {
+                Body(c,2); // Plant real soles. SmartRig terminal-foot tail points under the floor.
+                Vector3 sole=c.position-transform.up*height*.033f;
+                HookerCollider(c,sole-transform.forward*height*.025f,sole+transform.forward*height*.075f,height*.032f);
+            }
+        }
+        void HookerCollider(Transform body,Vector3 start,Vector3 finish,float radius)
+        {
+            if(!body || !bodies.ContainsKey(body))return;
+            var delta=finish-start;
+            if(delta.sqrMagnitude<.00001f)delta=transform.up*radius;
+            var go=new GameObject("HookerCorpseShape");go.layer=2;
+            go.transform.SetParent(body,false);go.transform.position=(start+finish)*.5f;
+            go.transform.rotation=Quaternion.FromToRotation(Vector3.up,delta.normalized);
+            float scale=ScaleOf(go.transform);var cap=go.AddComponent<CapsuleCollider>();cap.direction=1;
+            cap.radius=radius/scale;cap.height=Mathf.Max(delta.magnitude+radius*2,radius*2)/scale;
+            shapes.Add(cap);
+        }
         void BuildRagdoll()
         {
             var pelvis=Find("Hips");
-            if(pelvis)
+            if(HookerRagdoll()){}
+            else if(pelvis)
             {
                 var chest=Find("Spine2")??Find("Spine1")??Find("Spine");
                 Segment(pelvis,chest,height*.085f,22);Segment(chest,Find("Neck"),height*.09f,24);
@@ -130,12 +208,17 @@ namespace SectorCrest.FullGame
                 joint.anchor=Vector3.zero;joint.connectedAnchor=ancestor.InverseTransformPoint(pair.Key.position);
                 bool knee=pair.Key.name.EndsWith("Leg") && !pair.Key.name.EndsWith("UpLeg");
                 bool elbow=pair.Key.name.EndsWith("ForeArm");
+                if(actorId=="hook")
+                {
+                    knee=pair.Key.name=="Bone_004" || pair.Key.name=="Bone_007";
+                    elbow=pair.Key.name=="Bone_019" || pair.Key.name=="Bone_023" || pair.Key.name=="Bone_021";
+                }
                 bool hinge=knee || elbow;
                 Vector3 hingeAxis=knee?transform.right:-transform.right;
                 joint.axis=pair.Key.InverseTransformDirection(hingeAxis).normalized;
                 joint.swingAxis=pair.Key.InverseTransformDirection(transform.up).normalized;joint.enablePreprocessing=false;joint.enableProjection=true;
                 joint.projectionDistance=.04f;joint.projectionAngle=12;
-                joint.lowTwistLimit=new SoftJointLimit{limit=hinge?-72:-22};joint.highTwistLimit=new SoftJointLimit{limit=hinge?36:24};
+                joint.lowTwistLimit=new SoftJointLimit{limit=hinge?-72:-22};joint.highTwistLimit=new SoftJointLimit{limit=hinge?(actorId=="hook"?65:36):24};
                 joint.swing1Limit=new SoftJointLimit{limit=hinge?9:48};joint.swing2Limit=new SoftJointLimit{limit=hinge?7:33};
             }
         }

@@ -317,7 +317,22 @@ namespace SectorCrest.FullGame
         public void Line(Vector3 a,Vector3 b,int color){EffectRpc(0,a,b,color,0.065f,0.03f);}
         public void Effect(int kind,Vector3 at,Vector3 direction,int color,float seconds,float radius){EffectRpc(kind,at,direction,color,seconds,radius);}
         public void Projectile(Vector3 at,Vector3 velocity,int color,float life,bool gravity){ProjectileRpc(at,velocity,color,life,gravity);}
-        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void EffectRpc(int kind,Vector3 a,Vector3 b,int color,float seconds,float radius){if(kind==1 || kind==65 || kind==66)CrestBurst.Show(kind,a,b,color,seconds,radius);else CrestEffects.Show(kind,a,b,color,seconds,radius);}
+        [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
+        void EffectRpc(int kind,Vector3 a,Vector3 b,int color,float seconds,float radius)
+        {
+            // Visual routes only; the server's damage, timers and projectile code retain their authority.
+            if(kind>=170 && kind<=172){CrestCinematicWaves.Show(kind,a,b,color,seconds,radius);return;}
+            if(kind==174)
+            {
+                if(CrestCinematicBomber.Show(a,b,color,seconds,radius))CrestBurst.PlayBlastAudio(a);
+                else CrestBurst.Show(1,a,b,color,seconds,radius*1.33f);
+                return;
+            }
+            if(kind==65 || kind==66 || (kind==4 && color==0x9dff21))
+            {CrestCinematicAcid.Show(kind,a,b,color,seconds,radius);return;}
+            if(kind==1)CrestBurst.Show(kind,a,b,color,seconds,radius);
+            else CrestEffects.Show(kind,a,b,color,seconds,radius);
+        }
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void ProjectileRpc(Vector3 at,Vector3 velocity,int color,float life,bool gravity){CrestEffects.Projectile(at,velocity,color,life,gravity);}
     }
 }
