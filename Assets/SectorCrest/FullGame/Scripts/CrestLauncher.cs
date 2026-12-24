@@ -19,11 +19,18 @@ namespace SectorCrest.FullGame
             manager.ConnectionApprovalCallback=Approve;manager.OnClientDisconnectCallback+=Disconnected;
             fingerprint=Fingerprint();manager.NetworkConfig.ConnectionData=fingerprint;
             music=gameObject.AddComponent<AudioSource>();music.playOnAwake=false;music.loop=false;
+            oldGain=AudioListener.volume;
+            if(!CrestAILab.Current){
+                music.ignoreListenerVolume=true;
+                musicVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey,.25f));
+                sfx=Mathf.Clamp01(PlayerPrefs.GetFloat(SoundKey,1f));
+                ApplyGain();
+            }
             foreach(var track in CrestData.Load("config/audio/music.json").Items){string path=track["file"].S().Replace("assets/audio/","");int dot=path.LastIndexOf('.');if(dot>=0)path=path.Substring(0,dot);var clip=Resources.Load<AudioClip>("SectorCrest/FullGame/Audio/"+path);if(clip)playlist.Add(clip);}
         }
         byte[] Fingerprint()
         {
-            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.6");foreach(var f in files)text.Append(f.name).Append(f.text);
+            var files=Resources.LoadAll<TextAsset>("SectorCrest/FullGame");System.Array.Sort(files,(a,b)=>{int name=string.CompareOrdinal(a.name,b.name);return name!=0?name:string.CompareOrdinal(a.text,b.text);});var text=new StringBuilder("SectorCrest-Unity-arena-0.6.8");foreach(var f in files)text.Append(f.name).Append(f.text);
             using(var sha=SHA256.Create())return sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
@@ -39,7 +46,7 @@ namespace SectorCrest.FullGame
             response.Reason=!same?"Разные версии игры или JSON баланса":!room?"Сессия заполнена (4 игрока)":"";if(response.Approved)admitted.Add(request.ClientNetworkId);
         }
         void Disconnected(ulong id){admitted.Remove(id);if(id==manager.LocalClientId)status="Отключено. "+manager.DisconnectReason;}
-        void OnDestroy(){hud.Dispose();if(manager){manager.OnClientDisconnectCallback-=Disconnected;manager.ConnectionApprovalCallback-=Approve;}}
+        void OnDestroy(){SaveGain();AudioListener.volume=oldGain;hud.Dispose();if(manager){manager.OnClientDisconnectCallback-=Disconnected;manager.ConnectionApprovalCallback-=Approve;}}
         void Host(bool campaign)
         {
             if(campaign && continueCampaign)CrestCampaignSave.Load();else CrestCampaignSave.Pending=null;
@@ -50,8 +57,13 @@ namespace SectorCrest.FullGame
         void Update()
         {
             bool local=CrestPlayer.Local && CrestPlayer.Local.IsSpawned;if(menuCamera)menuCamera.enabled=!local;if(menuListener)menuListener.enabled=!local;
-            if(!manager.IsListening){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;if(music.isPlaying)music.Stop();return;}
-            if(!music.isPlaying && playlist.Count>0 && local){if(musicBag.Count==0){for(int i=0;i<playlist.Count;i++)musicBag.Add(i);for(int i=musicBag.Count-1;i>0;i--){int j=Random.Range(0,i+1);int temp=musicBag[i];musicBag[i]=musicBag[j];musicBag[j]=temp;}if(musicBag.Count>1 && musicBag[musicBag.Count-1]==lastTrack){int temp=musicBag[0];musicBag[0]=musicBag[musicBag.Count-1];musicBag[musicBag.Count-1]=temp;}}
+            if(dirty && Time.unscaledTime>=saveAt)SaveGain();
+            if(!manager.IsListening || Cursor.lockState==CursorLockMode.Locked)confirm=0;
+            if(!manager.IsListening){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;if(!CrestAILab.Current)PlayTrack();else if(music.isPlaying)music.Stop();return;}
+            if(local)PlayTrack();
+        }
+        void PlayTrack(){
+            if(!music.isPlaying && playlist.Count>0){if(musicBag.Count==0){for(int i=0;i<playlist.Count;i++)musicBag.Add(i);for(int i=musicBag.Count-1;i>0;i--){int j=Random.Range(0,i+1);int temp=musicBag[i];musicBag[i]=musicBag[j];musicBag[j]=temp;}if(musicBag.Count>1 && musicBag[musicBag.Count-1]==lastTrack){int temp=musicBag[0];musicBag[0]=musicBag[musicBag.Count-1];musicBag[musicBag.Count-1]=temp;}}
                 int next=musicBag[musicBag.Count-1];musicBag.RemoveAt(musicBag.Count-1);lastTrack=next;music.clip=playlist[next];music.volume=musicVolume;music.Play();}
         }
         void OnGUI()
@@ -60,25 +72,114 @@ namespace SectorCrest.FullGame
                 if(!manager.IsListening && GUI.Button(new Rect(20,20,280,42),"AI Lab · Запустить локально"))Host(false);
                 return;
             }
-            GUI.skin.label.fontSize=15;GUI.skin.button.fontSize=15;var player=CrestPlayer.Local;var session=CrestSession.Instance;
-            if(manager.IsListening && player && session && session.Ready)
-            {
-                hud.Draw(player,session);
-                if(Cursor.lockState!=CursorLockMode.Locked){if(GUI.Button(new Rect(40,180,180,35),"Отключиться"))manager.Shutdown();musicVolume=GUI.HorizontalSlider(new Rect(40,235,180,25),musicVolume,0,1);music.volume=musicVolume;}
-                return;
-            }
-            GUILayout.BeginArea(new Rect(45,65,500,390),GUI.skin.box);GUILayout.Label(status);
-            if(!manager.IsListening)
-            {
-                difficulty=GUILayout.Toolbar(difficulty,new[]{"ЛЕГКО","НОРМАЛЬНО","СЛОЖНО"});
-                if(GUILayout.Button("ХОСТ · ВЫЖИВАНИЕ",GUILayout.Height(42)))Host(false);
-                continueCampaign=GUILayout.Toggle(continueCampaign,"Продолжить кампанию с сохранённой миссии");
-                if(GUILayout.Button("ХОСТ · КАМПАНИЯ",GUILayout.Height(42)))Host(true);
-                ip=GUILayout.TextField(ip);
-                if(GUILayout.Button("ПОДКЛЮЧИТЬСЯ ПО IP",GUILayout.Height(42))){manager.GetComponent<UnityTransport>().SetConnectionData(ip.Trim(),(ushort)CrestData.Load("config/network.json")["port"].I(7777));status=manager.StartClient()?"Подключение…":"Ошибка запуска клиента";}
-            }
-            else if(GUILayout.Button("Отмена"))manager.Shutdown();GUILayout.EndArea();
+            var player=CrestPlayer.Local;
+            var session=CrestSession.Instance;
+            bool busy=manager.ShutdownInProgress;
+            bool battle=!busy && manager.IsListening && player && session && session.Ready;
+            if(battle && Cursor.lockState==CursorLockMode.Locked){hud.Draw(player,session);return;}
+            if(battle){Cursor.visible=true;hud.Draw(player,session);}
+            var matrix=GUI.matrix;var tint=GUI.color;var content=GUI.contentColor;
+            try{
+                Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.018f,.04f,.068f,battle?.76f:.98f));
+                float scale=Mathf.Max(.01f,Mathf.Min(1.45f,Screen.width/520f,Screen.height/596f));
+                GUI.matrix=matrix*Matrix4x4.TRS(new Vector3((Screen.width-464*scale)/2,(Screen.height-554*scale)/2,0),Quaternion.identity,Vector3.one*scale);
+                GUI.contentColor=Color.white;
+                Panel(battle,busy);
+            }finally{GUI.matrix=matrix;GUI.color=tint;GUI.contentColor=content;}
         }
         readonly CrestHud hud=new CrestHud();
+        const string MusicKey="Crest.Audio.Music",SoundKey="Crest.Audio.SFX";
+        float oldGain=1,sfx=1,saveAt;
+        bool dirty;
+        int confirm;
+        static readonly string[] Levels={"Легко","Нормально","Сложно"};
+        static readonly Color Mint=new Color32(111,245,177,255),LightText=new Color32(193,212,222,255);
+        GUIStyle label;
+        void ApplyGain(){AudioListener.volume=sfx;music.volume=musicVolume;}
+        void SaveGain(){
+            if(!dirty)return;
+            PlayerPrefs.SetFloat(MusicKey,musicVolume);
+            PlayerPrefs.SetFloat(SoundKey,sfx);
+            PlayerPrefs.Save();dirty=false;
+        }
+        void OnApplicationQuit(){SaveGain();}
+        void Fill(Rect area,Color color){
+            GUI.color=color;GUI.DrawTexture(area,Texture2D.whiteTexture);GUI.color=Color.white;
+        }
+        void Line(Rect area,string title,int size,Color color,TextAnchor anchor=TextAnchor.MiddleLeft){
+            if(label==null)label=new GUIStyle(GUI.skin.label){padding=new RectOffset(),wordWrap=true};
+            label.fontSize=size;label.fontStyle=size>=16?FontStyle.Bold:FontStyle.Normal;
+            label.alignment=anchor;label.normal.textColor=color;GUI.Label(area,title,label);
+        }
+        bool Button(float x,float y,float width,string title,bool primary=false,bool chosen=false){
+            Rect r=new Rect(x,y,width,39);
+            bool hover=r.Contains(Event.current.mousePosition);
+            Fill(r,primary?Mint:hover?new Color(.22f,.33f,.39f):new Color(.115f,.174f,.222f));
+            if(chosen||hover)Fill(new Rect(x,y+36,width,3),primary?Color.white:Mint);
+            Line(r,title,16,primary?new Color(.03f,.1f,.12f):Color.white,TextAnchor.MiddleCenter);
+            return GUI.Button(r,GUIContent.none,GUIStyle.none);
+        }
+        void Gain(int y,string title,ref float value){
+            Line(new Rect(30,y,105,30),title,16,LightText);
+            float next=GUI.HorizontalSlider(new Rect(137,y+8,236,20),value,0,1);
+            if(next!=value){
+                value=next;ApplyGain();dirty=true;saveAt=Time.unscaledTime+.5f;
+            }
+            Line(new Rect(376,y,58,30),Mathf.RoundToInt(value*100)+"%",15,Mint,TextAnchor.MiddleRight);
+        }
+        void Leave(bool quit){
+            SaveGain();confirm=0;
+            Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            if(manager.IsListening && !manager.ShutdownInProgress)manager.Shutdown();
+            status="СЕКТОР КРЕСТ · Unity";
+            if(!quit)return;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying=false;
+#else
+            Application.Quit();
+#endif
+        }
+        void Panel(bool battle,bool busy){
+            Fill(new Rect(0,0,464,554),new Color(.045f,.084f,.12f,.99f));
+            Fill(new Rect(0,0,464,3),Mint);
+            Line(new Rect(30,18,404,45),"СЕКТОР КРЕСТ",31,Color.white);
+            Line(new Rect(30,65,404,22),battle?"БОЙ ПРОДОЛЖАЕТСЯ":"ВЫЖИВАНИЕ     /     1–4 ИГРОКА",14,Mint);
+            if(busy){Line(new Rect(30,150,404,50),"Завершение сеанса…",18,LightText);return;}
+            if(confirm!=0){
+                Line(new Rect(30,130,404,44),confirm==1?"Выйти в главное меню?":"Закрыть игру?",22,Color.white);
+                if(manager.IsHost)Line(new Rect(30,185,404,50),"Вы хост. Бой завершится для всего отряда.",16,LightText);
+                if(Button(30,262,196,"Отмена",true)){confirm=0;return;}
+                if(Button(238,262,196,"Выйти"))Leave(confirm==2);
+                return;
+            }
+            if(battle){
+                if(Button(30,115,404,"ПРОДОЛЖИТЬ",true)){
+                    GUI.FocusControl(null);Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;SaveGain();return;
+                }
+                if(Button(30,169,404,"В ГЛАВНОЕ МЕНЮ")){confirm=1;return;}
+                if(manager.IsHost)Line(new Rect(30,220,404,48),"При выходе хоста отключатся все игроки.",15,LightText);
+            }else if(manager.IsListening){
+                Line(new Rect(30,125,404,50),"Подключение…",18,LightText);
+                if(Button(30,190,404,"ОТМЕНИТЬ")){Leave(false);return;}
+            }else{
+                for(int i=0;i<3;i++)if(Button(30+i*137,101,130,Levels[i],false,i==difficulty))difficulty=i;
+                if(Button(30,152,404,"НАЧАТЬ ВЫЖИВАНИЕ",true)){Host(false);return;}
+                if(Button(30,201,196,"КАМПАНИЯ")){Host(true);return;}
+                continueCampaign=GUI.Toggle(new Rect(242,211,195,26),continueCampaign," С сохранения");
+                GUI.SetNextControlName("HostAddress");
+                ip=GUI.TextField(new Rect(30,253,189,34),ip,64);
+                if(Button(230,250,204,"ПОДКЛЮЧИТЬСЯ")){
+                    if(string.IsNullOrWhiteSpace(ip)){status="Введите IP хоста";return;}
+                    CrestCampaignSave.Pending=null;
+                    manager.GetComponent<UnityTransport>().SetConnectionData(ip.Trim(),(ushort)CrestData.Load("config/network.json")["port"].I(7777));
+                    status=manager.StartClient()?"Подключение…":"Ошибка запуска клиента";return;
+                }
+                Line(new Rect(30,293,404,40),status=="СЕКТОР КРЕСТ · Unity"?"Введите IP хоста для совместной игры":status,14,LightText);
+            }
+            Fill(new Rect(30,346,404,1),new Color(.2f,.3f,.35f));
+            Gain(366,"Звуки",ref sfx);
+            Gain(411,"Музыка",ref musicVolume);
+            if(Button(30,482,404,"ВЫЙТИ ИЗ ИГРЫ"))confirm=2;
+        }
     }
 }

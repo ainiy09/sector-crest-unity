@@ -46,6 +46,11 @@ namespace SectorCrest.FullGame
             if(IsServer)
             {
                 if(!Alive && Time.time>=respawnAt){HP.Value=MaxHP;Armor.Value=0;Magazines[Selected.Value]=Capacity(Selected.Value);Reserves[Selected.Value]=Mathf.Max(Reserves[Selected.Value],Gun["reserve"].I()/2);TeleportRpc(CrestMap.Start+Vector3.right*(OwnerClientId%4)*1.2f);}
+                // Also handles selecting an empty weapon and picking up reserve ammo.
+                int slot=Selected.Value;
+                if(Alive && !Reloading.Value && Time.time>=autoAt && slot>=0 &&
+                    slot<Magazines.Count && slot<Reserves.Count && Magazines[slot]==0 && Reserves[slot]>0)
+                    BeginReload();
                 if(Alive && Level(4)>0 && Time.time>=droneAt)
                 {
                     droneAt=Time.time+Mathf.Max(0.25f,1.3f-Level(4)*0.09f);var target=CrestEnemy.Nearest(transform.position,12+Level(4)*2);
@@ -55,8 +60,8 @@ namespace SectorCrest.FullGame
             if(!IsOwner)return;
             if(CrestAILab.Current && CrestAILab.Current.Inspecting)return;
             Presentation();if(flash)flash.enabled=false;var k=Keyboard.current;var m=Mouse.current;if(k==null || m==null)return;
-            if(k.escapeKey.wasPressedThisFrame){bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;}
-            if(Cursor.lockState!=CursorLockMode.Locked){if(m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
+            if(k.escapeKey.wasPressedThisFrame){bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;return;}
+            if(Cursor.lockState!=CursorLockMode.Locked){if(CrestAILab.Current && m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
             if(!Alive)return;
             var look=m.delta.ReadValue()*0.10f;transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
             Vector2 move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));move=Vector2.ClampMagnitude(move,1);
@@ -107,12 +112,14 @@ namespace SectorCrest.FullGame
         {for(int i=1;i<=CrestData.WeaponIds.Length;i++){int index=(Selected.Value+step*i+CrestData.WeaponIds.Length*2)%CrestData.WeaponIds.Length;if((Owned.Value&(1<<index))!=0){Select(index);return;}}}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void AmmoModeRpc(){AmmoMode.Value=(AmmoMode.Value+1)%3;}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void InteractRpc(){if(Alive)CrestSession.Instance.Interact(this);}
-        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void ReloadRpc(){if(Alive && !Reloading.Value && Magazines[Selected.Value]<Capacity(Selected.Value) && Reserves[Selected.Value]>0)StartCoroutine(Reload());}
+        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void ReloadRpc(){BeginReload();}
+        float autoAt;
+        void BeginReload(){if(IsServer && Alive && !Reloading.Value && Magazines[Selected.Value]<Capacity(Selected.Value) && Reserves[Selected.Value]>0)StartCoroutine(Reload());}
         IEnumerator Reload(){Reloading.Value=true;int index=Selected.Value;yield return new WaitForSeconds(ReloadSeconds);if(!Alive)yield break;int add=Mathf.Min(Capacity(index)-Magazines[index],Reserves[index]);Magazines[index]+=add;Reserves[index]-=add;Reloading.Value=false;}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void FireRpc(Vector3 direction)
         {
             if(!Alive || Reloading.Value || Magazines[Selected.Value]<=0 || Time.time<serverFireAt || !float.IsFinite(direction.x) || !float.IsFinite(direction.y) || !float.IsFinite(direction.z) || direction.sqrMagnitude<0.5f)return;
-            direction.Normalize();serverFireAt=Time.time+Gun["shotInterval"].F(0.2f);Magazines[Selected.Value]--;int charge=0;
+            direction.Normalize();serverFireAt=Time.time+Gun["shotInterval"].F(0.2f);Magazines[Selected.Value]--;autoAt=Time.time+.16f;int charge=0;
             if(AmmoMode.Value==1 && PushCharges.Value>0){PushCharges.Value--;charge=1;}if(AmmoMode.Value==2 && BlastCharges.Value>0){BlastCharges.Value--;charge=2;}
             Vector3[] endpoints=CrestCombat.Fire(this,transform.position+Vector3.up*0.65f,direction,charge);
             ShotRpc(Selected.Value,Magazines[Selected.Value]==0,direction,endpoints);
