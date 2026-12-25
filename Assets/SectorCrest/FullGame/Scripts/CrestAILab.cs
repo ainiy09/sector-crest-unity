@@ -30,8 +30,11 @@ namespace SectorCrest.FullGame
             }else{
                 observer=new GameObject("Lab observer").AddComponent<Camera>();
                 observer.CopyFrom(p.view);
-                observer.transform.SetPositionAndRotation(new Vector3(0,Mathf.Max(110,150/Mathf.Max(.5f,p.view.aspect)),0),Quaternion.Euler(90,0,0));
-                observer.fieldOfView=65;observer.farClipPlane=360;
+                float field=65f;
+                float wholeMap=Mathf.Max(CrestMap.MapDepth,CrestMap.MapWidth/Mathf.Max(.5f,p.view.aspect));
+                float above=Mathf.Max(110f,wholeMap*.55f/Mathf.Tan(field*.5f*Mathf.Deg2Rad)+20);
+                observer.transform.SetPositionAndRotation(new Vector3(0,above,CrestMap.OutdoorCenterZ),Quaternion.Euler(90,0,0));
+                observer.fieldOfView=field;observer.farClipPlane=Mathf.Max(360,above+60);
                 p.view.enabled=false;observer.enabled=true;
             }
             CursorMode();

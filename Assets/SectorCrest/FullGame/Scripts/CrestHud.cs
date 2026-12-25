@@ -12,7 +12,7 @@ namespace SectorCrest.FullGame
         GUIStyle style;
         Texture2D radar,disc;
         GameObject map;
-        bool upper;
+        int floor;
         float metres;
         Vector2 origin;
         float W,H;
@@ -35,11 +35,13 @@ namespace SectorCrest.FullGame
             GUI.Label(rect,value,style);
         }
         const int N=384;
-        void Bake(bool high,bool campaign){
-            upper=high;map=CrestMap.Root;
+        // World-space actor center height, matching the game's 1m player root.
+        static int FloorAt(float y)=>y<-2.5f?-1:y>3.9f?1:0;
+        void Bake(int level,bool campaign){
+            floor=level;map=CrestMap.Root;
             if(!radar)radar=new Texture2D(N,N,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[N*N];
-            float extent=campaign?82:92;
+            float extent=campaign?82:Mathf.Max(92,CrestMap.RadarExtent);
             origin=Vector2.zero;
             if(campaign){
                 var min=new Vector2(CrestMap.Start.x,CrestMap.Start.z);
@@ -65,10 +67,22 @@ namespace SectorCrest.FullGame
                 }
             }
             if(!campaign){
-                Paint(CrestMap.Ground,new Color32(55,83,94,255));
-                Paint(CrestMap.Machinery,new Color32(19,36,47,255));
-                Paint(CrestMap.Gallery,high?new Color32(123,181,203,255):new Color32(76,115,130,255));
-                Paint(CrestMap.Rises,new Color32(206,151,72,255));
+                var stairs=new Color32(206,151,72,255);
+                if(level<0){
+                    Paint(CrestMap.Basement,new Color32(60,79,91,255));
+                    Paint(CrestMap.BasementMachinery,new Color32(19,31,40,255));
+                    Paint(CrestMap.BasementRises,stairs);
+                }else if(level>0){
+                    Paint(CrestMap.Ground,new Color32(26,41,49,255));
+                    Paint(CrestMap.Machinery,new Color32(14,26,34,255));
+                    Paint(CrestMap.Gallery,new Color32(123,181,203,255));
+                    Paint(CrestMap.Rises,stairs);
+                }else{
+                    Paint(CrestMap.Ground,new Color32(64,92,102,255));
+                    Paint(CrestMap.Machinery,new Color32(19,36,47,255));
+                    Paint(CrestMap.Rises,stairs);
+                    Paint(CrestMap.BasementRises,stairs);
+                }
             }
             for(int i=0;i<pixels.Length;i++){
                 float x=i%N+.5f-N/2,y=i/N+.5f-N/2;
@@ -86,17 +100,31 @@ namespace SectorCrest.FullGame
             disc.Apply(false,true);
         }
         void Radar(CrestPlayer me,CrestSession s){
-            bool high=me.transform.position.y>4;
-            if(!radar||map!=CrestMap.Root||upper!=high)Bake(high,s.Campaign);
+            int level=s.Campaign?0:FloorAt(me.transform.position.y);
+            // Hysteresis while crossing stair landings or jumping near a floor boundary.
+            if(radar && map==CrestMap.Root && !s.Campaign){
+                float height=me.transform.position.y;
+                if(floor<0 && height<-2.2f)level=-1;
+                else if(floor>0 && height>3.6f)level=1;
+                else if(floor==0 && height>-2.8f && height<4.2f)level=0;
+            }
+            if(!radar||map!=CrestMap.Root||floor!=level)Bake(level,s.Campaign);
             float x=W-112,y=110;
             Box(x-89,y-89,178,178,White,radar);
-            void Mark(Vector3 pos,Color c,float d){
+            void Mark(Vector3 pos,Color c,float d,int actorFloor=int.MinValue){
                 var v=new Vector2(pos.x-origin.x,(pos.z-origin.y)*(s.Campaign?1:-1));
                 v=Vector2.ClampMagnitude(v*(83.66f/metres),82);
+                bool other=!s.Campaign && actorFloor!=int.MinValue && actorFloor!=level;
+                if(other)d=Mathf.Max(d,9);
                 float a=x+v.x-d/2,b=y+v.y-d/2;
                 Box(a-1,b-1,d+2,d+2,Ink,disc);Box(a,b,d,d,c,disc);
+                if(other){
+                    Box(a+2,b+2,d-4,d-4,Ink,disc);
+                    Text(a-3,b+d*.45f,d+6,actorFloor>level?"↑":"↓",12,c);
+                }
             }
             foreach(var l in CrestMap.Ladders)Mark(l.bottom,Gold,4);
+            if(!s.Campaign)Mark(CrestMap.Beacon,Gold,6,FloorAt(CrestMap.Beacon.y));
             if(s.Campaign){
                 if(s.Phase.Value==7)Mark(CrestMap.Exit,Green,9);
                 else if(s.Task.Value>=0&&s.Task.Value<CrestMap.Terminals.Count)Mark(CrestMap.Terminals[s.Task.Value],Green,9);
@@ -105,13 +133,27 @@ namespace SectorCrest.FullGame
             if(complete){
                 int n=0;
                 foreach(var e in CrestEnemy.All)if(e&&e.Alive&&++n>5)break;
-                if(n>0&&n<=5)foreach(var e in CrestEnemy.All)if(e&&e.Alive)Mark(e.transform.position,Red,7);
+                if(n>0&&n<=5)foreach(var e in CrestEnemy.All)if(e&&e.Alive)Mark(e.transform.position,Red,7,FloorAt(e.transform.position.y-e.Height*.5f+1));
             }
-            foreach(var p in CrestPlayer.All)if(p&&p!=me&&p.Alive)Mark(p.transform.position,White,7);
+            foreach(var p in CrestPlayer.All)if(p&&p!=me&&p.Alive)Mark(p.transform.position,White,7,FloorAt(p.transform.position.y));
             if(me.Alive)Mark(me.transform.position,Color.cyan,9);
             int t=Mathf.Max(0,Mathf.FloorToInt(s.Clock.Value));
             Box(x-91,206,182,32,Ink);
             Text(x-90,222,180,$"{t/60:00}:{t%60:00}   "+(s.Campaign?"МИССИЯ "+(s.Mission.Value+1):"ВОЛНА "+(s.Wave.Value+1)),16,White);
+            if(!s.Campaign){
+                Box(x-91,240,182,24,Ink);
+                Text(x-91,252,182,level<0?"ЦОКОЛЬ (−1)":level>0?"ГАЛЕРЕЯ (+1)":"ЦЕХ (0)",13,Gold);
+            }
+        }
+        void Flashlight(CrestPlayer p){
+            float x=24,y=H-122;
+            int charge=p.FlashlightPercent.Value;
+            Color color=charge<5?Red:charge<=20?Gold:p.FlashlightOn.Value?Green:Muted;
+            Box(x,y,234,41,Ink);
+            Text(x+8,y+12,154,"F · ФОНАРЬ "+(p.FlashlightOn.Value?"ВКЛ":"ВЫКЛ"),14,color,TextAnchor.MiddleLeft);
+            Text(x+166,y+12,59,charge+"%",16,color,TextAnchor.MiddleRight);
+            Box(x+8,y+27,218,6,new Color32(32,47,54,255));
+            Box(x+8,y+27,218*Mathf.Clamp01(charge/100f),6,color);
         }
         void Weapon(CrestPlayer p){
             int slot=p.Selected.Value,n=0;
@@ -209,7 +251,7 @@ namespace SectorCrest.FullGame
                 Box(145,y-14,24,16,Green);
                 for(int j=0;j<6;j++)Box(145+2*j,y+2+j*2,24-4*j,2,Green);
                 Text(178,y,76,Mathf.CeilToInt(p.Armor.Value).ToString(),29,White,TextAnchor.MiddleLeft);
-                Weapon(p);
+                Flashlight(p);Weapon(p);
                 float cx=W/2,cy=H/2;
                 foreach(var b in CrestEnemy.All)if(b&&b.Alive&&b.Boss){
                     Box(cx-212,22,424,39,Ink);

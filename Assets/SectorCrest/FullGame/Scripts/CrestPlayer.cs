@@ -16,6 +16,78 @@ namespace SectorCrest.FullGame
         public NetworkVariable<float> HP=new NetworkVariable<float>(100),Armor=new NetworkVariable<float>(0);
         public NetworkVariable<int> Selected=new NetworkVariable<int>(0),Owned=new NetworkVariable<int>(1),AmmoMode=new NetworkVariable<int>(0),PushCharges=new NetworkVariable<int>(0),BlastCharges=new NetworkVariable<int>(0);
         public NetworkVariable<bool> Reloading=new NetworkVariable<bool>(false);
+        // Server owns the battery; send only whole-percent changes, not a float each frame.
+        public NetworkVariable<bool> FlashlightOn=new NetworkVariable<bool>(false);
+        public NetworkVariable<byte> FlashlightPercent=new NetworkVariable<byte>(100);
+        public NetworkVariable<float> FlashlightPitch=new NetworkVariable<float>(0);
+        const float FlashlightDrainSeconds=90f,FlashlightRechargeSeconds=120f;
+        const float FlashlightMinCharge=.05f,FlashlightPitchInterval=.125f;
+        double flashlightCharge=1;
+        float flashlightNextToggle,flashlightNextPitch,flashlightServerNextPitch,flashlightLastPitch,flashlightVisualPitch;
+        Light flashlight;
+        void TickFlashlight()
+        {
+            if(!Alive && FlashlightOn.Value)FlashlightOn.Value=false;
+            flashlightCharge=System.Math.Max(0d,System.Math.Min(1d,flashlightCharge+(FlashlightOn.Value?-1d/FlashlightDrainSeconds:1d/FlashlightRechargeSeconds)*Time.deltaTime));
+            if(flashlightCharge<1e-8 && FlashlightOn.Value){flashlightCharge=0;FlashlightOn.Value=false;}
+            int wholePercent=(int)System.Math.Floor(flashlightCharge*100d+1e-6);
+            byte percent=(byte)Mathf.Clamp(FlashlightOn.Value?Mathf.Max(1,wholePercent):wholePercent,0,100);
+            if(FlashlightPercent.Value!=percent)FlashlightPercent.Value=percent;
+        }
+        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
+        void ToggleFlashlightRpc(float aimPitch)
+        {
+            if(!Alive || !CrestSession.Instance || !CrestSession.Instance.Ready || Time.unscaledTime<flashlightNextToggle)return;
+            flashlightNextToggle=Time.unscaledTime+.15f;
+            if(FlashlightOn.Value){FlashlightOn.Value=false;return;}
+            if(flashlightCharge+1e-8<FlashlightMinCharge || !float.IsFinite(aimPitch))return;
+            FlashlightPitch.Value=Mathf.Clamp(aimPitch,-85f,85f);
+            FlashlightOn.Value=true;
+        }
+        [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]
+        void FlashlightAimRpc(float aimPitch)
+        {
+            if(!Alive || !FlashlightOn.Value || !float.IsFinite(aimPitch) || Time.unscaledTime<flashlightServerNextPitch)return;
+            flashlightServerNextPitch=Time.unscaledTime+.08f;
+            FlashlightPitch.Value=Mathf.Clamp(aimPitch,-85f,85f);
+        }
+        void FlashlightInput(Keyboard keyboard)
+        {
+            if(keyboard.fKey.wasPressedThisFrame)ToggleFlashlightRpc(pitch);
+            if(FlashlightOn.Value && Time.unscaledTime>=flashlightNextPitch)
+            {
+                flashlightNextPitch=Time.unscaledTime+FlashlightPitchInterval;
+                if(Mathf.Abs(pitch-flashlightLastPitch)>=1f || Mathf.Abs(pitch-FlashlightPitch.Value)>=1f)
+                {flashlightLastPitch=pitch;FlashlightAimRpc(pitch);}
+            }
+        }
+        void LateUpdate()
+        {
+            bool active=IsSpawned && IsClient && Alive && CrestSession.Instance && CrestSession.Instance.Ready && FlashlightOn.Value && view;
+            if(!active){if(flashlight)flashlight.enabled=false;return;}
+            if(!flashlight)
+            {
+                var lamp=new GameObject("Player flashlight");lamp.transform.SetParent(transform,false);
+                flashlight=lamp.AddComponent<Light>();flashlight.enabled=false;
+                flashlight.type=LightType.Spot;flashlight.color=new Color(.94f,.97f,1f);
+                flashlight.range=20f;flashlight.spotAngle=68f;flashlight.innerSpotAngle=32f;flashlight.intensity=18f;
+                // At most four spotlights in a match; hard shadows, URP controls the shadow atlas.
+                flashlight.shadows=LightShadows.Hard;flashlight.shadowResolution=UnityEngine.Rendering.LightShadowResolution.Low;
+                flashlight.shadowBias=.08f;flashlight.shadowNormalBias=.20f;
+                flashlight.shadowNearPlane=.06f;flashlightVisualPitch=FlashlightPitch.Value;
+            }
+            Quaternion rotation;
+            if(IsOwner)rotation=view.transform.rotation;
+            else
+            {
+                flashlightVisualPitch=Mathf.LerpAngle(flashlightVisualPitch,FlashlightPitch.Value,1f-Mathf.Exp(-16f*Time.deltaTime));
+                rotation=transform.rotation*Quaternion.Euler(flashlightVisualPitch,0,0);
+            }
+            flashlight.transform.SetPositionAndRotation(view.transform.position+rotation*new Vector3(0,.12f,.22f),rotation);
+            // Fade only at the very end; the nominal runtime remains 90 seconds.
+            flashlight.intensity=18f*Mathf.Lerp(.30f,1f,Mathf.Clamp01(FlashlightPercent.Value/8f));
+            flashlight.enabled=true;
+        }
         public NetworkList<int> Magazines,Reserves,Levels;
         void Awake(){Magazines=new NetworkList<int>();Reserves=new NetworkList<int>();Levels=new NetworkList<int>();}
         CharacterController cc;AudioSource sound;Light flash;float fallAt;float pitch,vertical,fireAt,droneAt,respawnAt,stumbleUntil,reloadVisualAt,shotUntil;bool previousReload,emptyReload;int reloadCues;
@@ -211,13 +283,15 @@ namespace SectorCrest.FullGame
             sound=gameObject.AddComponent<AudioSource>();sound.playOnAwake=false;sound.spatialBlend=IsOwner?0:1;sound.maxDistance=60;
             if(IsServer)
             {
+                flashlightCharge=1d;FlashlightOn.Value=false;FlashlightPercent.Value=100;FlashlightPitch.Value=0;
+                flashlightNextToggle=flashlightServerNextPitch=0;
                 int starter=Mathf.Max(0,System.Array.IndexOf(CrestData.WeaponIds,CrestData.Player["startWeapon"].S("iskra")));Selected.Value=starter;Owned.Value=1<<starter;
                 for(int i=0;i<CrestData.WeaponIds.Length;i++){Magazines.Add(i==starter?CrestData.Weapon(i)["magazine"].I():0);Reserves.Add(i==starter?CrestData.Weapon(i)["reserve"].I():0);}for(int i=0;i<8;i++)Levels.Add(0);HP.Value=CrestData.Player["hp"].F(100);Armor.Value=CrestData.Player["armor"].F();
                 if(CrestSession.Instance && CrestSession.Instance.Campaign)CrestCampaignSave.RestorePlayer(this);
             }
             if(IsOwner){Local=this;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
         }
-        public override void OnNetworkDespawn(){clientSecondarySlot=-1;IsAiming=false;SecondaryCharge01=0;CancelServerSecondary();All.Remove(this);if(Local==this){Local=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}}
+        public override void OnNetworkDespawn(){if(flashlight){flashlight.enabled=false;Destroy(flashlight.gameObject);flashlight=null;}clientSecondarySlot=-1;IsAiming=false;SecondaryCharge01=0;CancelServerSecondary();All.Remove(this);if(Local==this){Local=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}}
         bool audioReload;
         float audioStart;
         int audioIndex;
@@ -245,7 +319,7 @@ namespace SectorCrest.FullGame
                     e.HookPhase.Value==CrestEnemy.HookLatched && e.HookVictimId.Value==NetworkObjectId))
                     HookCaptor.Value=ulong.MaxValue;
                 if(!Alive && Time.time>=respawnAt){HookCaptor.Value=ulong.MaxValue;HP.Value=MaxHP;Armor.Value=0;Magazines[Selected.Value]=Capacity(Selected.Value);Reserves[Selected.Value]=Mathf.Max(Reserves[Selected.Value],Gun["reserve"].I()/2);TeleportRpc(CrestMap.Start+Vector3.right*(OwnerClientId%4)*1.2f);}
-                TickSecondary();
+                TickFlashlight();TickSecondary();
                 // Also handles selecting an empty weapon and picking up reserve ammo.
                 int slot=Selected.Value;
                 if(Alive && !Reloading.Value && Time.time>=autoAt && slot>=0 &&
@@ -266,7 +340,7 @@ namespace SectorCrest.FullGame
             if(k.escapeKey.wasPressedThisFrame){CancelLocalSecondary();bool locked=Cursor.lockState==CursorLockMode.Locked;Cursor.lockState=locked?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=locked;return;}
             if(Cursor.lockState!=CursorLockMode.Locked){CancelLocalSecondary();if(CrestAILab.Current && m.leftButton.wasPressedThisFrame && m.position.ReadValue().y<Screen.height-140){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}return;}
             if(!Alive){CancelLocalSecondary();return;}
-            var look=m.delta.ReadValue()*0.10f*(IsAiming?.72f:1f);transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
+            var look=m.delta.ReadValue()*0.10f*(IsAiming?.72f:1f);transform.Rotate(0,look.x,0);pitch=Mathf.Clamp(pitch-look.y,-85,85);view.transform.localRotation=Quaternion.Euler(pitch,0,0);FlashlightInput(k);
             Vector2 move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));move=Vector2.ClampMagnitude(move,1);
             bool ladder=!IsHookCaptured && OnLadder(move,k.spaceKey.wasPressedThisFrame,k.eKey.wasPressedThisFrame);
             if(!ladder && !IsHookCaptured)
@@ -303,7 +377,7 @@ namespace SectorCrest.FullGame
         public void Hurt(float damage,bool enemyDamage=true)
         {
             if(!IsServer || !Alive)return;if(CrestAILab.Current && CrestAILab.Current.God && transform.position.y>=-10)return;if(enemyDamage && CrestSession.Instance)damage*=CrestSession.Instance.Difficulty["damage"].F(1);damage*=1-Level(7)*CrestData.Upgrade(7)["perLevel"].F();float absorb=Mathf.Min(Armor.Value,damage*CrestData.Player["armorAbsorbFraction"].F(0.65f));Armor.Value-=absorb;HP.Value=Mathf.Max(0,HP.Value-damage+absorb);
-            if(HP.Value<=0){CancelServerSecondary();HookCaptor.Value=ulong.MaxValue;Deaths.Value++;StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
+            if(HP.Value<=0){FlashlightOn.Value=false;CancelServerSecondary();HookCaptor.Value=ulong.MaxValue;Deaths.Value++;StopAllCoroutines();Reloading.Value=false;respawnAt=Time.time+CrestData.Load("config/network.json")["respawnSeconds"].F(4);}
         }
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void FallRpc(){if(transform.position.y<-10)Hurt(99999);}
         [Rpc(SendTo.Server,InvokePermission=RpcInvokePermission.Owner)]void SelectRpc(int index){Select(index);}

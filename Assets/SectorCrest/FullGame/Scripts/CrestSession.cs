@@ -8,6 +8,9 @@ namespace SectorCrest.FullGame
         public static CrestSession Instance;
         public GameObject enemyPrefab;
         public NetworkVariable<int> Mode=new NetworkVariable<int>(0),Mission=new NetworkVariable<int>(0),Wave=new NetworkVariable<int>(0),Phase=new NetworkVariable<int>(1),Task=new NetworkVariable<int>(0),Spawned=new NetworkVariable<int>(0),Total=new NetworkVariable<int>(36),Kills=new NetworkVariable<int>(0),DifficultyIndex=new NetworkVariable<int>(1);
+        // Server initializes this before NetworkObject.Spawn. Initial synchronization sends it to
+        // new and late-joining clients before OnNetworkSpawn, so they build the same geometry once.
+        public NetworkVariable<int> MapId=new NetworkVariable<int>(0,NetworkVariableReadPermission.Everyone,NetworkVariableWritePermission.Server);
         public NetworkVariable<float> Clock=new NetworkVariable<float>(0),Hold=new NetworkVariable<float>(0),SirenUntil=new NetworkVariable<float>(0),SirenCooldown=new NetworkVariable<float>(0);
         public static Vector3 Siren=>CrestMap.Beacon;
         public bool SirenActive=>!Campaign && SirenUntil.Value>Clock.Value;
@@ -44,8 +47,8 @@ namespace SectorCrest.FullGame
         public override void OnNetworkDespawn(){Mission.OnValueChanged-=MissionChanged;if(Instance==this)Instance=null;if(CrestMap.Root){CrestMap.Root.SetActive(false);Destroy(CrestMap.Root);}}
         void MissionChanged(int oldValue,int newValue){BuildLevel();}
         void BuildLevel()
-        {Ready=false;visuals.Clear();visualStates.Clear();CrestMap.Build(Campaign,Mission.Value,IsServer);
-            gateCache.Clear();CrestVisualLibrary.BeginStock();CrestBurst.Prepare();
+        {Ready=false;visuals.Clear();visualStates.Clear();CrestMap.Build(Campaign,Mission.Value,IsServer,Campaign?0:Mathf.Clamp(MapId.Value,0,2));
+            gateCache.Clear();lastGate=-1;spawnTurn=0;CrestVisualLibrary.BeginStock();CrestBurst.Prepare();
             if(IsServer && !Campaign)CrestEnemy.BuildAir();
             Ready=true;}
         void Begin()
@@ -168,7 +171,9 @@ namespace SectorCrest.FullGame
                probe.status!=UnityEngine.AI.NavMeshPathStatus.PathComplete)return float.PositiveInfinity;
             int n=probe.GetCornersNonAlloc(corners);
             float length=0;
-            for(int i=1;i<n;i++)length+=Vector3.Distance(corners[i-1],corners[i]);
+            var routeCorners=n<corners.Length?corners:probe.corners;
+            if(routeCorners!=corners)n=routeCorners.Length;
+            for(int i=1;i<n;i++)length+=Vector3.Distance(routeCorners[i-1],routeCorners[i]);
             return length;
         }
         static readonly RaycastHit[] sightHits=new RaycastHit[48];
@@ -176,7 +181,7 @@ namespace SectorCrest.FullGame
             var v=to-eye;
             int n=Physics.RaycastNonAlloc(eye,v.normalized,sightHits,v.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             if(n>=sightHits.Length)return false;
-            for(int i=0;i<n;i++)if(sightHits[i].transform.parent==CrestMap.Root.transform)return true;
+            for(int i=0;i<n;i++)if(sightHits[i].transform && sightHits[i].transform.IsChildOf(CrestMap.Root.transform) && !sightHits[i].rigidbody)return true;
             return false;
         }
         internal bool HiddenLoot(Vector3 point){
@@ -211,7 +216,14 @@ namespace SectorCrest.FullGame
             var points=CrestMap.Spawns;
             group.Clear();
             foreach(var player in CrestPlayer.All)if(player && player.Alive)group.Add(player);
-            if(group.Count==0)return points[0];
+            if(points.Count==0)return Vector3.positiveInfinity;
+            if(group.Count==0){
+                if(!Campaign && (boss || CrestData.MobIds[kind]=="biohead")){
+                    foreach(var pos in points)if(CrestMap.BossSpawnAllowed(pos))return pos;
+                    return Vector3.positiveInfinity;
+                }
+                return points[0];
+            }
             if(Campaign){
                 float best=-1;var far=points[0];
                 foreach(var pos in points){float d=Closest(pos);if(d>best){best=d;far=pos;}}
@@ -222,21 +234,32 @@ namespace SectorCrest.FullGame
             float height=wing?3.5f:CrestData.Enemy(kind)["height"].F(1.9f)+.22f;
             float width=wing?1.6f:Mathf.Max(.73f,height*.4f);
             if(boss && Closest(CrestMap.Crucible)>14 && !CrestEnemy.Nearest(CrestMap.Crucible,3) &&
-               Hidden(CrestMap.Crucible-Vector3.up,height,width) && WalkDistance(CrestMap.Crucible,aim)<65)return CrestMap.Crucible;
+               Hidden(CrestMap.Crucible-Vector3.up,height,width) && WalkDistance(CrestMap.Crucible,aim)<65 && Mathf.Abs(CrestMap.Crucible.y-aim.y)<3)return CrestMap.Crucible;
             gates.Clear();
             for(int i=0;i<points.Count;i++)
-                if(Closest(points[i])>=(boss?14:10) && (!boss || points[i].y<3))gates.Add(i);
-            gates.Sort((a,b)=>(points[a]-aim).sqrMagnitude.CompareTo((points[b]-aim).sqrMagnitude));
+                if(Closest(points[i])>=(boss?14:10) && (!(boss || wing) || CrestMap.BossSpawnAllowed(points[i])) && CrestMap.PortalFits(points[i],height,width))gates.Add(i);
+            // Include vertical difference in ordering: a nearby x/z gate above a slab may
+            // be a long walk away; actual NavMesh path length is still the deciding metric.
+            float Candidate(int index)=>(points[index]-aim).magnitude+Mathf.Abs(points[index].y-aim.y)*3;
+            gates.Sort((a,b)=>Candidate(a).CompareTo(Candidate(b)));
             int pick=-1,checkedPaths=0;float low=float.PositiveInfinity;
             foreach(int index in gates){
                 Vector3 pos=points[index];
                 if(CrestEnemy.Nearest(pos,2.35f))continue;
+                if(CrestMap.TryFissureLaunch(pos,out _))
+                {
+                    bool reserved=false;
+                    foreach(var enemy in CrestEnemy.All)
+                        if(enemy&&enemy.ReservesFissureLanding(pos,2.35f)){reserved=true;break;}
+                    if(reserved)continue;
+                }
                 if(index<CrestMap.OpenGates && !Hidden(pos-Vector3.up,height,width))continue;
                 float dist=GateDistance(index,aim);
                 if(float.IsInfinity(dist))continue;
-                float score=Mathf.Abs(dist-(boss?26:21))+Random.value*7+(index==lastGate?15:0);
+                float floorPenalty=Mathf.Abs(pos.y-aim.y)>3?10:0;
+                float score=Mathf.Abs(dist-(boss?26:21))+floorPenalty+Random.value*7+(index==lastGate?15:0);
                 if(score<low){low=score;pick=index;}
-                if(++checkedPaths==3 || low<6)break;
+                if(++checkedPaths>=10 || low<6)break;
             }
             if(pick<0)return Vector3.positiveInfinity;
             lastGate=pick;return points[pick];
@@ -272,19 +295,32 @@ namespace SectorCrest.FullGame
                 kind=System.Array.FindIndex(CrestData.MobIds,id=>System.Array.IndexOf(CrestData.MobIds,id)<CrestData.MobCount && CrestRoster.Has(id));
                 if(kind<0)return null;
             }
-            Vector3 from;using(gateTime.Auto()){from=SpawnPoint(boss,kind);}if(float.IsInfinity(from.x))return null;float height=CrestData.Enemy(kind)["height"].F(1.9f);float floor=Campaign?0:from.y-1;
-            if(!Campaign && UnityEngine.AI.NavMesh.SamplePosition(new Vector3(from.x,floor,from.z),out var spawn,1,UnityEngine.AI.NavMesh.AllAreas))
-            {from=spawn.position;floor=from.y;}
+            Vector3 from;using(gateTime.Auto()){from=SpawnPoint(boss,kind);}
+            if(float.IsInfinity(from.x))return null;
+            float height=CrestData.Enemy(kind)["height"].F(1.9f);float floor=Campaign?0:from.y-1;
+            // Registration uses the original, exact CrestMap.Spawns key, not the sampled NavMesh coordinates.
+            Vector3 launchFeet=default;
+            bool fissure=!Campaign&&!boss&&CrestData.MobIds[kind]!="biohead"&&CrestMap.TryFissureLaunch(from,out launchFeet);
+            UnityEngine.AI.NavMeshHit spawn=default;
+            bool onFloor=!Campaign&&UnityEngine.AI.NavMesh.SamplePosition(new Vector3(from.x,floor,from.z),out spawn,1,UnityEngine.AI.NavMesh.AllAreas);
+            if(fissure&&(!onFloor||Mathf.Abs(spawn.position.y-floor)>.4f))return null;
+            if(onFloor){from=spawn.position;floor=from.y;}
             from.y=floor+(CrestData.MobIds[kind]=="biohead"?2.45f:height/2+.05f);
-            using(spawnTime.Auto()){var go=Instantiate(enemyPrefab,from,Quaternion.identity);var enemy=go.GetComponent<CrestEnemy>();enemy.Configure(kind,factor,boss,Campaign);if(enemy.Variant.Value==9)go.transform.position=new Vector3(from.x,floor+enemy.Height/2+.05f,from.z);
-            go.GetComponent<NetworkObject>().Spawn();return enemy;}
+            using(spawnTime.Auto())
+            {
+                var go=Instantiate(enemyPrefab,from,Quaternion.identity);
+                var enemy=go.GetComponent<CrestEnemy>();enemy.Configure(kind,factor,boss,Campaign);
+                if(enemy.Variant.Value==9)go.transform.position=new Vector3(from.x,floor+enemy.Height/2+.05f,from.z);
+                if(fissure)enemy.PrepareFissureLaunch(launchFeet,go.transform.position);
+                go.GetComponent<NetworkObject>().Spawn();return enemy;
+            }
         }
         void FillLoot()
         {
             Pickups.Clear();int count=CrestMap.Loot.Count;
             for(int i=0;i<count;i++)
             {
-                if(!Campaign && i>=28){Pickups.Add(0);continue;}
+                if(!Campaign && i>=28 && i<32){Pickups.Add(0);continue;}
                 int type=i%6==0?4:i%6==1?1:i%6==2?3:i%6==3?2:i%6==4?6:7;
                 int weapon=Campaign?Mathf.Min(11,Mission.Value*2+Random.Range(0,3)):Mathf.Min(11,1+Mathf.FloorToInt(Clock.Value/60)+Random.Range(0,3));
                 if(!Campaign)

@@ -31,6 +31,118 @@ namespace SectorCrest.FullGame
         float falling;float pathAt,attackAt,abilityAt,pauseUntil,freezeUntil,buffUntil,buffMultiplier=1,deadUntil,burnUntil,burnAt,burnDamage,burnInterval;
         Vector3 previewPush;Vector3 push;bool busy,dying,flight,initialized,phaseChanging,hasAuthoredMotion;
         int lastAction=-1,lastSeq=-1;Vector3 previousPosition;
+        // Fissure launch is server-owned. No extra network fields: the existing NetworkTransform
+        // synchronizes the moving root, and Action/Sequence/Duration/Started synchronize the pose.
+        const float FissureLaunchDuration=.92f,FissureRiseEnd=.32f,FissureThrowEnd=.80f;
+        bool fissureLaunching,fissureLandPose,fissureChips;
+        float fissureElapsed;
+        Vector3 fissureFrom,fissureTo;
+
+        internal bool PrepareFissureLaunch(Vector3 startFeet,Vector3 landingRoot)
+        {
+            // Called by the host after Configure, before NetworkObject.Spawn. Disguises retain
+            // PlaceMimic and flying/boss enemies retain their normal insertion paths.
+            if(Boss||Id=="biohead"||!Revealed.Value||CrestPhysicsLab.Current)return false;
+            if(!float.IsFinite(startFeet.x)||!float.IsFinite(startFeet.y)||!float.IsFinite(startFeet.z)||
+               !float.IsFinite(landingRoot.x)||!float.IsFinite(landingRoot.y)||!float.IsFinite(landingRoot.z))return false;
+            fissureFrom=startFeet+Vector3.up*(Height*.5f+.05f);
+            fissureTo=landingRoot;
+            if(fissureTo.y-fissureFrom.y<1f)return false;
+            fissureElapsed=0;fissureLaunching=true;fissureLandPose=false;fissureChips=false;busy=true;
+            var navigation=GetComponent<NavMeshAgent>();
+            if(navigation)navigation.enabled=false;
+            transform.position=fissureFrom;
+            Vector3 face=Vector3.ProjectOnPlane(fissureTo-fissureFrom,Vector3.up);
+            if(face.sqrMagnitude>.0001f)transform.rotation=Quaternion.LookRotation(face);
+            int action=CrestAuthoredMotion.Has(this,"SC_JumpAir")?CrestAuthoredMotion.JumpAir:6;
+            SetAction(action,FissureLaunchDuration*FissureThrowEnd);
+            return true;
+        }
+
+        // Reserve the landing while the enemy is still in the hole, so fast waves cannot
+        // select the same arrival point simply because its root is currently elsewhere.
+        internal bool ReservesFissureLanding(Vector3 point,float radius)
+        {
+            if(!Alive||!fissureLaunching)return false;
+            Vector3 feet=fissureTo-Vector3.up*(Height*.5f+.05f);
+            Vector3 ground=point-Vector3.up;
+            return Mathf.Abs(feet.y-ground.y)<.8f &&
+                new Vector2(feet.x-ground.x,feet.z-ground.z).sqrMagnitude<radius*radius;
+        }
+
+        // First rise vertically until feet are clear of the rim, then travel laterally
+        // above the slab and settle at the already sampled walkable landing. No physics
+        // impulse/rigidbody or NavMeshAgent is required while traversing the void.
+        static Vector3 FissurePosition(Vector3 start,Vector3 end,float t)
+        {
+            t=Mathf.Clamp01(t);
+            const float top=1.12f,landingClearance=.72f;
+            if(t<=FissureRiseEnd)
+            {
+                float q=Mathf.SmoothStep(0f,1f,t/FissureRiseEnd);
+                var pos=start;pos.y=Mathf.Lerp(start.y,end.y+top,q);return pos;
+            }
+            if(t<FissureThrowEnd)
+            {
+                float q=Mathf.Clamp01((t-FissureRiseEnd)/(FissureThrowEnd-FissureRiseEnd));
+                var pos=Vector3.Lerp(start,end,Mathf.SmoothStep(0f,1f,q));
+                pos.y=end.y+Mathf.Lerp(top,landingClearance,Mathf.SmoothStep(0f,1f,q))+.29f*Mathf.Sin(Mathf.PI*q);
+                return pos;
+            }
+            float settle=Mathf.SmoothStep(0f,1f,(t-FissureThrowEnd)/(1f-FissureThrowEnd));
+            return end+Vector3.up*Mathf.Lerp(landingClearance,0f,settle);
+        }
+
+        void AdvanceFissureLaunch()
+        {
+            // Time.deltaTime respects the host's game pause; a dead actor never follows
+            // the remaining curve or re-enables its agent.
+            if(!Alive){fissureLaunching=false;return;}
+            if(Time.deltaTime<=0f)return;
+            fissureElapsed+=Time.deltaTime;
+            float t=Mathf.Clamp01(fissureElapsed/FissureLaunchDuration);
+            if(!fissureChips&&t>=FissureRiseEnd)
+            {
+                fissureChips=true;
+                // Existing client-side projectile visual is a tiny capsule without a
+                // physical collider or damage. Three muted chips, no new RNG/gameplay.
+                var session=CrestSession.Instance;
+                if(session&&session.IsSpawned)
+                {
+                    Vector3 direction=Vector3.ProjectOnPlane(fissureTo-fissureFrom,Vector3.up).normalized;
+                    if(direction.sqrMagnitude<.001f)direction=Vector3.forward;
+                    Vector3 side=Vector3.Cross(Vector3.up,direction);
+                    var rim=new Vector3(fissureFrom.x,fissureTo.y-Height*.5f+.09f,fissureFrom.z)+direction*.88f;
+                    session.Projectile(rim+side*.78f,direction*1.25f+side*1.1f+Vector3.up*2.7f,0x55514b,.38f,true);
+                    session.Projectile(rim-side*.69f,direction*1.8f-side*.82f+Vector3.up*2.15f,0x777168,.32f,true);
+                    session.Projectile(rim+direction*.24f,direction*2.1f+Vector3.up*1.65f,0x625e56,.27f,true);
+                }
+            }
+            if(!fissureLandPose&&t>=FissureThrowEnd&&t<1f)
+            {
+                fissureLandPose=true;
+                if(CrestAuthoredMotion.Has(this,"SC_JumpLand"))
+                    SetAction(CrestAuthoredMotion.JumpLand,Mathf.Max(.06f,FissureLaunchDuration-fissureElapsed));
+            }
+            transform.position=FissurePosition(fissureFrom,fissureTo,t);
+            if(t<1f)return;
+            fissureLaunching=false;busy=false;
+            // Revalidate the floor: never bind to a different storey or to a vanished
+            // NavMesh. The normal recovery path can retry from the landing if necessary.
+            Vector3 expectedFeet=fissureTo-Vector3.up*(Height*.5f+.05f);
+            transform.position=fissureTo;
+            if(agent&&NavMesh.SamplePosition(expectedFeet,out var landing,.65f,NavMesh.AllAreas)&&
+                Mathf.Abs(landing.position.y-expectedFeet.y)<.4f)
+            {
+                transform.position=landing.position+Vector3.up*(Height*.5f);
+                agent.enabled=true;
+                if(agent.isOnNavMesh){agent.isStopped=false;agent.ResetPath();}
+                else agent.enabled=false;
+            }
+            pathAt=0;stalled=0;checkpoint=transform.position;
+            SetAction(1);
+        }
+
         public J Data=>CrestData.Enemy(Kind.Value);public J Ability=>Data["ability"];public string Id=>CrestData.MobIds[Kind.Value];public bool Boss=>Kind.Value>=CrestData.MobCount;public bool Alive=>IsSpawned && HP.Value>0 && !dying;public float Height=>Variant.Value==9?.72f:Data["height"].F(1.9f);
         public void Configure(int kind,float multiplier,bool mainBoss,bool campaign,bool brood=false)
         {
@@ -47,7 +159,7 @@ namespace SectorCrest.FullGame
             if(fallbackBody)fallbackBody.gameObject.SetActive(false);
             if(IsServer && !flight && !CrestPhysicsLab.Current){agent.height=Height;agent.radius=hitbox.radius;agent.baseOffset=Height*0.5f;agent.autoTraverseOffMeshLink=false;agent.autoRepath=true;agent.obstacleAvoidanceType=ObstacleAvoidanceType.MedQualityObstacleAvoidance;
                 agent.angularSpeed=420;agent.avoidancePriority=Boss?12:Id=="brute"?23:35+(int)(NetworkObjectId%42);
-                agent.stoppingDistance=.32f;agent.enabled=true;}
+                agent.stoppingDistance=.32f;agent.enabled=!fissureLaunching;}
             if(!Revealed.Value && IsServer && !CrestPhysicsLab.Current)PlaceMimic();previousPosition=transform.position;initialized=true;
             // Prepare the same surfaces on host and clients before the first shot.
             if(!CrestPhysicsLab.Current)
@@ -58,7 +170,7 @@ namespace SectorCrest.FullGame
                 presentation.PrepareArenaSpawn();
             }
         }
-        public override void OnNetworkDespawn(){ReleaseHookOnDespawn();ClearEncounter();All.Remove(this);}
+        public override void OnNetworkDespawn(){fissureLaunching=false;ReleaseHookOnDespawn();ClearEncounter();All.Remove(this);}
         public static CrestEnemy Nearest(Vector3 at,float radius)
         {CrestEnemy best=null;float d=radius*radius;foreach(var e in All)if(e && e.Alive && (e.transform.position-at).sqrMagnitude<d){best=e;d=(e.transform.position-at).sqrMagnitude;}return best;}
         CrestPlayer FindTarget()
@@ -86,11 +198,13 @@ namespace SectorCrest.FullGame
             }
             if(dying)
             {
+                fissureLaunching=false;
                 if(push.sqrMagnitude>0.01f){var step=push*Time.deltaTime;if(!Physics.Raycast(transform.position,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))transform.position+=step;push=Vector3.MoveTowards(push,Vector3.zero,8*Time.deltaTime);}
                 if(flight){falling+=19.5f*Time.deltaTime;float drop=falling*Time.deltaTime;if(Physics.Raycast(transform.position,Vector3.down,out var ground,drop+Height/2,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){transform.position=ground.point+Vector3.up*Height/2;falling=0;}else transform.position+=Vector3.down*drop;}
                 if(Time.time>deadUntil)NetworkObject.Despawn(true);return;
             }
             if(Time.time<burnUntil && Time.time>=burnAt){burnAt=Time.time+burnInterval;Hurt(burnDamage,Vector3.zero,false,false,source:burnSource);if(!Alive)return;}
+            if(fissureLaunching){AdvanceFissureLaunch();return;}
             if(Encounter)EncounterTick();
             if(!busy || !target || !target.Alive)Sense();
             if(!target){if(agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink)agent.isStopped=true;return;}
@@ -360,7 +474,7 @@ namespace SectorCrest.FullGame
             for(int i=0;i<n;i++)
             {
                 var t=airHits[i].collider.transform;
-                if(t.parent==CrestMap.Root.transform)return false;
+                if(t && t.IsChildOf(CrestMap.Root.transform) && !airHits[i].rigidbody)return false;
             }
             return true;
         }
@@ -655,7 +769,7 @@ namespace SectorCrest.FullGame
             if(HP.Value<=0)
             {
                 if(Id=="bomber")explosive=detonated||ruptured;
-                dying=true;if(Burning.Value)Burning.Value=false;Modules.Value=0;Exposed.Value=false;ClearEncounter();busy=false;StopAllCoroutines();if(agent.enabled)agent.enabled=false;hitbox.enabled=false;SetAction(head || explosive?5:4);push=CrestData.Load("config/physics.json")["enabled"].B(true)?Vector3.zero:direction.normalized*(Id=="brute" || Boss?0:Id=="runner"?5:2);deadUntil=Time.time+(detonated?.42f:8);CrestSession.Instance.Kills.Value++;
+                dying=true;fissureLaunching=false;if(Burning.Value)Burning.Value=false;Modules.Value=0;Exposed.Value=false;ClearEncounter();busy=false;StopAllCoroutines();if(agent.enabled)agent.enabled=false;hitbox.enabled=false;SetAction(head || explosive?5:4);push=CrestData.Load("config/physics.json")["enabled"].B(true)?Vector3.zero:direction.normalized*(Id=="brute" || Boss?0:Id=="runner"?5:2);deadUntil=Time.time+(detonated?.42f:8);CrestSession.Instance.Kills.Value++;
                 if(detonated && !CrestData.Load("config/physics.json")["enabled"].B(true))CrestSession.Instance.Effect(7,transform.position,Vector3.zero,0xb71424,1,Height);
                 if(detonated)CrestCombat.Explosion(transform.position,Ability["blastRadius"].F(3.85f)*1.3f,Ability["blastDamage"].F(43)*1.23f,true,transform,credit:source,bomberFx:true);
                 if(Id=="healer-bug" && Variant.Value!=9)CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["cloudRadius"].F(3),Ability["cloudDuration"].F(7),Ability["cloudDamage"].F(9),Ability["healPerSecond"].F(50));
