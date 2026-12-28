@@ -1,0 +1,218 @@
+﻿[
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/bosses/armor.glb",
+        "hadOld":  true,
+        "oldHash":  "f683de36d2456c7288879cdf0d83b98d19fd414f01433e61334b2cccb9c99d99",
+        "expected":  "ea8a44d9b1812b8ac23fda912c7f5e6cc48d6fc321738ff2b6d54ef2facc6168"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/bosses/venom-phase-1.glb",
+        "hadOld":  true,
+        "oldHash":  "a1d12a634c299f047b93821980b047bd0d4060b0b85ebbf9fdb2f35a7ea2073b",
+        "expected":  "80b3ebe14e9f05c9bbdf91478e0b783e9e9fe7963cc18f2212d08226f9a26e31"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/bosses/venom-phase-2.glb",
+        "hadOld":  true,
+        "oldHash":  "89960a0d01c1f64a68d756406340d899fb048f46a61c9e36461562e743ed4539",
+        "expected":  "9bd2f3af0cf4094ebefa591b9c52950de0d885c3d1b630802625600958892cee"
+    },
+    {
+        "relative":  "Assets/models/Echo_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "a529ab8b47a7cacf7833ba816b565709193fe32ca1cb77dd970b4909cb0b1349",
+        "expected":  "3a993caf7ac145eae0d69458e7a4e7d265bbfc4049a64268909851289d02782b"
+    },
+    {
+        "relative":  "Assets/models/Incubator_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "22a92fd90e609f4b0c37a8dd0b63ba15f707ddf1dcd3ffc3984faaa6ec8d20ca",
+        "expected":  "b943e4b60ec6d4ab061916fe31368e728735ad899418932892e445a00f0b9af7"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/biohead.glb",
+        "hadOld":  true,
+        "oldHash":  "3bb2842dd587a2f78b8d1ffe87eb0f19d50bda7a1fbb1551ec782ac022126a59",
+        "expected":  "c4b0364cafc7296b328879186859764f739565090ff7fa75bca9690d6fc2d02b"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/mimic-armor.glb",
+        "hadOld":  true,
+        "oldHash":  "c70255e2910826ae88b2d96fce57c231f655e604c4c777c035bdbbcafd9cde71",
+        "expected":  "b537c1580ed5dfb10e162c639f4a590c62bcf3392f784256b2d16f0e8420ea80"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/mimic-med.glb",
+        "hadOld":  true,
+        "oldHash":  "6454357e17b3924abb71dc4fd42c84349de65c66d0ff96322c6788129976abef",
+        "expected":  "119476e8802b61be8be03f5fea35a3b374cc5fe67bc8ea47868d6f22fc665f89"
+    },
+    {
+        "relative":  "Assets/SectorCrest/BroodBeetleKit/Models/Incubator_Brood_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "be7d2bcb27de6ff930ee7bd108dfb61a6384fda896b3c7e782514070a78489f7",
+        "expected":  "337b7339c704f833a1c03ac9a055cd2076449556ca816be23778e0009739d4e3"
+    },
+    {
+        "relative":  "Assets/SectorCrest/DrummerKit/Art/drummer_var2_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "f7f07c8e6e0cb9f2d7dfd8fa7cb80c6dc26b4f3b6a8a4a8e57b75b8d8e34cb1d",
+        "expected":  "a20999faea17938d47d04369bcabc707c321f768ab8aaa91bf775cb8d5c45ace"
+    },
+    {
+        "relative":  "Assets/SectorCrest/DrummerKit/Art/drummer_var1_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "0734f67e7b27c3601b2f8d4afdcbbe77d5f5a152d349764ca78a6946b4a6b209",
+        "expected":  "73dd19769711cab12665844716844f32ee0d2c2dbd5755ff55562bf801bc7f6b"
+    },
+    {
+        "relative":  "Assets/SectorCrest/HookerKit/Models/Hooker_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "a077994b4b27a7888811dcf40e1e94127f6f3756051a713eb1db143ae7c653d7",
+        "expected":  "e2cffeb547c805cccae1f93d8055d6b7908ad7194a370a78dfbbe77d31b4b799"
+    },
+    {
+        "relative":  "Assets/SectorCrest/RelayKit/Art/Relay_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "1b8d1a16c4849f53af72395e30157c0eb608491647e9efe41158536bf4bc40f2",
+        "expected":  "b829e6166b08f7643af4d61e8b2a4a75548b1998bdb7cce8c594064172a82455"
+    },
+    {
+        "relative":  "Assets/models/Pole_Animated.glb",
+        "hadOld":  true,
+        "oldHash":  "2dc231661b377e395b05bb36ab54e7db1bdf07aa6a66e751dcbcf5dc5db98d43",
+        "expected":  "ee03c5d12b80c0d15004984bb7d5f78bdb9d09b98691d422474dcba7ebdb79e0"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt-var2.glb",
+        "hadOld":  true,
+        "oldHash":  "83f6782dac6ae6a8cd45fe36ae3f36b876d6eb4e14bc36e5739e52bd234cb8df",
+        "expected":  "b30dae0e692a0a748a0d3dc43869528e123a8db05bac1e8cbceb39d4a119b28a"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt-var3.glb",
+        "hadOld":  true,
+        "oldHash":  "0c46843337f09b8ff6ecd1fac150c7078d99087c724565ab586f6369bfec71df",
+        "expected":  "db97b94e16ef592f2e82949991289462aa834b61fc797fedc24d38cadbd384e2"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt-var4.glb",
+        "hadOld":  true,
+        "oldHash":  "a010c928b47f166f80ebbb659543e56a33b426e3af2c295e6e468eb8fbf06446",
+        "expected":  "e5cc1f265c934be2ace2b6cbbb3cbe2e6a8c32b378173ce07f0875fb629c6e2e"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt-var5.glb",
+        "hadOld":  true,
+        "oldHash":  "26817b98bb801a7a86537f64afc01f8ede86f72e051034c7d63b2fa91d39f550",
+        "expected":  "44e6c63c1ee6a7cb467d7ed8027cff470b274f245f28b59cd105a6aaf28768b0"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/grunt.glb",
+        "hadOld":  true,
+        "oldHash":  "582f20bc0d372325183209c0e7de1b80f1f3b4504c729a3d0cd221e9875d3f42",
+        "expected":  "4d921df1e7a717afc538ad6ce66d2327f9f2dcd784281e8fc5c825b4c437e494"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/runner.glb",
+        "hadOld":  true,
+        "oldHash":  "fa6d531f5c5f0a7ea1724ac75b9ddc300d82f0ed9cb0b46d6ee37b4e01464005",
+        "expected":  "f6c73dc42d6581f6aac465a98d784295e451660d746a4042d0ea99bceb5069c5"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/bomber.glb",
+        "hadOld":  true,
+        "oldHash":  "d63f70bf777a6229a5ba8801e2d37de14ce6258a918a7c43589566da05966407",
+        "expected":  "702c2f8f7507e85e3cddf7c908e085b3af825aa57c42bab02e5cc314f1a24112"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/brute.glb",
+        "hadOld":  true,
+        "oldHash":  "fc494e6f91b9f0cb90bb7a7ba8c1b1435fb51919838118fb32ac4fa7484195a6",
+        "expected":  "5d60bba81c27bd012fff0885ba8afae875382ed46d504c8395d49a0d5f1ef04f"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/screecher-support.glb",
+        "hadOld":  true,
+        "oldHash":  "e669683fea4c680aa7af866984425197f8c1d7482ced66e624b91acbac4426d6",
+        "expected":  "25a17b8e421de8913e218472cb33b164c7f29ec0653d7868981f75d89c64c7b5"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/screecher.glb",
+        "hadOld":  true,
+        "oldHash":  "99ae2d2620b07cd5fd77b754befc5be943e77e829afb4e148746dbbcf92605e1",
+        "expected":  "f0acfda36dd487a78cc3f51f930d149e8dc27bb426f2b4a3f80b7783aebcf180"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/spitter.glb",
+        "hadOld":  true,
+        "oldHash":  "ffa9a96c95f785f23deafe9490d65681b7da811f26dbf80e3f62349b7ffed59d",
+        "expected":  "17ab0541275337ccd30e26d11e20bfcf4d848c67615818de96ade9ded17d36e4"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/stalker.glb",
+        "hadOld":  true,
+        "oldHash":  "7b67bee2e78eff4a7063383cc7891715bdde42a4d55392881f05dd45e98e4b68",
+        "expected":  "18fa6afbc472a78e3dce14ababb0dab2f751aa8a9386318f38dab90d81853e70"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-1.glb",
+        "hadOld":  true,
+        "oldHash":  "7feca710683b845e4c95c4783121323e13a53cba58b615f07afab5dd0594d3e2",
+        "expected":  "31926b0140a6ce6b39a7091f9230068206d960816e27288867c876a4ac4c609f"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-2.glb",
+        "hadOld":  true,
+        "oldHash":  "36b5e7d64c233d923ce8a7efde2ebf149ed2e44eb690da78f9b5fe4873ffd100",
+        "expected":  "10540504b8b9902557a2b0e7f33c63276b61900aa31b8949f6cf6df0228a0c94"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/shovnik-3.glb",
+        "hadOld":  true,
+        "oldHash":  "d003c2818aacbb9494c6fe1eafa38baabf75aed37436695c9c27f39c1b26f7cf",
+        "expected":  "b870979f5473834a0d0d81a4d6fe9091d7e5f3112588a2d0f082148c24977fc6"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/staven-1.glb",
+        "hadOld":  true,
+        "oldHash":  "8cf9df2c8bd3e0e91ac8e777b81661525439ef4e0155e39848c056fd4c9938d1",
+        "expected":  "946914a0af8068c8043055c6b594ca29c5d3326b4def4ac320356e4077249dcd"
+    },
+    {
+        "relative":  "Assets/SectorCrest/Art/Overhaul/mobs/staven-2.glb",
+        "hadOld":  true,
+        "oldHash":  "53ae90d8e8739de440c76b8b7d73d2c1451b363b86c0cac7f0b2269ecc5856bd",
+        "expected":  "40f1bc7fa7da0a6f02ecf5f004047e4d8170f9c40907ebb8d724a1f53cca29e7"
+    },
+    {
+        "relative":  "Assets/SectorCrest/FullGame/Editor/CrestNaturalMotionRefresh.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "65718d0ecc7df70f4b827259dca7093a5a6a614fe8f2ce12054d5e5579243378"
+    },
+    {
+        "relative":  "Assets/SectorCrest/FullGame/Editor/CrestNaturalMotionRefresh.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "1cfbb1b22a4085990bb479cb9be1ea1f3e7e93efe3fbd98ec8da9602dbdfbf57"
+    },
+    {
+        "relative":  "Assets/SectorCrest/FullGame/Scripts/CrestEnemyAppearance.cs",
+        "hadOld":  true,
+        "oldHash":  "c2dbeebfadaed615b1ff03343ea350a6b6505df5faf515aca6556d029f21f3de",
+        "expected":  "281e88fe1da670ddc211c66ffe3b091496ebb87a239ad336e5075f57c4b046af"
+    },
+    {
+        "relative":  "Assets/SectorCrest/FullGame/Scripts/CrestLivingPose.cs",
+        "hadOld":  true,
+        "oldHash":  "a7ef907405a8f5da82e2588d8d1a5e57f4d3c0e5368f38bfe5b22251dfdec8a3",
+        "expected":  "006eecaa1243225dff1a931a2e05745167ca17fee6957c939d9cd0c84e1511c1"
+    },
+    {
+        "relative":  "Assets/SectorCrest/FullGame/Scripts/CrestModelAnimation.cs",
+        "hadOld":  true,
+        "oldHash":  "2afcc69117a57f38302c26e9c417bb708276962f7d544445aef8fd8fd2057f6f",
+        "expected":  "1049b88e538e455d000f533bb6e4683938a5d6873b761feda26396d342d5d2fe"
+    }
+]

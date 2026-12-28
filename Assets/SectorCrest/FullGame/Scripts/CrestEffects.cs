@@ -5,7 +5,7 @@ namespace SectorCrest.FullGame
     {
         public static Material Template;
         static Material lineMaterial;static int stains;
-        int kind,color;float end,duration,radius,start;Vector3 at,velocity;bool gravity;LineRenderer line;Renderer surface;
+        int kind,color;float end,duration,radius,start;Vector3 at,velocity;bool gravity;LineRenderer line;Renderer surface;Material ownedSurfaceMaterial;
         Vector3 launchOffset;Transform launchVisual,shotOwner;
         static readonly RaycastHit[] projectileHits=new RaycastHit[8];
         static Material Transparent(int color,Texture texture=null)
@@ -31,13 +31,13 @@ namespace SectorCrest.FullGame
             {
                 stains++;fx.kind=kind;
                 var quad=GameObject.CreatePrimitive(PrimitiveType.Quad);Destroy(quad.GetComponent<Collider>());quad.transform.SetParent(go.transform,false);quad.transform.localScale=Vector3.one*radius*2;
-                if(kind==4){quad.transform.rotation=Quaternion.Euler(90,Random.Range(0,360),0);go.transform.position=new Vector3(at.x,Mathf.Max(0.04f,at.y+0.04f),at.z);}
+                if(kind==4){quad.transform.rotation=Quaternion.Euler(90,Random.Range(0,360),0);go.transform.position=new Vector3(at.x,at.y+0.04f,at.z);}
                 else if(CrestPlayer.Local)quad.transform.LookAt(CrestPlayer.Local.view.transform);
-                var texture=Resources.Load<Texture2D>("SectorCrest/FullGame/Effects/dirt_0"+Random.Range(1,4));fx.surface=quad.GetComponent<Renderer>();fx.surface.material=Transparent(color,texture);
+                var texture=Resources.Load<Texture2D>("SectorCrest/FullGame/Effects/dirt_0"+Random.Range(1,4));fx.surface=quad.GetComponent<Renderer>();fx.ownedSurfaceMaterial=Transparent(color,texture);fx.ownedSurfaceMaterial.name="Crest transient surface";fx.surface.sharedMaterial=fx.ownedSurfaceMaterial;
             }
             else
             {
-                var sphere=GameObject.CreatePrimitive(PrimitiveType.Sphere);Destroy(sphere.GetComponent<Collider>());sphere.transform.SetParent(go.transform,false);sphere.transform.localScale=Vector3.one*radius;fx.surface=sphere.GetComponent<Renderer>();fx.surface.material=Transparent(color);
+                var sphere=GameObject.CreatePrimitive(PrimitiveType.Sphere);Destroy(sphere.GetComponent<Collider>());sphere.transform.SetParent(go.transform,false);sphere.transform.localScale=Vector3.one*radius;fx.surface=sphere.GetComponent<Renderer>();fx.ownedSurfaceMaterial=Transparent(color);fx.ownedSurfaceMaterial.name="Crest transient surface";fx.surface.sharedMaterial=fx.ownedSurfaceMaterial;
             }
         }
         public static void Projectile(Vector3 at,Vector3 velocity,int color,float life,bool gravity)
@@ -84,8 +84,8 @@ namespace SectorCrest.FullGame
             }
             else if(kind==3)Ring(Mathf.Lerp(0.05f,radius,p));
             else if(kind==6){var c=CrestData.Color(color,0.4f+0.4f*Mathf.Sin(Time.time*18));line.startColor=line.endColor=c;}
-            else if(surface){var c=surface.material.color;c.a=(kind==4?0.65f:0.75f)*(1-p);surface.material.color=c;}
+            else if(ownedSurfaceMaterial){var c=ownedSurfaceMaterial.color;c.a=(kind==4?0.65f:0.75f)*(1-p);ownedSurfaceMaterial.color=c;}
         }
-        void OnDestroy(){if(kind==4 || kind==5)stains=Mathf.Max(0,stains-1);if(surface && surface.sharedMaterial)Destroy(surface.sharedMaterial);}
+        void OnDestroy(){if(kind==4 || kind==5)stains=Mathf.Max(0,stains-1);if(ownedSurfaceMaterial)Destroy(ownedSurfaceMaterial);}
     }
 }

@@ -7,13 +7,26 @@ using UnityEngine;
 using SectorCrest.FullGame;
 namespace SectorCrest.PlayerKit.Editor
 {
+    [InitializeOnLoad]
     internal static class PlayerKitBuilder
     {
         const string Root="Assets/SectorCrest/PlayerKit", Model=Root+"/Art/Player_Animated.glb", Profile=Root+"/Resources/PlayerMotionHitboxes.json", Generated=Root+"/Generated", Asset=Root+"/Resources/SectorCrest/PlayerKit/PlayerMotionAssets.asset", ScenePath=Generated+"/PlayerLab.unity", Prefab="Assets/SectorCrest/FullGame/Generated/Player.prefab";
-        static readonly string[] Required={"Idle","WalkForward","WalkBackward","StrafeLeft","StrafeRight","RunForward","RunBackward","RunLeft","RunRight","Sprint","CrouchIdle","CrouchForward","CrouchBackward","CrouchLeft","CrouchRight","JumpStart","JumpAir","JumpLand","Switch","Reload","Fire","HitFront","DeathFront","DeathBack"};
-        static PlayerMotionAssets Build()
+        static readonly string[] Required={"Idle","WalkForward","WalkBackward","StrafeLeft","StrafeRight","RunForward","RunBackward","RunLeft","RunRight","Sprint","CrouchIdle","CrouchForward","CrouchBackward","CrouchLeft","CrouchRight","JumpStart","JumpAir","JumpLand","Switch","Reload","Fire","HitFront","DeathFront","DeathBack","Equip","Lower","Down","Downed","GetUp","Interact","Climb"};
+        static PlayerKitBuilder(){QueueEnsure();}
+        internal static void QueueEnsure(){EditorApplication.delayCall-=Ensure;EditorApplication.delayCall+=Ensure;}
+        static void Ensure()
         {
-            AssetDatabase.ImportAsset(Model,ImportAssetOptions.ForceSynchronousImport);
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            if(EditorApplication.isCompiling||EditorApplication.isUpdating){QueueEnsure();return;}
+            if(!File.Exists(Model))return;
+            var data=AssetDatabase.LoadAssetAtPath<PlayerMotionAssets>(Asset);
+            string signature=AssetDatabase.GetAssetDependencyHash(Model).ToString();
+            if(data && data.model && data.sourceSignature==signature && data.clips!=null && Required.All(n=>data.clips.Any(c=>c&&c.name=="SC_Player_"+n)))return;
+            try{Build(false);}catch(Exception e){Debug.LogError("PlayerKit automatic refresh failed: "+e.Message);}
+        }
+        static PlayerMotionAssets Build(bool reimport=true)
+        {
+            if(reimport)AssetDatabase.ImportAsset(Model,ImportAssetOptions.ForceSynchronousImport);
             var model=AssetDatabase.LoadAssetAtPath<GameObject>(Model);var profile=AssetDatabase.LoadAssetAtPath<TextAsset>(Profile);
             if(!model||!profile)throw new InvalidOperationException("Import Player_Animated.glb and PlayerMotionHitboxes.json before building.");
             var clips=AssetDatabase.LoadAllAssetsAtPath(Model).OfType<AnimationClip>().Where(c=>c.name.StartsWith("SC_Player_",StringComparison.Ordinal)).ToArray();
@@ -25,7 +38,7 @@ namespace SectorCrest.PlayerKit.Editor
             string rootPath=AnimationUtility.CalculateTransformPath(root,model.transform);
             Directory.CreateDirectory(Path.GetDirectoryName(Asset));AssetDatabase.Refresh();
             var data=AssetDatabase.LoadAssetAtPath<PlayerMotionAssets>(Asset);if(!data){data=ScriptableObject.CreateInstance<PlayerMotionAssets>();AssetDatabase.CreateAsset(data,Asset);}
-            data.model=model;data.clips=clips;data.hitboxes=profile;data.animationRootPath=rootPath;EditorUtility.SetDirty(data);AssetDatabase.SaveAssets();
+            data.model=model;data.clips=clips;data.hitboxes=profile;data.animationRootPath=rootPath;data.modelHeight=1.83f;data.sourceSignature=AssetDatabase.GetAssetDependencyHash(Model).ToString();EditorUtility.SetDirty(data);AssetDatabase.SaveAssets();
             Debug.Log("PlayerKit: "+clips.Length+" clips, "+found+"/"+curvePaths.Length+" animation paths. Root: "+rootPath);return data;
         }
         [MenuItem("Tools/Sector Crest/Player Kit/1 - Build and open Player Lab")]
@@ -47,31 +60,19 @@ namespace SectorCrest.PlayerKit.Editor
                 EditorSceneManager.SaveScene(scene,ScenePath);Selection.activeGameObject=lab.gameObject;Debug.Log("PlayerKit lab ready. Press Play.");
             }catch(Exception e){Debug.LogError("PlayerKit: "+e);}
         }
-        [MenuItem("Tools/Sector Crest/Player Kit/2 - Install remote avatar on Player prefab")]
-        static void Install()
+        [MenuItem("Tools/Sector Crest/Player Kit/2 - Refresh player motion assets")]
+        internal static void RefreshMotion()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)return;
-            if(!EditorUtility.DisplayDialog("Install remote avatar","Adds a visual-only network component to Player.prefab. Back up or commit first. All co-op PCs must use the same build. Existing first-person, collision and damage are not modified.","Install","Cancel"))return;
-            try
-            {
-                var data=Build(); GameObject go=PrefabUtility.LoadPrefabContents(Prefab);try
-                {
-                    if(!go.GetComponent<CrestPlayer>()||!go.GetComponent<CharacterController>())throw new InvalidOperationException("Unexpected generated Player prefab.");
-                    var adapter=go.GetComponent<PlayerRemoteAvatar>();if(!adapter)adapter=go.AddComponent<PlayerRemoteAvatar>();adapter.assets=data;
-                    if(!PrefabUtility.SaveAsPrefabAsset(go,Prefab))throw new InvalidOperationException("Unable to save player prefab.");
-                }finally{PrefabUtility.UnloadPrefabContents(go);}
-                AssetDatabase.SaveAssets();Debug.Log("PlayerKit installed. All clients must rebuild from same prefab. Use menu 3 to remove."); 
-            }catch(Exception e){Debug.LogError("PlayerKit: "+e);}
+            try{Build();Debug.Log("Player Motion refreshed. CrestPlayer attaches its visual automatically. No prefab edits required.");}
+            catch(Exception e){Debug.LogError("PlayerKit: "+e);}
         }
-        [MenuItem("Tools/Sector Crest/Player Kit/3 - Remove remote avatar")]
-        static void Remove()
+    }
+    internal sealed class PlayerMotionImport : AssetPostprocessor
+    {
+        static void OnPostprocessAllAssets(string[] imported,string[] deleted,string[] moved,string[] from)
         {
-            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
-            if(!EditorUtility.DisplayDialog("Remove remote avatar","Only removes PlayerRemoteAvatar; keep all existing game components.","Remove","Cancel"))return;
-            var go=PrefabUtility.LoadPrefabContents(Prefab);try
-            {var a=go.GetComponent<PlayerRemoteAvatar>();if(a)UnityEngine.Object.DestroyImmediate(a);PrefabUtility.SaveAsPrefabAsset(go,Prefab);}
-            finally{PrefabUtility.UnloadPrefabContents(go);}
-            AssetDatabase.SaveAssets();
+            if(imported.Any(p=>p.EndsWith("/PlayerKit/Art/Player_Animated.glb",StringComparison.Ordinal)))PlayerKitBuilder.QueueEnsure();
         }
     }
 }

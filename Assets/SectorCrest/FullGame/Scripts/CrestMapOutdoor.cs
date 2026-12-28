@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 namespace SectorCrest.FullGame
 {
     public static partial class CrestMap
     {
-        public static float OutdoorCenterZ => MapDepth>0 ? -34f : 0f;
+        public static float OutdoorCenterZ => ActiveV8!=null?UniqueCenterZ:MapDepth>0 ? -34f : 0f;
         // Two separate 10m doors in the southern facade are ordinary, ungated player routes.
         // Enemy-only doors still use the unchanged bent spawn tunnels and post-bake player gates.
         static void OutdoorDoor(Vector3 o)
@@ -20,11 +21,35 @@ namespace SectorCrest.FullGame
         {
             IBox("Outdoor asphalt",new Vector3(area.center.x,-.18f,area.center.y),new Vector3(area.width,.36f,area.height),0x55595d,true,"asphalt");Ground.Add(area);
         }
+        // Preserve the asphalt shader and cut its collider into the same actual
+        // stepped bands as the jagged fracture art. Never overlay a visual pit on a slab.
+        static void OutdoorPavementCut(Rect area,List<Rect> cuts)
+        {
+            var fragments=new List<Rect>{area};
+            foreach(var c in cuts)
+            {
+                var next=new List<Rect>();
+                foreach(var f in fragments)
+                {
+                    float x0=Mathf.Max(f.xMin,c.xMin),x1=Mathf.Min(f.xMax,c.xMax);
+                    float z0=Mathf.Max(f.yMin,c.yMin),z1=Mathf.Min(f.yMax,c.yMax);
+                    if(x0>=x1||z0>=z1){next.Add(f);continue;}
+                    next.Add(R(f.xMin,f.yMin,x0,f.yMax));next.Add(R(x1,f.yMin,f.xMax,f.yMax));
+                    next.Add(R(x0,f.yMin,x1,z0));next.Add(R(x0,z1,x1,f.yMax));
+                }
+                fragments=next;
+            }
+            foreach(var f in fragments)if(f.width>.001f&&f.height>.001f)OutdoorPavement(f);
+        }
         static void BuildOutdoor(Rect factory)
         {
             float s=factory.yMin,front=s-68f,neck=s-19f;
             Rect connector=R(-14.5f,neck,14.5f,s),yard=R(-62,front,62,neck);
-            OutdoorPavement(connector);OutdoorPavement(yard);
+            // The courtyard road fracture sits parallel to traffic, toward its far end;
+            // both side lanes and all the existing loading doors remain open.
+            float faultX=-1f,faultZ=s-55f;
+            var cuts=new List<Rect>();AddFissureCuts(faultX,faultZ,cuts);
+            OutdoorPavement(connector);OutdoorPavementCut(yard,cuts);Fissure(faultX,faultZ,0f);
             // Both wings sit beyond the existing hall spawn tunnels (16m deep). The 29m
             // connector fits between their extents without joining player and enemy-only paths.
             WallLine("Outdoor corridor boundary",-14.5f,s,-14.5f,neck,0,5);
@@ -42,8 +67,8 @@ namespace SectorCrest.FullGame
                 GateTunnel(new Vector3(x,0,z),side*Vector3.right,w,h,side>0);
             }
             BuildDressing("DressingOutdoorV3",3.2f);
-            // Four additional ordinary pickups plus two supply points; indices 28..31
-            // remain the existing upgrade slots, so the survival loot type logic is unchanged.
+            // Four additional ordinary pickups plus two supply points; the three upgrade
+            // locations are registered separately by each industrial layout.
             foreach(var p in new[]{(-50f,-30f),(50f,-30f),(-19f,-38f),(19f,-38f),(-19f,-59f),(19f,-59f)})
                 LootAt(p.Item1,s+p.Item2);
             OpenAt(-10,s-30,0,true);OpenAt(10,s-58,0,true);

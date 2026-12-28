@@ -16,6 +16,7 @@ namespace SectorCrest.FullGame
             {
                 if(WantsAim)return false;
                 if(lab)return lab.speed>5.7f;
+                if(actor&&actor.MotionIsCrouching)return false;
                 var k=UnityEngine.InputSystem.Keyboard.current;
                 return k!=null && Cursor.lockState==CursorLockMode.Locked && k.leftShiftKey.isPressed && (k.wKey.isPressed||k.aKey.isPressed||k.sKey.isPressed||k.dKey.isPressed);
             }
@@ -454,7 +455,7 @@ namespace SectorCrest.FullGame
             }
             if(importedIskra!=null){importedIskra.Tick(Live,Reload,Seconds,IskraSprint,IskraAim);return;}
             model.SetActive(Live);
-            if(!Owner){mount.localPosition=at;return;}
+            if(!Owner){if(!actor || !actor.MotionHasAvatar)mount.localPosition=at;return;}
             if(Reload && !wasReloading)
             {reloadAt=Time.time;emptyReload=Empty;if(animationPlayer)animationPlayer.Play(animationPlayer.Match(emptyReload?"ReloadEmpty":"Reload","Reload"),false,Seconds,true);}
             if(!Reload && (wasReloading || Time.time-shotAt>.15f && Time.time-drawAt>.34f))
@@ -469,7 +470,7 @@ namespace SectorCrest.FullGame
             float eyeDepth=selected==0?.34f:.35f;
             float desiredZ=Mathf.Max(.12f,eyeDepth-aimAnchor.z*mount.localScale.z);
             Vector3 sightAt=new Vector3(-aimAnchor.x*mount.localScale.x,-aimAnchor.y*mount.localScale.y,desiredZ);
-            float recoilAmount=Mathf.Lerp(kick,kick*.65f,aimed);
+            float recoilAmount=Mathf.Lerp(kick,kick*.65f,aimed);if(actor&&WantsAim)recoilAmount*=actor.TalentRecoilFactor;
             mount.localPosition=Vector3.Lerp(at,sightAt,aimed)+new Vector3(0,-frame.Dip*profile.reloadDrop,-recoilAmount*profile.recoil);
             mount.localRotation=Quaternion.Slerp(Quaternion.Euler(profile.angles),Quaternion.identity,aimed)*Quaternion.Euler(frame.GunEuler*profile.reloadRoll+Vector3.left*(recoilAmount*180*profile.rise));
         }

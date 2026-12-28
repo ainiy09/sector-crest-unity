@@ -8,17 +8,23 @@ namespace SectorCrest.PlayerKit
     // Animated avatars have NO enabled gameplay colliders here. Physics starts only after death.
     public sealed class PlayerPhysicalSkeleton : MonoBehaviour
     {
-        [Serializable] public sealed class Shape {public string name,bone,kind,parentBone;public float mass;public float[] vertices;public int[] triangles;}
+        [Serializable] public sealed class Shape {public string name,bone,kind,parentBone;public float mass,massShare,twistLimit,swing1Limit,swing2Limit;public float[] vertices;public int[] triangles;}
         [Serializable] public sealed class Profile {public Shape[] shapes;}
         sealed class Part
         {
-            public Shape shape;public Transform bone,proxy;public MeshCollider collider;public Mesh mesh,wireMesh;public Renderer wire;public Rigidbody body;
+            public Shape shape;public Transform bone,proxy,physical;public MeshCollider collider,physicalCollider;public Mesh mesh,wireMesh,physicalMesh;public Renderer wire;public Rigidbody body;
+            public Part parent;
+            public Vector3 lastLocalPosition,relativeVelocity,relativeAngular;
+            public Quaternion lastLocalRotation;
+            public int depth;
+            public bool poseReady;
         }
         readonly List<Part> parts=new List<Part>();
         readonly Dictionary<Transform,Rigidbody> bodies=new Dictionary<Transform,Rigidbody>();
         readonly HashSet<Collider> ignored=new HashSet<Collider>();
         readonly Dictionary<Transform,float> weights=new Dictionary<Transform,float>();
         Material wireMaterial;
+        GameObject physicsRoot;
         bool ragdoll,wireVisible;
         float nextIgnore;
         public bool Active=>ragdoll;
@@ -52,8 +58,13 @@ namespace SectorCrest.PlayerKit
                 int[] tri=(int[])s.triangles.Clone();for(int i=0;i<tri.Length;i+=3){int j=tri[i+1];tri[i+1]=tri[i+2];tri[i+2]=j;}
                 var mesh=new Mesh{name="PlayerPhysical_"+s.name};mesh.vertices=v;mesh.triangles=tri;mesh.RecalculateBounds();mesh.RecalculateNormals();
                 var col=go.AddComponent<MeshCollider>();col.sharedMesh=mesh;col.convex=true;col.enabled=false;col.isTrigger=false;
-                parts.Add(new Part{shape=s,bone=bone,proxy=go.transform,collider=col,mesh=mesh});
+                int depth=0;for(var t=bone;t&&t!=transform;t=t.parent)depth++;
+                parts.Add(new Part{shape=s,bone=bone,proxy=go.transform,collider=col,mesh=mesh,depth=depth});
             }
+            // Synchronize original rig in parent-before-child order from independent world-space bodies.
+            parts.Sort((a,b)=>a.depth.CompareTo(b.depth));
+            var map=new Dictionary<Transform,Part>();foreach(var p in parts)map[p.bone]=p;
+            foreach(var p in parts){var t=p.bone.parent;while(t&&!map.ContainsKey(t))t=t.parent;if(t)p.parent=map[t];}
         }
         static float MassWeight(string n)
         {
@@ -61,50 +72,130 @@ namespace SectorCrest.PlayerKit
             if(n.EndsWith("ForeArm"))return 3;if(n.EndsWith("Arm"))return 4;if(n.EndsWith("Hand"))return 1.5f;
             if(n.EndsWith("UpLeg"))return 8;if(n.EndsWith("Leg"))return 4;return 1.5f;
         }
-        public void Begin(Vector3 velocity)
+        // Save sampled bone motion relative to the avatar, not the actor's translation.
+        // On death the physics bodies inherit the currently visible pose plus bounded residual motion.
+        public void CapturePose(float dt)
         {
-            if(ragdoll)return;
-            if(parts.Count==0)throw new InvalidOperationException("Build player physics first.");
-            ragdoll=true;
-            var inModel=new HashSet<Transform>();foreach(var p in parts)inModel.Add(p.bone);
-            // Create bodies first. A skin bone and its shape retain local/world pose.
-            float total=0;foreach(var p in parts)
-            {
-                string key=Normal(p.shape.bone);float m=MassWeight(key);total+=m;weights[p.bone]=m;
-                var rb=p.bone.gameObject.AddComponent<Rigidbody>();rb.isKinematic=true;rb.useGravity=true;
-                rb.mass=m;rb.linearDamping=.28f;rb.angularDamping=1.6f;rb.maxAngularVelocity=6f;rb.maxDepenetrationVelocity=1.6f;
-                rb.interpolation=RigidbodyInterpolation.Interpolate;rb.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;rb.solverIterations=12;rb.solverVelocityIterations=4;
-                p.bone.gameObject.layer=2;bodies[p.bone]=rb;p.body=rb;
-            }
+            if(ragdoll||dt<=.0001f)return;
+            Quaternion inv=Quaternion.Inverse(transform.rotation);
             foreach(var p in parts)
             {
-                p.body.mass=75f*weights[p.bone]/Mathf.Max(total,.001f);
-                var parent=p.bone.parent;while(parent&&!bodies.ContainsKey(parent))parent=parent.parent;
-                if(!parent)continue;
-                var joint=p.bone.gameObject.AddComponent<CharacterJoint>();joint.connectedBody=bodies[parent];joint.autoConfigureConnectedAnchor=false;
-                joint.anchor=Vector3.zero;joint.connectedAnchor=parent.InverseTransformPoint(p.bone.position);
-                string key=Normal(p.shape.bone);bool hinge=key.EndsWith("ForeArm")||(key.EndsWith("Leg")&&!key.EndsWith("UpLeg"));
-                Transform distal=null;foreach(var other in parts)if(other.bone.parent==p.bone){distal=other.bone;break;}
-                Vector3 v1=p.bone.position-parent.position, v2=distal?distal.position-p.bone.position:transform.up;
-                Vector3 flex=Vector3.Cross(v1,v2).normalized;
-                if(flex.sqrMagnitude<.1f)flex=transform.right;
-                if(!hinge)flex=v2.normalized;
-                if(flex.sqrMagnitude<.1f)flex=transform.right;
-                Vector3 axis=p.bone.InverseTransformDirection(flex).normalized;
-                Vector3 swing=Vector3.ProjectOnPlane(p.bone.InverseTransformDirection(transform.up),axis).normalized;
-                if(swing.sqrMagnitude<.1f)swing=Vector3.ProjectOnPlane(Vector3.forward,axis).normalized;
-                joint.axis=axis;joint.swingAxis=swing;
-                joint.enableCollision=false;joint.enablePreprocessing=false;joint.enableProjection=true;
-                joint.projectionDistance=.035f;joint.projectionAngle=12;
-                float lo=hinge?-80:key=="Head"?-40:-28, hi=hinge?48:key=="Head"?40:28;
-                joint.lowTwistLimit=new SoftJointLimit{limit=lo};joint.highTwistLimit=new SoftJointLimit{limit=hi};
-                float sweep=hinge?8:key.EndsWith("Hand")||key.EndsWith("Foot")?23:key=="Spine1"||key=="Spine2"?18:48;
-                joint.swing1Limit=new SoftJointLimit{limit=sweep};joint.swing2Limit=new SoftJointLimit{limit=hinge?8:sweep*.76f};
+                Vector3 pos=transform.InverseTransformPoint(p.bone.position);
+                Quaternion rot=inv*p.bone.rotation;
+                if(p.poseReady)
+                {
+                    p.relativeVelocity=Vector3.ClampMagnitude(transform.TransformVector((pos-p.lastLocalPosition)/dt),2.5f);
+                    Quaternion delta=rot*Quaternion.Inverse(p.lastLocalRotation);
+                    if(delta.w<0)delta=new Quaternion(-delta.x,-delta.y,-delta.z,-delta.w);
+                    delta.ToAngleAxis(out float angle,out Vector3 axis);
+                    p.relativeAngular=axis.sqrMagnitude>.0001f&&float.IsFinite(angle)
+                        ?Vector3.ClampMagnitude(transform.TransformDirection(axis.normalized)*(angle*Mathf.Deg2Rad/dt),5f):Vector3.zero;
+                }
+                p.lastLocalPosition=pos;p.lastLocalRotation=rot;p.poseReady=true;
             }
-            foreach(var p in parts)p.collider.enabled=true;
-            for(int i=0;i<parts.Count;i++)for(int j=i+1;j<parts.Count;j++)Physics.IgnoreCollision(parts[i].collider,parts[j].collider);
-            IgnoreLive();CrestCorpsePhysics.IgnoreNewActor(gameObject);Physics.SyncTransforms();
-            foreach(var p in parts){p.body.isKinematic=false;p.body.linearVelocity=Vector3.ClampMagnitude(velocity,5f)*.65f;}
+        }
+        public bool Begin(Vector3 velocity,bool backwards=false)
+        {
+            if(ragdoll)return true;
+            if(parts.Count<16)return false;
+            try
+            {
+                // A flat, unit-scale hierarchy is critical. Nested dynamic rigidbodies must not
+                // inherit their parent's simulation transform through the skin hierarchy.
+                physicsRoot=new GameObject("Player corpse physics");physicsRoot.layer=2;
+                physicsRoot.transform.SetPositionAndRotation(transform.position,Quaternion.identity);
+                float total=0;
+                foreach(var p in parts)
+                {
+                    string key=Normal(p.shape.bone);
+                    float m=p.shape.massShare>0?75f*p.shape.massShare:MassWeight(key);total+=m;weights[p.bone]=m;
+                    var go=new GameObject("Ragdoll_"+key);go.layer=2;
+                    go.transform.SetParent(physicsRoot.transform,false);
+                    go.transform.SetPositionAndRotation(p.bone.position,p.bone.rotation);
+                    p.physical=go.transform;
+                    // Bake the precise bone-local hull into the physical frame, including imported
+                    // model scale/reflection. The collider is never on a scaled Rigidbody.
+                    var local=p.mesh.vertices;var v=new Vector3[local.Length];
+                    Quaternion inv=Quaternion.Inverse(p.bone.rotation);
+                    for(int i=0;i<v.Length;i++)v[i]=inv*(p.bone.TransformPoint(local[i])-p.bone.position);
+                    var tri=(int[])p.mesh.triangles.Clone();
+                    if(p.bone.localToWorldMatrix.determinant<0)
+                        for(int i=0;i<tri.Length;i+=3){int j=tri[i+1];tri[i+1]=tri[i+2];tri[i+2]=j;}
+                    p.physicalMesh=new Mesh{name="CorpseHull_"+key};p.physicalMesh.vertices=v;p.physicalMesh.triangles=tri;
+                    p.physicalMesh.RecalculateBounds();p.physicalMesh.RecalculateNormals();
+                    var rb=go.AddComponent<Rigidbody>();p.body=rb;bodies[p.bone]=rb;
+                    rb.isKinematic=true;rb.useGravity=true;rb.mass=m;
+                    rb.linearDamping=.26f;rb.angularDamping=1.5f;rb.maxAngularVelocity=7f;rb.maxDepenetrationVelocity=2f;
+                    rb.interpolation=RigidbodyInterpolation.Interpolate;rb.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
+                    rb.solverIterations=12;rb.solverVelocityIterations=6;
+                    var col=go.AddComponent<MeshCollider>();p.physicalCollider=col;col.sharedMesh=p.physicalMesh;col.convex=true;col.contactOffset=.015f;col.enabled=false;
+                    p.collider.enabled=false;
+                }
+                foreach(var p in parts)
+                {
+                    p.body.mass=75f*weights[p.bone]/Mathf.Max(total,.001f);
+                    if(p.parent==null)continue;
+                    var joint=p.physical.gameObject.AddComponent<CharacterJoint>();
+                    joint.connectedBody=p.parent.body;joint.autoConfigureConnectedAnchor=false;
+                    joint.anchor=Vector3.zero;joint.connectedAnchor=p.parent.physical.InverseTransformPoint(p.physical.position);
+                    string key=Normal(p.shape.bone);
+                    bool hinge=key.EndsWith("ForeArm")||(key.EndsWith("Leg")&&!key.EndsWith("UpLeg"));
+                    Part distal=parts.Find(q=>q.parent==p);
+                    Vector3 incoming=p.physical.position-p.parent.physical.position;
+                    Vector3 outgoing=distal!=null?distal.physical.position-p.physical.position:transform.up;
+                    Vector3 flex=Vector3.Cross(incoming,outgoing).normalized;
+                    if(!hinge)flex=outgoing.normalized;
+                    if(flex.sqrMagnitude<.1f)flex=transform.right;
+                    Vector3 axis=p.physical.InverseTransformDirection(flex).normalized;
+                    Vector3 swing=Vector3.ProjectOnPlane(p.physical.InverseTransformDirection(transform.up),axis).normalized;
+                    if(swing.sqrMagnitude<.1f)swing=Vector3.ProjectOnPlane(Vector3.forward,axis).normalized;
+                    if(swing.sqrMagnitude<.1f)swing=Vector3.ProjectOnPlane(Vector3.right,axis).normalized;
+                    joint.axis=axis;joint.swingAxis=swing;
+                    joint.enableCollision=false;joint.enablePreprocessing=false;joint.enableProjection=true;
+                    joint.projectionDistance=.035f;joint.projectionAngle=10;
+                    float bent=Vector3.Angle(incoming,outgoing);
+                    float twist=p.shape.twistLimit>0?Mathf.Clamp(p.shape.twistLimit,5,75):(key=="Head"?40:28);
+                    float lo=hinge?-Mathf.Clamp(bent+6,6,130):-twist;
+                    float hi=hinge?Mathf.Clamp((key.EndsWith("ForeArm")?145:125)-bent,6,125):twist;
+                    joint.lowTwistLimit=new SoftJointLimit{limit=lo};joint.highTwistLimit=new SoftJointLimit{limit=hi};
+                    float sweep1=hinge?7:p.shape.swing1Limit>0?Mathf.Clamp(p.shape.swing1Limit,5,75):30;
+                    float sweep2=hinge?7:p.shape.swing2Limit>0?Mathf.Clamp(p.shape.swing2Limit,5,75):25;
+                    joint.swing1Limit=new SoftJointLimit{limit=sweep1};joint.swing2Limit=new SoftJointLimit{limit=sweep2};
+                }
+                foreach(var p in parts)p.physicalCollider.enabled=true;
+                Physics.SyncTransforms();
+                // Adjacent and initially penetrating hulls must not explode apart. Other
+                // nonadjacent limbs can make passive contacts with one another.
+                for(int i=0;i<parts.Count;i++)for(int j=i+1;j<parts.Count;j++)
+                {
+                    Part a=parts[i],b=parts[j];
+                    bool adjacent=a.parent==b||b.parent==a;
+                    bool overlapping=Physics.ComputePenetration(a.physicalCollider,a.physical.position,a.physical.rotation,
+                        b.physicalCollider,b.physical.position,b.physical.rotation,out _,out _);
+                    if(adjacent||overlapping)Physics.IgnoreCollision(a.physicalCollider,b.physicalCollider);
+                }
+                IgnoreLive();CrestCorpsePhysics.IgnoreNewActor(physicsRoot);
+                // Mild imbalance makes a stationary body collapse naturally. Preserve existing
+                // movement and limb phase; no scripted fall pose or animation duration.
+                Vector3 inherited=Vector3.ClampMagnitude(velocity,7f)*.78f;
+                Vector3 bias=(backwards?-transform.forward:transform.forward)*.32f;
+                foreach(var p in parts)
+                {
+                    p.body.isKinematic=false;
+                    p.body.linearVelocity=inherited+bias+p.relativeVelocity*.32f;
+                    p.body.angularVelocity=p.relativeAngular*.32f;
+                    string key=Normal(p.shape.bone);
+                    if(key=="Hips"||key=="Spine2")
+                        p.body.angularVelocity+=transform.right*(backwards?-.55f:.55f);
+                }
+                ragdoll=true;
+                foreach(var r in GetComponentsInChildren<SkinnedMeshRenderer>(true))r.updateWhenOffscreen=true;
+                return true;
+            }
+            catch(Exception e)
+            {
+                Debug.LogError("Player ragdoll setup: "+e.Message,this);ReleaseBodies();return false;
+            }
         }
         void IgnoreLive()
         {
@@ -115,10 +206,29 @@ namespace SectorCrest.PlayerKit
         {
             foreach(var c in actor.GetComponentsInChildren<Collider>(true))if(c&&c.enabled&&!ignored.Contains(c)&&!c.transform.IsChildOf(transform))
             {
-                foreach(var p in parts)if(p.collider.enabled)Physics.IgnoreCollision(p.collider,c);ignored.Add(c);
+                foreach(var p in parts)if(p.physicalCollider&&p.physicalCollider.enabled)Physics.IgnoreCollision(p.physicalCollider,c);ignored.Add(c);
             }
         }
         void FixedUpdate(){if(ragdoll&&Time.time>=nextIgnore){nextIgnore=Time.time+.2f;ignored.RemoveWhere(c=>!c);IgnoreLive();}}
+        void LateUpdate()
+        {
+            if(!ragdoll)return;
+            // Each body transform is the interpolated world pose from PhysX. The original skeleton
+            // remains a regular transform hierarchy. Apply parent-first once after simulation.
+            foreach(var p in parts)if(p.physical&&p.bone)p.bone.SetPositionAndRotation(p.physical.position,p.physical.rotation);
+        }
+        void ReleaseBodies()
+        {
+            ragdoll=false;
+            foreach(var p in parts)
+            {
+                if(p.physicalCollider)p.physicalCollider.enabled=false;
+                if(p.body)p.body.isKinematic=true;
+                if(p.physicalMesh)Destroy(p.physicalMesh);
+                p.physicalMesh=null;p.physicalCollider=null;p.body=null;p.physical=null;
+            }
+            if(physicsRoot)Destroy(physicsRoot);physicsRoot=null;bodies.Clear();weights.Clear();ignored.Clear();
+        }
         static Color ZoneColor(Shape shape)
         {
             string n=Normal(shape.bone);
@@ -151,6 +261,6 @@ namespace SectorCrest.PlayerKit
                 if(p.wire)p.wire.enabled=show;
             }
         }
-        void OnDestroy(){foreach(var p in parts){if(p.mesh)Destroy(p.mesh);if(p.wireMesh)Destroy(p.wireMesh);}if(wireMaterial)Destroy(wireMaterial);}
+        void OnDestroy(){ReleaseBodies();foreach(var p in parts){if(p.mesh)Destroy(p.mesh);if(p.wireMesh)Destroy(p.wireMesh);}if(wireMaterial)Destroy(wireMaterial);}
     }
 }

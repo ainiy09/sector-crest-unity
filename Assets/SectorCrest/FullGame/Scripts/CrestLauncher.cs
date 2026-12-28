@@ -6,7 +6,7 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 namespace SectorCrest.FullGame
 {
-    public class CrestLauncher:MonoBehaviour
+    public partial class CrestLauncher:MonoBehaviour
     {
         public Material fxTemplate;
         public NetworkManager manager;public GameObject sessionPrefab;public Camera menuCamera;public AudioListener menuListener;
@@ -15,9 +15,9 @@ namespace SectorCrest.FullGame
         void Awake()
         {
             CrestEffects.Template=fxTemplate;
-            Application.runInBackground=true;Application.targetFrameRate=60;manager.NetworkConfig.ProtocolVersion=4;manager.NetworkConfig.ConnectionApproval=true;
-            manager.ConnectionApprovalCallback=Approve;manager.OnClientDisconnectCallback+=Disconnected;
-            fingerprint=Fingerprint();Debug.Log("[SC] Network 0.7.2-ArsenalVFX1-Flashlight1-IndustrialMaps6 "+System.BitConverter.ToString(fingerprint,0,6));manager.NetworkConfig.ConnectionData=fingerprint;
+            Application.runInBackground=true;Application.targetFrameRate=60;manager.NetworkConfig.ProtocolVersion=10;manager.NetworkConfig.ConnectionApproval=true;
+            manager.ConnectionApprovalCallback=Approve;manager.OnClientDisconnectCallback+=Disconnected;manager.OnClientConnectedCallback+=LobbyConnected;
+            fingerprint=Fingerprint();Debug.Log("[SC] Network 0.9.0-UnifiedOperatives "+System.BitConverter.ToString(fingerprint,0,6));roleChoice=CrestClassLab.Active?CrestClassLab.Role:Mathf.Clamp(PlayerPrefs.GetInt(RoleKey,0),0,RoleNames.Length-1);manager.NetworkConfig.ConnectionData=JoinPayload();
             music=gameObject.AddComponent<AudioSource>();music.playOnAwake=false;music.loop=false;
             oldGain=AudioListener.volume;
             selectedMap=Mathf.Clamp(PlayerPrefs.GetInt(MapKey,0),0,Maps.Length-1);
@@ -49,7 +49,7 @@ namespace SectorCrest.FullGame
             else b.Append(j.Value==null?'n':j.B()?'t':'f');
         }
         byte[] Fingerprint(){
-            var text=new StringBuilder("SectorCrest-Unity-arena-0.7.2-ArsenalVFX1-Flashlight1-IndustrialMaps6");
+            var text=new StringBuilder("SectorCrest-Unity-arena-0.9.0-UnifiedOperatives");
             foreach(string path in new string[]{
                 "config/ammo/blast",
                 "config/ammo/push",
@@ -85,6 +85,7 @@ namespace SectorCrest.FullGame
                 "config/modes/special-roster",
                 "config/modes/waves",
                 "config/network",
+                "config/operatives-draft",
                 "config/pace",
                 "config/physics",
                 "config/player",
@@ -139,29 +140,46 @@ namespace SectorCrest.FullGame
                 text.Append("|Industrial/WeatheringV6|");
                 if(weather){var normalized=weather.text.TrimStart('\uFEFF').Replace("\r\n","\n").Replace("\r","\n").Trim();text.Append(System.BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(normalized))));}
                 else text.Append("missing");
+                foreach(var key in new[]{"MapV8Foundry","MapV8Quarantine","MapV8Cargo"}){
+                    var data=Resources.Load<TextAsset>("SectorCrest/Industrial/"+key);
+                    text.Append("|").Append(key).Append("|");
+                    if(data){var normalized=data.text.TrimStart('\uFEFF').Replace("\r\n","\n").Replace("\r","\n").Trim();text.Append(System.BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(normalized))));}
+                    else text.Append("missing");
+                }
                 return sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
             }
         }
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
         {
-            bool same=request.Payload!=null && request.Payload.Length==fingerprint.Length;if(same)for(int i=0;i<fingerprint.Length;i++)if(request.Payload[i]!=fingerprint[i]){same=false;break;}
-            bool room=admitted.Count<CrestData.Load("config/network.json")["maxPlayers"].I(4);
+            bool same=request.Payload!=null && request.Payload.Length==fingerprint.Length+CrestTalentProfile.PayloadBytes;
+            if(same)for(int i=0;i<fingerprint.Length;i++)if(request.Payload[i]!=fingerprint[i]){same=false;break;}
+            int role=-1,level=0;ulong build=0;
+            bool validBuild=same && CrestTalentProfile.TryReadPayload(request.Payload,fingerprint.Length,out role,out level,out build);
+            bool room=admitted.Count<Mathf.Clamp(CrestData.Load("config/network.json")["maxPlayers"].I(4),1,4);
             var activeSession=CrestSession.Instance;
-            // Host creates its player first; remote joins always use an already-built authoritative level.
-            bool levelReady=request.ClientNetworkId==NetworkManager.ServerClientId ||
-                (activeSession && activeSession.IsSpawned && activeSession.Ready);
-            if(!same)Debug.LogWarning("[SC] Incompatible network build. Host "+System.BitConverter.ToString(fingerprint,0,6)+" client "+(request.Payload!=null && request.Payload.Length>=6?System.BitConverter.ToString(request.Payload,0,6):"missing"));
-            response.Approved=same && room && levelReady && (!CrestAILab.Current || admitted.Count==0);
-            response.CreatePlayerObject=response.Approved;
+            bool localHost=request.ClientNetworkId==NetworkManager.ServerClientId;
+            bool open=lobbyHost && !lobbyLocked;
+            // Keep the existing campaign and Lab entry points; survival never accepts a new
+            // player after the lobby is locked (no fresh inventory/XP via reconnect).
+            bool direct=!lobbyHost && (localHost || (activeSession && activeSession.IsSpawned && activeSession.Ready && activeSession.Campaign));
+            bool allowed=(open || direct)&&(!CrestClassLab.Active||localHost);
+            response.Approved=same && validBuild && room && allowed && (!CrestAILab.Current || admitted.Count==0);
+            response.CreatePlayerObject=response.Approved && !open;
             response.Pending=false;
-            Vector3 spawnPosition=(activeSession && activeSession.Ready?CrestMap.Start:Vector3.up)+Vector3.right*(request.ClientNetworkId%4)*1.1f;
-            response.Position=spawnPosition;
-            response.Reason=!same?"Разные версии игры или JSON баланса":!room?"Сессия заполнена (4 игрока)":!levelReady?"Хост загружает карту, попробуйте ещё раз":"";if(response.Approved)admitted.Add(request.ClientNetworkId);
+            response.Position=(activeSession && activeSession.Ready?CrestMap.Start:Vector3.up)+Vector3.right*(request.ClientNetworkId%4)*1.1f;
+            response.Reason=!same?"Разные версии игры или JSON баланса":!validBuild?"Неверный класс, уровень или боевой билд":!room?"Сессия заполнена (4 игрока)":!allowed?"Матч уже начался. Дождитесь нового лобби.":"";
+            if(response.Approved){
+                admitted.Add(request.ClientNetworkId);
+                if(open)lobbyMembers[request.ClientNetworkId]=new LobbyMember{Id=request.ClientNetworkId,Role=role,Level=level,Build=build,Ready=localHost};
+            }
         }
-        void Disconnected(ulong id){admitted.Remove(id);if(!manager.IsServer || id==manager.LocalClientId){status="Отключено. "+manager.DisconnectReason;Debug.LogWarning("[SC] "+status);}}
-        void OnDestroy(){SaveGain();AudioListener.volume=oldGain;hud.Dispose();if(manager){manager.OnClientDisconnectCallback-=Disconnected;manager.ConnectionApprovalCallback-=Approve;}}
+        void Disconnected(ulong id){admitted.Remove(id);lobbyMembers.Remove(id);lobbySynced.Remove(id);if(!manager.IsServer || id==manager.LocalClientId){status="Отключено. "+manager.DisconnectReason;Debug.LogWarning("[SC] "+status);}}
+        void OnDestroy(){SaveGain();AudioListener.volume=oldGain;hud.Dispose();if(manager){UnregisterLobby();manager.OnClientDisconnectCallback-=Disconnected;manager.OnClientConnectedCallback-=LobbyConnected;manager.ConnectionApprovalCallback-=Approve;}}
         void Host(bool campaign)
         {
+            if(CrestClassLab.Active&&campaign){status="Class Lab: только локальное выживание";return;}
+            if(!campaign && !CrestAILab.Current){OpenLobby();return;}
+            ResetLobby();manager.NetworkConfig.ConnectionData=JoinPayload();
             if(campaign && continueCampaign)CrestCampaignSave.Load();else CrestCampaignSave.Pending=null;
             admitted.Clear();ushort port=(ushort)CrestData.Load("config/network.json")["port"].I(7777);manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1",port,CrestAILab.Current?"127.0.0.1":"0.0.0.0");
             if(!manager.StartHost()){status="Не удалось запустить хост. Проверьте Console.";return;}
@@ -169,11 +187,12 @@ namespace SectorCrest.FullGame
         }
         void Update()
         {
+            LobbyTick();
             bool local=CrestPlayer.Local && CrestPlayer.Local.IsSpawned;if(menuCamera)menuCamera.enabled=!local;if(menuListener)menuListener.enabled=!local;
             if(dirty && Time.unscaledTime>=saveAt)SaveGain();
-            if(!manager.IsListening || Cursor.lockState==CursorLockMode.Locked)confirm=0;
+            if(Cursor.lockState==CursorLockMode.Locked)confirm=0;
             if(!manager.IsListening){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;if(!CrestAILab.Current)PlayTheme();else if(music.isPlaying)music.Stop();return;}
-            if(local)PlayTrack();
+            if(local)PlayTrack();else if(!CrestAILab.Current)PlayTheme();
         }
         AudioClip theme;
         bool combatMusic;
@@ -215,11 +234,12 @@ namespace SectorCrest.FullGame
             var session=CrestSession.Instance;
             bool busy=manager.ShutdownInProgress;
             bool battle=!busy && manager.IsListening && player && session && session.Ready;
-            if(battle && Cursor.lockState==CursorLockMode.Locked){hud.Draw(player,session);return;}
+            if(battle && (player.InStore || Cursor.lockState==CursorLockMode.Locked)){hud.Draw(player,session);player.DrawField();return;}
+            if(!battle){if(!player || busy){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}ArenaDrawMenu(busy);return;}
             if(battle){Cursor.visible=true;hud.Draw(player,session);}
             var matrix=GUI.matrix;var tint=GUI.color;var content=GUI.contentColor;
             try{
-                Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.018f,.04f,.068f,battle?.76f:.98f));
+                Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.06f,.045f,.025f,battle?.76f:.98f));
                 float height=battle?554f:650f;
                 float scale=Mathf.Max(.01f,Mathf.Min(1.45f,Screen.width/520f,Screen.height/(height+42)));
                 GUI.matrix=matrix*Matrix4x4.TRS(new Vector3((Screen.width-464*scale)/2,(Screen.height-height*scale)/2,0),Quaternion.identity,Vector3.one*scale);
@@ -233,11 +253,11 @@ namespace SectorCrest.FullGame
         bool dirty;
         int confirm;
         static readonly string[] Levels={"Легко","Нормально","Сложно"};
-        static readonly string[] Maps={"Литейный комбинат","Химический завод","Машиностроительный завод"};
-        static readonly string[] MapChoices={"Литейный","Химический","Машиностр."};
-        static readonly string[] MapDescriptions={"Печи · цеха · грузовой двор","Насосная · резервуары · лаборатории","Прессы · конвейеры · склад"};
+        static readonly string[] Maps={"Литейный комбинат","Карантинный комплекс","Грузовой терминал"};
+        static readonly string[] MapChoices={"Литейный","Карантин","Терминал"};
+        static readonly string[] MapDescriptions={"Оборона · ворота · прорывы","Заражение · шлюзы · обходы","Контейнеры · мосты · подземный ход"};
         internal static string MapName(int id)=>Maps[Mathf.Clamp(id,0,Maps.Length-1)];
-        static readonly Color Mint=new Color32(111,245,177,255),LightText=new Color32(193,212,222,255);
+        static readonly Color Mint=new Color32(221,164,92,255),LightText=new Color32(192,182,157,255);
         GUIStyle label;
         void ApplyGain(){AudioListener.volume=sfx;music.volume=musicVolume;}
         void SaveGain(){
@@ -258,7 +278,7 @@ namespace SectorCrest.FullGame
         bool Button(float x,float y,float width,string title,bool primary=false,bool chosen=false){
             Rect r=new Rect(x,y,width,39);
             bool hover=r.Contains(Event.current.mousePosition);
-            Fill(r,primary?Mint:hover?new Color(.22f,.33f,.39f):new Color(.115f,.174f,.222f));
+            Fill(r,primary?Mint:hover?new Color(.30f,.24f,.16f):new Color(.20f,.17f,.12f));
             if(chosen||hover)Fill(new Rect(x,y+36,width,3),primary?Color.white:Mint);
             Line(r,title,16,primary?new Color(.03f,.1f,.12f):Color.white,TextAnchor.MiddleCenter);
             return GUI.Button(r,GUIContent.none,GUIStyle.none);
@@ -272,9 +292,9 @@ namespace SectorCrest.FullGame
             Line(new Rect(376,y,58,30),Mathf.RoundToInt(value*100)+"%",15,Mint,TextAnchor.MiddleRight);
         }
         void Leave(bool quit){
-            SaveGain();confirm=0;
+            SaveGain();confirm=0;arenaPage=0;operatorMenu=false;
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
-            if(manager.IsListening && !manager.ShutdownInProgress)manager.Shutdown();
+            UnregisterLobby();if(manager.IsListening && !manager.ShutdownInProgress)manager.Shutdown();ResetLobby();
             status="СЕКТОР КРЕСТ · Unity";
             if(!quit)return;
 #if UNITY_EDITOR
@@ -284,14 +304,14 @@ namespace SectorCrest.FullGame
 #endif
         }
         void Panel(bool battle,bool busy){
-            Fill(new Rect(0,0,464,battle?554:650),new Color(.045f,.084f,.12f,.99f));
+            Fill(new Rect(0,0,464,battle?554:650),new Color(.12f,.10f,.075f,.99f));
             Fill(new Rect(0,0,464,3),Mint);
             Line(new Rect(30,18,404,45),"СЕКТОР КРЕСТ",31,Color.white);
-            Line(new Rect(30,65,404,22),battle?(CrestSession.Instance.Campaign?"КАМПАНИЯ":MapName(CrestSession.Instance.MapId.Value).ToUpperInvariant()):"ВЫЖИВАНИЕ     /     1–4 ИГРОКА",14,Mint);
+            Line(new Rect(30,65,404,22),battle?(CrestSession.Instance.Campaign?"КАМПАНИЯ":MapName(CrestSession.Instance.MapId.Value).ToUpperInvariant()):operatorMenu?(maxPreview?"ПРИМЕРКА НАВЫКОВ  /  БОНУСЫ НЕ АКТИВНЫ":"БОЕВЫЕ НАВЫКИ"):"ВЫЖИВАНИЕ     /     1–4 ИГРОКА",14,Mint);
             if(busy){Line(new Rect(30,150,404,50),"Завершение сеанса…",18,LightText);return;}
             if(confirm!=0){
                 Line(new Rect(30,130,404,44),confirm==1?"Выйти в главное меню?":"Закрыть игру?",22,Color.white);
-                if(manager.IsHost)Line(new Rect(30,185,404,50),"Вы хост. Бой завершится для всего отряда.",16,LightText);
+                if(manager.IsHost)Line(new Rect(30,185,404,50),battle?"Вы хост. Бой завершится для всего отряда.":"Лобби будет закрыто для всего отряда.",16,LightText);
                 if(Button(30,262,196,"Отмена",true)){confirm=0;return;}
                 if(Button(238,262,196,"Выйти"))Leave(confirm==2);
                 return;
@@ -302,38 +322,9 @@ namespace SectorCrest.FullGame
                 }
                 if(Button(30,169,404,"В ГЛАВНОЕ МЕНЮ")){confirm=1;return;}
                 if(manager.IsHost)Line(new Rect(30,220,404,48),"При выходе хоста отключатся все игроки.",15,LightText);
-            }else if(manager.IsListening){
-                Line(new Rect(30,125,404,50),"Подключение…",18,LightText);
-                if(Button(30,190,404,"ОТМЕНИТЬ")){Leave(false);return;}
-            }else{
-                for(int i=0;i<3;i++)if(Button(30+i*137,101,130,Levels[i],false,i==difficulty))difficulty=i;
-                Line(new Rect(30,149,404,21),"КАРТА ВЫЖИВАНИЯ",14,Mint);
-                for(int i=0;i<Maps.Length;i++)if(Button(30+i*137,173,130,MapChoices[i],false,i==selectedMap)){
-                    selectedMap=i;PlayerPrefs.SetInt(MapKey,selectedMap);PlayerPrefs.Save();
-                }
-                Line(new Rect(30,214,404,28),MapName(selectedMap)+" · "+MapDescriptions[selectedMap],13,LightText);
-                if(Button(30,249,404,"НАЧАТЬ ВЫЖИВАНИЕ",true)){Host(false);return;}
-                if(Button(30,298,196,"КАМПАНИЯ")){Host(true);return;}
-                continueCampaign=GUI.Toggle(new Rect(242,308,195,26),continueCampaign," С сохранения");
-                GUI.SetNextControlName("HostAddress");
-                ip=GUI.TextField(new Rect(30,352,189,34),ip,64);
-                if(Button(230,349,204,"ПОДКЛЮЧИТЬСЯ")){
-                    if(string.IsNullOrWhiteSpace(ip)){status="Введите IP хоста";return;}
-                    CrestCampaignSave.Pending=null;
-                    var parts=ip.Trim().Split(':');
-                    ushort port=(ushort)CrestData.Load("config/network.json")["port"].I(7777);
-                    if(parts.Length>2 || (parts.Length==2 && (!ushort.TryParse(parts[1],out port)||port==0)) ||
-                        !System.Net.IPAddress.TryParse(parts[0].Trim(),out var address) || address.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork){
-                        status="Введите IPv4 или IPv4:порт";return;
-                    }
-                    manager.NetworkConfig.ConnectionData=fingerprint;
-                    manager.GetComponent<UnityTransport>().SetConnectionData(address.ToString(),port);
-                    status=manager.StartClient()?"Подключение…":"Ошибка запуска клиента";return;
-                }
-                Line(new Rect(30,392,404,44),status=="СЕКТОР КРЕСТ · Unity"?"Введите IP хоста. Карта выбирается хостом.":status,14,LightText);
             }
             int offset=battle?0:96;
-            Fill(new Rect(30,346+offset,404,1),new Color(.2f,.3f,.35f));
+            Fill(new Rect(30,346+offset,404,1),new Color(.39f,.30f,.19f));
             Gain(366+offset,"Звуки",ref sfx);
             Gain(411+offset,"Музыка",ref musicVolume);
             if(Button(30,482+offset,404,"ВЫЙТИ ИЗ ИГРЫ"))confirm=2;

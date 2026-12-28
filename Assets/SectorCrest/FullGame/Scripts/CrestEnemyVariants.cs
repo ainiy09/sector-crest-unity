@@ -52,7 +52,7 @@ namespace SectorCrest.FullGame {
                 agent.Move(d*step);left-=step;yield return null;
             }
             if(Alive && victim && victim.Alive && (victim.transform.position-transform.position).sqrMagnitude<2.8f &&
-                CrestCombat.Visible(transform.position,victim.transform.position,transform))victim.Hurt(8);
+                CrestCombat.Visible(transform.position,victim.transform.position,transform))victim.Hurt(8,attacker:this);
             attackAt=Time.time+.8f;yield return new WaitForSeconds(.24f);busy=false;
         }
         public void BlastPush(Vector3 away,float falloff,bool core){

@@ -11,12 +11,19 @@ namespace SectorCrest.FullGame
     {
         const string ResourceBase="SectorCrest/Industrial/";
         const int LampLimit=192;
-        const int VisibleLampLimit=12;
-        const float CullInterval=.20f;
-        readonly List<Light> practicals=new List<Light>(LampLimit);
-        readonly int[] pick=new int[VisibleLampLimit];
-        readonly float[] ranks=new float[VisibleLampLimit];
-        float nextCull;
+        // Stationary, scene-owned fixture descriptions. They never become Unity Light
+        // components; the old camera-dependent nearest-lamp switching is removed.
+        readonly struct Practical
+        {
+            public readonly Vector3 position; public readonly Color color;
+            public readonly float range,intensity; public readonly bool down;
+            public Practical(Vector3 position,Color color,float range,float intensity,bool down)
+            {this.position=position;this.color=color;this.range=range;this.intensity=intensity;this.down=down;}
+        }
+        readonly List<Practical> practicals=new List<Practical>(LampLimit);
+        readonly List<Mesh> illuminationMeshes=new List<Mesh>();
+        readonly List<GameObject> illuminationObjects=new List<GameObject>();
+        bool illuminationBuilt;
         static CrestIndustrialLook current;
         static readonly Dictionary<(string,int),Material> materials=new Dictionary<(string,int),Material>();
         static readonly Dictionary<string,Material> templates=new Dictionary<string,Material>();
@@ -35,8 +42,9 @@ namespace SectorCrest.FullGame
             End();
             if(!root)return;
             var look=root.gameObject.AddComponent<CrestIndustrialLook>();current=look;look.Capture();
-            // The dark fill still reveals routes; distinct pools of light come from local fixtures.
-            var ambient=mapId==1?new Color(.235f,.30f,.267f):mapId==2?new Color(.238f,.274f,.333f):new Color(.31f,.276f,.235f);
+            // Readable, constant scene fill. No proximity changes or per-camera selection.
+            // Muted map-specific hues are intentionally much closer to neutral than V6.
+            var ambient=mapId==1?new Color(.38f,.42f,.39f):mapId==2?new Color(.38f,.40f,.43f):new Color(.43f,.40f,.37f);
             RenderSettings.ambientMode=AmbientMode.Flat;
             RenderSettings.ambientLight=ambient;RenderSettings.ambientIntensity=1f;RenderSettings.reflectionIntensity=.30f;
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.0048f;
@@ -44,10 +52,11 @@ namespace SectorCrest.FullGame
             foreach(var old in look.previousLights)
             {
                 if(!old.source)continue;
-                old.source.intensity=Mathf.Min(old.intensity,.22f);
-                old.source.color=Color.Lerp(Color.white,ambient,.16f);
-                // Replace the generated scene's bright daylight with a weak moonlight fill; buildings cast shadows.
-                old.source.shadows=LightShadows.Hard;
+                // Keep only a weak, invariant scene-wide fill (no camera-relative shadow cascades).
+                // All actual factory practicals use the static floor mesh below, not realtime lights.
+                old.source.intensity=Mathf.Min(old.intensity,.18f);
+                old.source.color=Color.Lerp(Color.white,ambient,.09f);
+                old.source.shadows=LightShadows.None;
             }
         }
         void Capture()
@@ -71,8 +80,9 @@ namespace SectorCrest.FullGame
             foreach(var old in previousLights)if(old.source)
             {old.source.intensity=old.intensity;old.source.color=old.color;old.source.shadows=old.shadows;}
             previousLights.Clear();
-            foreach(var practical in practicals)if(practical)practical.enabled=false;
-            practicals.Clear();
+            foreach(var g in illuminationObjects)if(g){g.SetActive(false);Object.Destroy(g);}
+            foreach(var mesh in illuminationMeshes)if(mesh)Object.Destroy(mesh);
+            illuminationObjects.Clear();illuminationMeshes.Clear();practicals.Clear();
         }
         public static void End()
         {
@@ -85,51 +95,131 @@ namespace SectorCrest.FullGame
         void OnDisable(){if(current==this)End();}
         void OnDestroy(){if(current==this)End();}
 
-        // All clients build identical stationary lens/housing visuals; only local lighting is culled.
-        // Select local camera's nearby practicals at 5Hz with a modest retention bias. Never request
-        // extra shadow atlas entries and never allocate new arrays/lists during camera movement.
-        void LateUpdate()
+        // A static mesh multiply pass over the real textured floor, generated once.
+        // This is NOT a Unity lightmap bake: it is a bounded, occlusion-tested decorative
+        // light pool. No directional changes, realtime spot/point lights, Update, cameras,
+        // collider, navmesh source or per-frame CPU allocations are involved.
+        public static void Complete()
         {
-            if(current!=this||Time.unscaledTime<nextCull)return;
-            nextCull=Time.unscaledTime+CullInterval;
-            var player=CrestPlayer.Local;
-            var view=player&&player.view&&player.view.isActiveAndEnabled?player.view:Camera.main;
-            if(!view||!view.isActiveAndEnabled)
+            if(!current||current.illuminationBuilt)return;
+            current.illuminationBuilt=true;current.BuildIllumination();
+        }
+        const float PoolStep=1.5f;
+        const int PoolBatchCells=40;
+        sealed class PoolBatch
+        {
+            readonly List<Vector3> vertices=new List<Vector3>();
+            readonly List<Color> colors=new List<Color>();
+            readonly List<int> triangles=new List<int>();
+            public void Add(Vector3 p,Color a,Color b,Color c,Color d)
             {
-                foreach(var practical in practicals)if(practical)practical.enabled=false;
+                int i=vertices.Count;
+                vertices.Add(p);vertices.Add(p+Vector3.right*PoolStep);
+                vertices.Add(p+new Vector3(PoolStep,0f,PoolStep));vertices.Add(p+Vector3.forward*PoolStep);
+                colors.Add(a);colors.Add(b);colors.Add(c);colors.Add(d);
+                triangles.Add(i);triangles.Add(i+2);triangles.Add(i+1);
+                triangles.Add(i);triangles.Add(i+3);triangles.Add(i+2);
+            }
+            public Mesh Build()
+            {
+                var mesh=new Mesh{name="SC static illumination floor",hideFlags=HideFlags.DontSave};
+                if(vertices.Count>65535)mesh.indexFormat=IndexFormat.UInt32;
+                mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetTriangles(triangles,0,true);
+                mesh.RecalculateBounds();mesh.UploadMeshData(true);return mesh;
+            }
+        }
+        static Vector3 SamplePosition(Vector3Int p)=>new Vector3(p.x*PoolStep,p.y,p.z*PoolStep);
+        bool SolidFloor(Vector3 p)
+        {
+            if(CrestMap.IsNearWeatherPortal(p,.15f)||CrestMap.IsNearFissure(p,.4f))return false;
+            if(!Physics.Raycast(p+Vector3.up*.42f,Vector3.down,out var hit,.59f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
+            if(!hit.collider||!hit.collider.transform.IsChildOf(transform))return false;
+            // Do not float over machine tops/ramp meshes, pierce a pit, or light the dark tunnel.
+            return Mathf.Abs(hit.point.y-p.y)<.045f&&hit.normal.y>.985f;
+        }
+        void BuildIllumination()
+        {
+            var material=Resources.Load<Material>(ResourceBase+"StaticPracticalV7");
+            if(!material||!material.shader||!material.shader.isSupported)
+            {
+                Debug.LogWarning("Sector Crest static practical overlay unavailable; constant ambient fill active.");
                 return;
             }
-            CullPracticals(view.transform.position);
-        }
-        void CullPracticals(Vector3 eye)
-        {
-            for(int i=0;i<VisibleLampLimit;i++){pick[i]=-1;ranks[i]=float.PositiveInfinity;}
-            for(int j=0;j<practicals.Count;j++)
+            Physics.SyncTransforms();
+            var floorOk=new Dictionary<Vector3Int,bool>();
+            var energy=new Dictionary<Vector3Int,Color>();
+            // Shared half-step cache avoids re-testing a neighbouring cell's edge.
+            bool HalfFloor(Vector3Int sample)
             {
-                var practical=practicals[j];if(!practical)continue;
-                var position=practical.transform.position;
-                float reach=practical.range+22f,squared=(eye-position).sqrMagnitude;
-                if(squared>reach*reach)continue;
-                float distanceScale=practical.range+6f;
-                float rank=squared/(distanceScale*distanceScale);
-                // Across-slab lights should not displace lights on the player's floor.
-                // Keep both levels available through an ordinary stair opening.
-                if((eye.y< -1.6f&&position.y>.5f)||(eye.y>1f&&position.y< -.3f))rank+=.8f;
-                if(practical.enabled)rank-=.12f;
-                for(int slot=0;slot<VisibleLampLimit;slot++)
+                if(!floorOk.TryGetValue(sample,out bool ok))
+                    floorOk[sample]=ok=SolidFloor(new Vector3(sample.x*PoolStep*.5f,sample.y,sample.z*PoolStep*.5f));
+                return ok;
+            }
+            Vector3Int HalfKey(Vector3Int cell)=>new Vector3Int(cell.x*2,cell.y,cell.z*2);
+            bool Floor(Vector3Int cell)=>HalfFloor(HalfKey(cell));
+            // Exact three factory floor heights; fixtures on other levels cannot leak through a slab.
+            int[] levels={-6,0,5};
+            foreach(var practical in practicals)
+            {
+                foreach(int level in levels)
                 {
-                    if(rank>=ranks[slot])continue;
-                    for(int k=VisibleLampLimit-1;k>slot;k--){pick[k]=pick[k-1];ranks[k]=ranks[k-1];}
-                    pick[slot]=j;ranks[slot]=rank;break;
+                    float lift=practical.position.y-level;
+                    if(lift<.25f||lift>practical.range)continue;
+                    float radius=Mathf.Min(10f,practical.range*.66f);
+                    radius=Mathf.Min(radius,Mathf.Sqrt(Mathf.Max(0f,practical.range*practical.range-lift*lift)));
+                    if(practical.down)radius=Mathf.Min(radius,lift*1.20f);
+                    if(radius<1.6f)continue;
+                    int x0=Mathf.CeilToInt((practical.position.x-radius)/PoolStep),x1=Mathf.FloorToInt((practical.position.x+radius)/PoolStep);
+                    int z0=Mathf.CeilToInt((practical.position.z-radius)/PoolStep),z1=Mathf.FloorToInt((practical.position.z+radius)/PoolStep);
+                    Color hue=Color.Lerp(Color.white,practical.color,.50f);
+                    for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)
+                    {
+                        var key=new Vector3Int(x,level,z);Vector3 p=SamplePosition(key);
+                        float horizontal=(new Vector2(p.x-practical.position.x,p.z-practical.position.z)).sqrMagnitude/(radius*radius);
+                        if(horizontal>=1f)continue;
+                        float falloff=(1f-horizontal)*(1f-horizontal);
+                        float power=Mathf.Clamp(practical.intensity*.44f,.055f,.48f)*falloff;
+                        if(power<.013f||!Floor(key))continue;
+                        Vector3 rayStart=p+Vector3.up*.09f,rayEnd=practical.position-Vector3.up*.08f;
+                        float length=(rayEnd-rayStart).magnitude;
+                        if(Physics.Linecast(rayStart,rayEnd,out var obstacle,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&obstacle.distance<length-.13f)continue;
+                        energy.TryGetValue(key,out var existing);energy[key]=new Color(
+                            Mathf.Min(.62f,existing.r+hue.r*power),Mathf.Min(.62f,existing.g+hue.g*power),Mathf.Min(.62f,existing.b+hue.b*power),1f);
+                    }
                 }
             }
-            for(int j=0;j<practicals.Count;j++)
+            // One non-overlapping cell mesh on each plane: overlapping light pools are summed
+            // and clamped once above rather than stacking transparent meshes and overbrightening.
+            var cells=new HashSet<Vector3Int>();
+            foreach(var key in energy.Keys)
+                for(int dz=-1;dz<=0;dz++)for(int dx=-1;dx<=0;dx++)cells.Add(key+new Vector3Int(dx,0,dz));
+            var batches=new Dictionary<Vector3Int,PoolBatch>();
+            int quads=0;
+            Color Tint(Vector3Int p)=>energy.TryGetValue(p,out var c)?c:new Color(0,0,0,1);
+            foreach(var cell in cells)
             {
-                var practical=practicals[j];if(!practical)continue;
-                bool selected=false;
-                for(int slot=0;slot<VisibleLampLimit;slot++)if(pick[slot]==j){selected=true;break;}
-                if(practical.enabled!=selected)practical.enabled=selected;
+                var b=cell+Vector3Int.right;var c=cell+Vector3Int.right+new Vector3Int(0,0,1);var d=cell+new Vector3Int(0,0,1);
+                if(!Floor(cell)||!Floor(b)||!Floor(c)||!Floor(d))continue;
+                Vector3 p=SamplePosition(cell);
+                // Extra mid-edge and centre probes reject smaller holes and uneven surfaces.
+                var half=HalfKey(cell);
+                if(!HalfFloor(half+new Vector3Int(1,0,0))||!HalfFloor(half+new Vector3Int(2,0,1))||
+                   !HalfFloor(half+new Vector3Int(1,0,2))||!HalfFloor(half+new Vector3Int(0,0,1))||
+                   !HalfFloor(half+new Vector3Int(1,0,1)))continue;
+                var batchKey=new Vector3Int(Mathf.FloorToInt(cell.x/(float)PoolBatchCells),cell.y,Mathf.FloorToInt(cell.z/(float)PoolBatchCells));
+                if(!batches.TryGetValue(batchKey,out var batch)){batch=new PoolBatch();batches.Add(batchKey,batch);}
+                batch.Add(p+Vector3.up*.012f,Tint(cell),Tint(b),Tint(c),Tint(d));quads++;
             }
+            foreach(var pair in batches)
+            {
+                var mesh=pair.Value.Build();illuminationMeshes.Add(mesh);
+                var go=new GameObject("SC static practical floor light");go.transform.SetParent(transform,false);
+                var filter=go.AddComponent<MeshFilter>();filter.sharedMesh=mesh;
+                var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
+                renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
+                illuminationObjects.Add(go);
+            }
+            Debug.Log($"Sector Crest static illumination {CrestMap.MapId}: {practicals.Count} stationary fixtures, {quads} floor cells, {batches.Count} batches, 0 realtime factory lights.");
         }
 
         static string Category(string label,string requested)
@@ -336,25 +426,22 @@ namespace SectorCrest.FullGame
         static float AxisLength(Vector3 axis,Vector3 dims)
         {return Mathf.Abs(axis.x)*dims.x+Mathf.Abs(axis.y)*dims.y+Mathf.Abs(axis.z)*dims.z;}
         public static void Fixture(Vector3 position,int color,float range=10f,float intensity=2.5f,bool downward=true)
-        {Fixture(position,CrestData.Color(color),range,intensity,downward);}
+        {Fixture(position,CrestData.Color(color),range,intensity,downward,true);}
+        public static void Fixture(Vector3 position,int color,float range,float intensity,bool downward,bool showLens)
+        {Fixture(position,CrestData.Color(color),range,intensity,downward,showLens);}
         public static void Fixture(Vector3 position,Color color,float range=10f,float intensity=2.5f,bool downward=true)
+        {Fixture(position,color,range,intensity,downward,true);}
+        public static void Fixture(Vector3 position,Color color,float range,float intensity,bool downward,bool showLens)
         {
             if(!current||current.practicals.Count>=LampLimit)return;
-            var lightObject=new GameObject("SC practical factory light");
-            lightObject.transform.SetParent(current.transform,false);lightObject.transform.position=position;
-            if(downward)lightObject.transform.rotation=Quaternion.Euler(90f,0f,0f);
-            var light=lightObject.AddComponent<Light>();light.type=downward?LightType.Spot:LightType.Point;
             float maxC=Mathf.Max(color.r,Mathf.Max(color.g,color.b)),minC=Mathf.Min(color.r,Mathf.Min(color.g,color.b));
             if(downward&&maxC-minC<.27f&&position.y>-.6f&&!CrestMap.IsNearWeatherPortal(position,2.4f))
             {
                 var theme=CrestMap.MapId==0?new Color(1f,.77f,.52f):CrestMap.MapId==1?new Color(.66f,.92f,.77f):new Color(.73f,.84f,1f);
                 color=Color.Lerp(color,theme,.16f);
             }
-            light.color=color;light.range=Mathf.Clamp(range,2f,26f);light.intensity=Mathf.Clamp(intensity*3.0f,.15f,17f);
-            // Preserve flashlight shadow budget; downward cones and local ranges reduce leakage/intersection.
-            light.shadows=LightShadows.None;light.renderMode=LightRenderMode.Auto;
-            if(downward){light.spotAngle=105f;light.innerSpotAngle=65f;}
-            light.enabled=false;current.practicals.Add(light);current.nextCull=0f;
+            current.practicals.Add(new Practical(position,color,Mathf.Clamp(range,2f,26f),Mathf.Max(0f,intensity),downward));
+            if(!showLens)return; // Keep the static light footprint; never leave an unsupported visible lamp.
             var lens=GameObject.CreatePrimitive(PrimitiveType.Cube);lens.name="SC lamp lens";
             lens.transform.SetParent(current.transform,false);lens.transform.position=position+Vector3.up*.07f;
             lens.transform.localScale=downward?new Vector3(.9f,.09f,.19f):new Vector3(.24f,.24f,.24f);

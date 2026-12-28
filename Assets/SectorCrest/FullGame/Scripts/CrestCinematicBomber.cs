@@ -216,7 +216,7 @@ namespace SectorCrest.FullGame
                 s.dust[i].seed=R()*80;s.dust[i].renderer.enabled=false;
             }
             s.flash.transform.position=at+Vector3.up*.18f;
-            s.flash.range=Mathf.Clamp(s.radius*2.35f,1,24);s.flash.intensity=10;s.flash.enabled=true;
+            s.flash.range=Mathf.Clamp(s.radius*1.9f,1,20);s.flash.intensity=5;s.flash.enabled=true;
             // Keep actual body fragments in CrestCorpsePhysics. These are only liquid, ember and dust.
             for(int i=0;i<44;i++)
             {
@@ -262,9 +262,11 @@ namespace SectorCrest.FullGame
             {
                 var l=s.fire[i];float t=(age-l.delay)/(.54f+i*.014f);
                 if(t<0 || t>=1){l.renderer.enabled=false;continue;}
-                float opacity=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1,t)))*.97f;
+                                float opacity=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1,t)))*.65f;
+                if(CrestPlayer.Local && CrestPlayer.Local.view)
+                    opacity*=Mathf.Lerp(.30f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.1f,5.5f,Vector3.Distance(CrestPlayer.Local.view.transform.position,s.origin))));
                 float expansion=.23f+1.12f*Ease(t);MoveLobe(l,s.origin,r,expansion,.24f*Ease(t),r*.025f*t);
-                Paint(l,Color.Lerp(new Color(1.95f,.95f,.19f),new Color(1.15f,.23f,.028f),t),
+                Paint(l,Color.Lerp(new Color(1.25f,.76f,.19f),new Color(.95f,.23f,.028f),t),
                     opacity,t);
             }
             for(int i=0;i<s.smoke.Length;i++)
@@ -308,7 +310,7 @@ namespace SectorCrest.FullGame
                 l.t.localScale=new Vector3(reach,r*(.27f+.32f*t),reach);
                 Paint(l,i==0?new Color(.56f,.40f,.25f):new Color(.39f,.30f,.23f),Window(t,.09f,.55f)*(.66f-i*.20f),t);
             }
-            s.flash.intensity=10*Mathf.Exp(-age*24);s.flash.enabled=age<.23f && s.flash.intensity>.075f;
+            s.flash.intensity=5*Mathf.Exp(-age*28);s.flash.enabled=age<.23f && s.flash.intensity>.075f;
         }
         void Update()
         {

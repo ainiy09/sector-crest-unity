@@ -21,7 +21,7 @@ namespace SectorCrest.FullGame
         }
         public static void Spawn(CrestPlayer owner,Vector3 at,bool cold,J cfg,float damage)
         {
-            var session=CrestSession.Instance;if(!session || !session.IsServer || !session.IsSpawned)return;
+            var session=CrestSession.Instance;if(!session || !session.IsServer || !session.IsSpawned || !CrestEnemyHazard.Active)return;
             active.RemoveAll(x=>!x);
             // With four players and the separate cooldowns, normal play stays well under this cap.
             if(active.Count>=16)return;
@@ -44,7 +44,7 @@ namespace SectorCrest.FullGame
         }
         void Update()
         {
-            if(!CrestSession.Instance || !CrestSession.Instance.IsServer || !CrestSession.Instance.Ready || Time.time>=end){Destroy(gameObject);return;}
+            if(!CrestEnemyHazard.Active || Time.time>=end){Destroy(gameObject);return;}
             if(Time.time<next)return;next=Time.time+tick;
             foreach(var enemy in new List<CrestEnemy>(CrestEnemy.All))
             {

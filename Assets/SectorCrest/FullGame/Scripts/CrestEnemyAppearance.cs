@@ -90,7 +90,7 @@ namespace SectorCrest.FullGame
             var go=entry!=null?CrestVisualLibrary.Create(entry,motion,key):CrestVisualLibrary.Spawn(key,motion,out entry);procedural=!go;
             if(!go){Debug.LogError("[SC] Missing GLB "+key,this);enabled=false;return;}
             model=go.transform;
-            animationPlayer=go.AddComponent<CrestModelAnimation>();animationPlayer.Bind(entry==null?null:entry.clips);procedural=procedural || !animationPlayer.Available;
+            animationPlayer=go.AddComponent<CrestModelAnimation>();animationPlayer.Bind(entry==null?null:entry.clips);animationPlayer.EnableNaturalTransitions();procedural=procedural || !animationPlayer.Available;
 
             Bounds pose;
             int templateId=entry!=null && entry.prefab?entry.prefab.GetInstanceID():0;
@@ -299,21 +299,57 @@ namespace SectorCrest.FullGame
             if(skin==6 && (action==22||action==20))clip=Auth("SC_DrumSlam")??clip;
             if(skin==7 && action==1)clip=damagedCreature??Auth("SC_PistonMove")??clip;
             if(skin==7 && action==20)clip=Auth("SC_Pulse")??clip;
-            if(skin==8)clip=Auth("SC_Relay"+(action==1?(actor.Phase.Value==2?"MovePhase2":"Move"):action==2?"Melee":action==3?"Hit":action==20?(actor.Phase.Value==2?"DualPulse":"Pulse"):action==21?"Run":action==4||action==5?"Death":actor.Phase.Value==2?"IdlePhase2":"Idle"));
-            if(skin==9)clip=(action==1?damagedCreature:null)??Auth("SC_Brood_"+(action==1?"Run":action==2?"Bite":action==3?"Hit":action==20?"Lunge":action==21?"Run":action==4||action==5?"Death":"Idle"));
-            if(actor.Boss && CrestRoster.Slot(actor.Id)>=10){
+            bool traversal=CrestAuthoredMotion.IsTraversal(action)||action==6||action==7;
+            bool descending=action==CrestAuthoredMotion.ClimbDown||action==CrestAuthoredMotion.LadderDown;
+            if(skin==7 && traversal)
+                clip=Auth(descending?"SC_ClimbDown":"SC_ClimbUp")??clip;
+            if(skin==8)
+            {
+                // A previously unconditional Idle fallback erased the selected climb/phase/slam clip.
+                // Keep the existing action protocol; select the appropriate visual action only.
+                if(traversal)clip=Auth(descending?"SC_ClimbDown":"SC_ClimbUp")??clip??Auth("SC_RelayMove");
+                else
+                {
+                    bool two=actor.Phase.Value==2;
+                    string state=action==1?(two?"MovePhase2":"Move"):action==2?"Melee":action==3?"Hit":
+                        action==20?(two?"DualPulse":"Pulse"):action==21?"Run":action==22?"Cast":
+                        action==CrestAuthoredMotion.PhaseIn||action==CrestAuthoredMotion.PhaseOut?"Transition":
+                        action==4||action==5?"Death":two?"IdlePhase2":"Idle";
+                    clip=Auth("SC_Relay"+state)??clip;
+                }
+            }
+            if(skin==9)
+            {
+                if(traversal)clip=Auth(descending?"SC_ClimbDown":"SC_ClimbUp")??clip??Auth("SC_Brood_Run");
+                else clip=(action==1?damagedCreature:null)??Auth("SC_Brood_"+(action==1?"Run":action==2?"Bite":action==3?"Hit":action==20?"Lunge":action==21?"Run":action==4||action==5?"Death":action==9?"Hatch":"Idle"))??clip;
+            }
+            if(actor.Boss && CrestRoster.Slot(actor.Id)>=10)
+            {
                 bool two=actor.Phase.Value==2;
-                string state=action==CrestAuthoredMotion.PhaseIn?"PhaseTransition":action==4||action==5?"Death":action==3?"Hit":action==1?(two?"MovePhase2":"Move"):
-                    action==20||action==2?(actor.Id=="phantom"?(two?"MultiSpawn":"LayCocoon"):actor.Id=="oracle"?(two?"DualField":"Pull"):(two?"MultiCast":"Cast")):
-                    action==22?"Push":two?"IdlePhase2":"Idle";
-                clip=animationPlayer.Match(state)??animationPlayer.Match("Idle");
+                if(traversal)
+                {
+                    // New bosses already have climbing/clearance poses in their own GLBs.
+                    // Do not select Idle while the server is moving the actor through a traversal.
+                    clip=Auth(actor.Id=="oracle"?(descending?"SC_ClearanceDown":"SC_ClearanceUp"):
+                        (descending?"SC_ClimbDown":"SC_ClimbUp"))??clip??animationPlayer.Match("Move");
+                }
+                else
+                {
+                    string ability=actor.Id=="phantom"?(two?"MultiSpawn":"LayCocoon"):actor.Id=="oracle"?(two?"DualField":"Pull"):(two?"MultiCast":"Cast");
+                    string state=action==CrestAuthoredMotion.PhaseIn||action==CrestAuthoredMotion.PhaseOut?"PhaseTransition":
+                        action==4||action==5?"Death":action==3?"Hit":action==1?(two?"MovePhase2":"Move"):
+                        action==20?ability:action==22?"Push":action==2?"Melee":two?"IdlePhase2":"Idle";
+                    // These bosses previously reused their spell/deploy animation as ordinary melee.
+                    clip=animationPlayer.Exact(state)??(action==2?animationPlayer.Exact(ability):null)??animationPlayer.Match(state)??clip??animationPlayer.Match("Idle");
+                }
             }
             bool restart=!loop;
             float seconds=AuthoredSeconds(loop);
             // A looping gait retains its current phase until its actual clip changes.
             string previous=animationPlayer.Playing;
             bool played=animationPlayer.Play(clip,loop,seconds,restart);
-            if(played && action==1 && previous!=clip && crawl==null && !authoredFall)animationPlayer.SetCycle(Seed*.618034f);
+            if(played && action==1 && previous!=clip && crawl==null && !authoredFall && !animationPlayer.KeptCycleOnPlay)
+                animationPlayer.SetCycle(Seed*.618034f);
             if(played)SeekNetwork(loop,seconds);
             if(played && action==0 && crawl!=null)animationPlayer.Hold();
             if(action!=0 && action!=1)animationPlayer.SetEvaluationInterval(0);
@@ -369,7 +405,7 @@ namespace SectorCrest.FullGame
             }
             if(actor.Crawling && actor.Alive && CrestAuthoredMotion.Humanoid(actor) && !IsAuthoredCrawl && !AuthPlaying)Crawl(age);
             LivingPose();ApplyTraversalContact();ApplyHit();
-            ApplyStavenPose();RecordBones();
+            ApplyStavenPose();TumblePose();RecordBones();
             // Hook chain uses the completed animated/IK pose, not last frame's hand socket.
             if(actor && actor.IsSpawned)actor.KitFrame();
             if(ghostRenderers.Count>0)

@@ -108,11 +108,9 @@ namespace SectorCrest.FullGame
             float y=position.y;var xz=new Vector2(position.x,position.z);
             bool exists=false;
             foreach(var slab in Floors(y))if(slab.Contains(xz)){exists=true;break;}
-            if(!exists||IsNearWeatherPortal(position,2.1f))return false;
+            if(!exists||IsNearWeatherPortal(position,2.1f)||IsNearFissure(position,.85f))return false;
             if(y>=-2&&y<2)
             {
-                foreach(var fissure in pendingFissures)
-                    if(Inflate(FissureRect(fissure.x,fissure.y),.85f).Contains(xz))return false;
                 foreach(var rise in Rises)if(Inflate(rise,.45f).Contains(xz))return false;
             }
             if(y< -2)

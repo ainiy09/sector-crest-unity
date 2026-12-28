@@ -32,6 +32,7 @@ namespace SectorCrest.FullGame
         [Serializable] class DressingCollider
         {
             public string name;public Vector3 p,s;public Quaternion rot;public int shape;
+            public bool support; // exact authored solid surface, never a navigation island
         }
         [Serializable] sealed class DressingPart : DressingCollider
         {
@@ -74,9 +75,9 @@ namespace SectorCrest.FullGame
             readonly List<Vector3> normals=new List<Vector3>();
             readonly List<Vector2> uv=new List<Vector2>();
             readonly List<int> triangles=new List<int>();
-            readonly float period;
+            readonly float period;readonly int cylinderSides;
             Vector2 uvPhase;
-            public DressingBatch(float period){this.period=period;}
+            public DressingBatch(float period,int cylinderSides=0){this.period=period;this.cylinderSides=cylinderSides;}
             void Face(Vector3[] q,Vector3[] n,Vector2[] tex,Vector3 p,Quaternion rotation)
             {
                 int start=vertices.Count;
@@ -109,7 +110,7 @@ namespace SectorCrest.FullGame
             }
             void CylinderGeometry(Vector3 at,Vector3 size,Quaternion rotation)
             {
-                int count=size.x>1f||size.z>1f?20:12;
+                int count=cylinderSides>0?cylinderSides:(size.x>1f||size.z>1f?20:12);
                 float rx=size.x*.5f,rz=size.z*.5f,h=size.y*.5f,circ=Mathf.PI*(rx+rz);
                 for(int i=0;i<count;i++)
                 {
@@ -167,25 +168,31 @@ namespace SectorCrest.FullGame
                 if(!batches.TryGetValue(key,out var batch)){batch=new DressingBatch(DressingPeriod(cat));batches.Add(key,batch);}
                 batch.Add(p,cat=="Tread"||cat.StartsWith("Floor",StringComparison.Ordinal)||cat.StartsWith("Wall",StringComparison.Ordinal)||cat.StartsWith("Steel",StringComparison.Ordinal));parts++;
             }
-            // One reusable unit cylinder for the handful of large round industrial collision volumes.
-            Mesh round=null;
+            // Match the visible cylinder's tessellation (20 sides on large tanks, 12 on small
+            // parts). Previously every unit collision mesh had only 12 sides, so large tank
+            // silhouettes could be penetrated by several centimetres near the missing edges.
+            Mesh roundSmall=null,roundLarge=null;
+            Mesh Round(int sides)
+            {
+                var unit=new DressingBatch(1,sides);
+                unit.Add(new DressingCollider{shape=1,p=Vector3.zero,s=Vector3.one,rot=Quaternion.identity});
+                return owner.Own(unit.Build("Factory cylinder collider "+sides,false));
+            }
             void Collision(DressingCollider p)
             {
                 if(p==null||p.s.x<=.001f||p.s.y<=.001f||p.s.z<=.001f)return;
                 var go=new GameObject("Equipment collision: "+p.name);go.transform.SetParent(geo,false);go.transform.SetPositionAndRotation(p.p,p.rot);
                 if(p.shape==1)
                 {
-                    if(!round)
-                    {
-                        var unit=new DressingBatch(1);
-                        unit.Add(new DressingCollider{shape=1,p=Vector3.zero,s=Vector3.one,rot=Quaternion.identity});
-                        round=owner.Own(unit.Build("Factory cylinder collider",false));
-                    }
-                    go.transform.localScale=p.s;go.AddComponent<MeshCollider>().sharedMesh=round;
+                    bool large=p.s.x>1f||p.s.z>1f;
+                    if(large&&!roundLarge)roundLarge=Round(20);
+                    if(!large&&!roundSmall)roundSmall=Round(12);
+                    go.transform.localScale=p.s;
+                    go.AddComponent<MeshCollider>().sharedMesh=large?roundLarge:roundSmall;
                 }
                 else go.AddComponent<BoxCollider>().size=p.s;
                 // Top surfaces on tall equipment are not standalone navigation islands.
-                if(p.s.y>2.6f)Unwalkable(go);
+                if(p.support||p.s.y>2.6f)Unwalkable(go);
                 logical++;
             }
             if(plan.modules!=null)foreach(var module in plan.modules)
@@ -196,7 +203,15 @@ namespace SectorCrest.FullGame
                 if(module.colliders!=null)foreach(var collider in module.colliders)Collision(collider);
                 accepted++;
             }
-            if(plan.fixedParts!=null)foreach(var part in plan.fixedParts)if(part!=null)Register(part,part.p);
+            if(plan.fixedParts!=null)foreach(var part in plan.fixedParts)
+            {
+                if(part==null)continue;
+                // A painted dash is visual only, but cannot bridge the relocated floor fissure.
+                if(resource=="DressingOutdoorV3"&&part.name=="Road broken centre line"&&
+                   IsNearFissure(part.p,Mathf.Max(part.s.x,part.s.z)*.5f))continue;
+                Register(part,part.p);
+                if(part.support)Collision(part);
+            }
             foreach(var item in batches)
             {
                 var key=item.Key;

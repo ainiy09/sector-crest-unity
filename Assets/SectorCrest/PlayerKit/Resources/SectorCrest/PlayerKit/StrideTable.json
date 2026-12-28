@@ -1,0 +1,69 @@
+{
+  "strides": [
+    {
+      "clip": "WalkForward",
+      "distance": 1.62,
+      "stance": 0.55
+    },
+    {
+      "clip": "WalkBackward",
+      "distance": 1.12,
+      "stance": 0.55
+    },
+    {
+      "clip": "StrafeLeft",
+      "distance": 1.18,
+      "stance": 0.54
+    },
+    {
+      "clip": "StrafeRight",
+      "distance": 1.18,
+      "stance": 0.54
+    },
+    {
+      "clip": "RunForward",
+      "distance": 2.04,
+      "stance": 0.43
+    },
+    {
+      "clip": "RunBackward",
+      "distance": 1.45,
+      "stance": 0.49
+    },
+    {
+      "clip": "RunLeft",
+      "distance": 1.98,
+      "stance": 0.43
+    },
+    {
+      "clip": "RunRight",
+      "distance": 1.98,
+      "stance": 0.43
+    },
+    {
+      "clip": "Sprint",
+      "distance": 2.9,
+      "stance": 0.32
+    },
+    {
+      "clip": "CrouchForward",
+      "distance": 1.16,
+      "stance": 0.66
+    },
+    {
+      "clip": "CrouchBackward",
+      "distance": 1.08,
+      "stance": 0.66
+    },
+    {
+      "clip": "CrouchLeft",
+      "distance": 0.74,
+      "stance": 0.55
+    },
+    {
+      "clip": "CrouchRight",
+      "distance": 0.74,
+      "stance": 0.55
+    }
+  ]
+}

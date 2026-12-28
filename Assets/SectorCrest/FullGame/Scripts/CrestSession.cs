@@ -11,6 +11,12 @@ namespace SectorCrest.FullGame
         // Server initializes this before NetworkObject.Spawn. Initial synchronization sends it to
         // new and late-joining clients before OnNetworkSpawn, so they build the same geometry once.
         public NetworkVariable<int> MapId=new NetworkVariable<int>(0,NetworkVariableReadPermission.Everyone,NetworkVariableWritePermission.Server);
+        // V8 map-specific state is server-authored and automatically seeded for late joiners.
+        // Doors: 4 bytes, 0=open/ready; 1..100=closed durability; 255=breached.
+        public NetworkVariable<int> V8Doors=new NetworkVariable<int>(0),V8Hazard=new NetworkVariable<int>(0);
+        public NetworkVariable<float> V8HazardUntil=new NetworkVariable<float>(0);
+        internal CrestV8Mechanics MapMechanics {get;private set;}
+        float v8RouteRefreshAt;
         public NetworkVariable<float> Clock=new NetworkVariable<float>(0),Hold=new NetworkVariable<float>(0),SirenUntil=new NetworkVariable<float>(0),SirenCooldown=new NetworkVariable<float>(0);
         public static Vector3 Siren=>CrestMap.Beacon;
         public bool SirenActive=>!Campaign && SirenUntil.Value>Clock.Value;
@@ -20,8 +26,9 @@ namespace SectorCrest.FullGame
         public J Difficulty=>CrestData.Load("config/modes/difficulties.json")[DifficultyIndex.Value==0?"easy":DifficultyIndex.Value==2?"hard":"normal"];
         public J Plan=>CrestData.Load("config/modes/campaign.json")[Mission.Value];
         
-        float nextSpawn,nextLoot,nextUpgrade,breakUntil,clockAt,startTime;int patrolSpawned,shovnikCycle;bool bossSpawned;
+        float nextSpawn,nextLoot,nextUpgrade,breakUntil,clockAt,startTime;int patrolSpawned,shovnikCycle,replacementCredits,bossEscortRemaining,bossEscortSpawned;bool bossSpawned;
         
+        readonly Dictionary<CrestEnemy,Vector3> upgradeGuards=new Dictionary<CrestEnemy,Vector3>();
         readonly Dictionary<int,GameObject> visuals=new Dictionary<int,GameObject>();readonly Dictionary<int,int> visualStates=new Dictionary<int,int>();
         public override void OnNetworkSpawn()
         {
@@ -47,13 +54,16 @@ namespace SectorCrest.FullGame
         public override void OnNetworkDespawn(){Mission.OnValueChanged-=MissionChanged;if(Instance==this)Instance=null;if(CrestMap.Root){CrestMap.Root.SetActive(false);Destroy(CrestMap.Root);}}
         void MissionChanged(int oldValue,int newValue){BuildLevel();}
         void BuildLevel()
-        {Ready=false;visuals.Clear();visualStates.Clear();CrestMap.Build(Campaign,Mission.Value,IsServer,Campaign?0:Mathf.Clamp(MapId.Value,0,2));
-            gateCache.Clear();lastGate=-1;spawnTurn=0;CrestVisualLibrary.BeginStock();CrestBurst.Prepare();
+        {Ready=false;visuals.Clear();visualStates.Clear();upgradeGuards.Clear();CrestMap.Build(Campaign,Mission.Value,IsServer,Campaign?0:Mathf.Clamp(MapId.Value,0,2));
+            MapMechanics=CrestV8Mechanics.Build(Campaign?null:CrestMap.ActiveV8,CrestMap.Root?CrestMap.Root.transform:null,IsServer);
+            if(MapMechanics)MapMechanics.Apply(this,false);
+            v8RouteRefreshAt=0;
+            gateCache.Clear();lastGateAt.Clear();spawnTurn=0;CrestVisualLibrary.BeginStock();CrestBurst.Prepare();
             if(IsServer && !Campaign)CrestEnemy.BuildAir();
             Ready=true;}
         void Begin()
         {
-            queuedKind=-1;Spawned.Value=0;Task.Value=0;Hold.Value=0;patrolSpawned=0;bossSpawned=false;nextSpawn=Time.time+1;
+            queuedKind=-1;replacementCredits=0;bossEscortRemaining=0;bossEscortSpawned=0;Spawned.Value=0;Task.Value=0;Hold.Value=0;patrolSpawned=0;bossSpawned=false;nextSpawn=Time.time+1;
             Phase.Value=Campaign?5:1;
             Total.Value=Mathf.RoundToInt((Campaign?Plan["patrol"].F(8):CrestData.Load("config/modes/waves.json")[Wave.Value]["count"].F(36))*Difficulty["count"].F(1));
             if(Campaign || Wave.Value==0)foreach(var p in CrestPlayer.All)if(p.IsSpawned)p.TeleportRpc(CrestMap.Start+Vector3.right*(p.OwnerClientId%4)*1.1f);
@@ -65,24 +75,95 @@ namespace SectorCrest.FullGame
             stockFrame=Time.frameCount+3;
             CrestVisualLibrary.WarmOne();
         }
+        public int AliveLimit=>Mathf.Clamp(CrestData.Load("config/network.json")["maxAlive"].I(100),8,100);
         int AliveCount(){int n=0;foreach(var e in CrestEnemy.All)if(e && e.Alive)n++;return n;}
+        void RefreshV8Mechanics()
+        {
+            if(!MapMechanics)return;
+            if(MapMechanics.Apply(this)&&IsServer)
+            {
+                // Invalidate immediately and once more after Unity has processed the
+                // asynchronous carve. No level-wide NavMesh rebake is performed.
+                Physics.SyncTransforms();gateCache.Clear();v8RouteRefreshAt=Time.time+.25f;
+            }
+            if(IsServer&&v8RouteRefreshAt>0&&Time.time>=v8RouteRefreshAt)
+            {
+                v8RouteRefreshAt=0;gateCache.Clear();CrestEnemy.BuildAir();
+            }
+        }
+        internal void OnEnemyKilled()
+        {
+            if(!IsServer||!Ready||Campaign||CrestPhysicsLab.Current||CrestAILab.Current||Phase.Value!=1||Spawned.Value>=Total.Value)return;
+            replacementCredits=Mathf.Min(Total.Value-Spawned.Value,replacementCredits+1);
+            // Wake the spawner on the next update, not at the next periodic interval.
+            nextSpawn=Time.time;
+        }
+        // Once the current batch has finished spawning, remaining mimics must not hide indefinitely.
+        internal bool LastMimicsOnly()
+        {
+            if(!IsServer || !Ready || CrestPhysicsLab.Current)return false;
+            if(!CrestAILab.Current)
+            {
+                if(Phase.Value==1 || Phase.Value==6){if(Spawned.Value<Total.Value)return false;}
+                else if(Campaign && Phase.Value==5){if(patrolSpawned<Plan["patrol"].I(8))return false;}
+                else if(Phase.Value!=2)return false;
+            }
+            bool any=false;
+            foreach(var e in CrestEnemy.All)
+            {
+                if(!e || !e.Alive)continue;
+                if(!e.Id.StartsWith("mimic",System.StringComparison.Ordinal))return false;
+                any=true;
+            }
+            return any;
+        }
         void Update()
         {
-            if(CrestPhysicsLab.Current || !IsSpawned || !Ready)return;ShowLoot();if(!IsServer || CrestAILab.Current)return;
+            if(CrestPhysicsLab.Current || !IsSpawned || !Ready)return;ShowLoot();
+            if(!IsServer || CrestAILab.Current){RefreshV8Mechanics();return;}
             if(Time.time>=clockAt){Clock.Value=Time.time-startTime;clockAt=Time.time+0.2f;}
-            if(Phase.Value==4)return;
+            if(CrestClassLab.Active&&!Campaign){
+                if(CrestPlayer.All.Exists(p=>p&&p.IsSpawned)){Phase.Value=1;Hold.Value=0;}
+                if(MapMechanics)MapMechanics.TickServer(this);RefreshV8Mechanics();return;
+            }
+            // The final phase is observed by map mechanics as well as Field.
+            if(Phase.Value==4 || Phase.Value==9)
+            {
+                if(MapMechanics)MapMechanics.TickServer(this);
+                RefreshV8Mechanics();
+                return;
+            }
+            if(MapMechanics)MapMechanics.TickServer(this);
+            if(!Campaign && Phase.Value!=3 && Phase.Value!=8 && CrestPlayer.All.Exists(p=>p && p.IsSpawned) &&
+                !CrestPlayer.All.Exists(p=>p && (p.Alive||p.TalentPendingSoloRevive||p.TalentPendingUltRevive))){
+                Phase.Value=9;
+                Hold.Value=0;
+                // A toxic room may cause the last death in this tick. Clear its state
+                // and restore shutters before returning, not on the next combat tick.
+                if(MapMechanics)MapMechanics.TickServer(this);
+                RefreshV8Mechanics();
+                return;
+            }
+            RefreshV8Mechanics();
             if(!Campaign && (Phase.Value==8 || Phase.Value==3)){
                 int left=Mathf.Max(0,Mathf.CeilToInt(breakUntil-Time.time));
                 if(Hold.Value!=left)Hold.Value=left;
-                if(left>0)return;
+                CollectLoot();if(left>0)return;
                 if(Phase.Value==3){Wave.Value++;Begin();FillLoot();}
                 else Phase.Value=1;
+                foreach(var member in CrestPlayer.All){if(member && member.IsSpawned && !member.Alive)member.Stand(true);}
                 nextSpawn=Time.time;
             }
             if(Time.time>=nextLoot){FillLoot();nextLoot=Time.time+30;}
             if(!Campaign && Time.time>=nextUpgrade){SpawnUpgrade();nextUpgrade=Time.time+Random.Range(55,80);}
             CollectLoot();
-            int alive=AliveCount(),cap=Mathf.Clamp(CrestData.Load("config/network.json")["maxAlive"].I(40),8,120);
+            int alive=AliveCount(),cap=AliveLimit;
+            if(!Campaign && Phase.Value==1 && Spawned.Value>=Total.Value && upgradeGuards.Count>0)
+            {
+                bool other=false;
+                foreach(var e in CrestEnemy.All)if(e && e.Alive && !upgradeGuards.ContainsKey(e) && !e.Id.StartsWith("mimic",System.StringComparison.Ordinal)){other=true;break;}
+                if(!other)upgradeGuards.Clear(); // Never leave the last wave enemies waiting at an unclaimed bonus.
+            }
             if(Campaign)
             {
                 if(Phase.Value==5 && patrolSpawned<Plan["patrol"].I(8) && Time.time>=nextSpawn && alive<cap){SpawnRegular();patrolSpawned++;nextSpawn=Time.time+0.45f;}
@@ -102,27 +183,53 @@ namespace SectorCrest.FullGame
             var wave=CrestData.Load("config/modes/waves.json")[Wave.Value];
             if(Phase.Value==1)
             {
-                if(Spawned.Value<Total.Value && alive<cap && Time.time>=nextSpawn){if(!SpawnRegular()){nextSpawn=Time.time+.12f;return;}Spawned.Value++;nextSpawn=Time.time+wave["delay"].F(0.68f)*Random.Range(0.85f,1.15f);}
-                if(Spawned.Value>=Total.Value && alive==0){if(Time.time>=bossRetry){if(SpawnBoss(wave["boss"].S()))Phase.Value=2;else bossRetry=Time.time+.15f;}}
+                if(Spawned.Value<Total.Value && alive<cap && Time.time>=nextSpawn){if(!SpawnRegular()){nextSpawn=Time.time+.12f;return;}Spawned.Value++;if(replacementCredits>0)replacementCredits--;nextSpawn=replacementCredits>0?Time.time:Time.time+wave["delay"].F(0.68f)*Random.Range(0.85f,1.15f);}
+                if(Spawned.Value>=Total.Value && alive==0){if(Time.time>=bossRetry){if(SpawnBoss(wave["boss"].S())){Phase.Value=2;int bossKind=System.Array.IndexOf(CrestData.MobIds,wave["boss"].S());bossEscortRemaining=bossKind>=CrestData.MobCount&&CrestRoster.Has(wave["boss"].S())?40:0;bossEscortSpawned=0;nextSpawn=Time.time;}else bossRetry=Time.time+.15f;}}
+            }
+            else if(Phase.Value==2 && (bossEscortRemaining>0 || bossEscortSpawned>0))
+            {
+                bool mainBossAlive=false;
+                foreach(var e in CrestEnemy.All)if(e && e.Alive && e.MainBoss.Value){mainBossAlive=true;break;}
+                if(!mainBossAlive){bossEscortRemaining=0;bossEscortSpawned=0;queuedKind=-1;return;}
+                float refillDelay=wave["bossEscortRespawnDelay"].F(3f);
+                if(Time.time>=nextSpawn)
+                {
+                    if(bossEscortRemaining>0 && alive<cap)
+                    {
+                        // The first forty form the boss entrance group.
+                        if(SpawnRegular(bossEscortSpawned)){bossEscortSpawned++;bossEscortRemaining--;nextSpawn=Time.time+(bossEscortRemaining>0?0:refillDelay);}
+                        else nextSpawn=Time.time+.12f;
+                    }
+                    else if(bossEscortRemaining==0)
+                    {
+                        // While a real boss lives, gradually replace fallen escorts; never exceed the global cap.
+                        if(alive<Mathf.Min(cap,41))
+                        {if(SpawnRegular(bossEscortSpawned,true)){bossEscortSpawned++;nextSpawn=Time.time+refillDelay;}else nextSpawn=Time.time+.12f;}
+                        else nextSpawn=Time.time+refillDelay;
+                    }
+                }
             }
             else if(Phase.Value==2 && alive==0)
             {
+                foreach(var member in CrestPlayer.All)if(member && member.IsSpawned)member.WavePay(Wave.Value+1);
                 if(Wave.Value>=CrestData.Load("config/modes/waves.json").Items.Count-1){Phase.Value=4;return;}
-                Phase.Value=3;Hold.Value=8;breakUntil=Time.time+8;foreach(var p in CrestPlayer.All)if(p.Alive){p.HP.Value=Mathf.Min(p.MaxHP,p.HP.Value+20);p.Armor.Value=Mathf.Min(p.MaxArmor,p.Armor.Value+15);p.Reserves[p.Selected.Value]=Mathf.Min(p.Gun["reserve"].I()*2,p.Reserves[p.Selected.Value]+p.Capacity(p.Selected.Value)*3);}
+                Phase.Value=3;Hold.Value=25;breakUntil=Time.time+25;foreach(var p in CrestPlayer.All)if(p.Alive){p.HP.Value=Mathf.Min(p.MaxHP,p.HP.Value+20);p.Armor.Value=Mathf.Min(p.MaxArmor,p.Armor.Value+15);p.Reserves[p.Selected.Value]=Mathf.Min(p.Gun["reserve"].I()*2,p.Reserves[p.Selected.Value]+p.Capacity(p.Selected.Value)*3);}
             }
 
         }
         public void Interact(CrestPlayer player)
         {
-            if(!IsServer || !player.Alive)return;
+            if(!IsServer || !player.Alive || Phase.Value==4 || Phase.Value==9)return;
             if(!Campaign)
             {
-                if(Vector3.Distance(player.transform.position,Siren)<2 && Clock.Value>=SirenCooldown.Value){SirenUntil.Value=Clock.Value+12;SirenCooldown.Value=Clock.Value+42;Effect(3,Siren,Vector3.zero,0xff8844,1,6);}
+                if(player.TryFieldRevive())return;
+                if(!CrestAILab.Current&&MapMechanics&&MapMechanics.Interact(this,player)){player.MotionInteractRpc();RefreshV8Mechanics();return;}
+                if(Vector3.Distance(player.transform.position,Siren)<2 && Clock.Value>=SirenCooldown.Value){SirenUntil.Value=Clock.Value+12;SirenCooldown.Value=Clock.Value+42;player.MotionInteractRpc();Effect(3,Siren,Vector3.zero,0xff8844,1,6);}
                 
                 return;
             }
             if(Phase.Value==5 && Task.Value<CrestMap.Terminals.Count && Vector3.Distance(player.transform.position,CrestMap.Terminals[Task.Value])<2.8f)
-            {Phase.Value=6;Spawned.Value=0;Total.Value=Mathf.RoundToInt(Plan["counts"][Task.Value].F(20)*Difficulty["count"].F(1));Hold.Value=Plan["tasks"][Task.Value]["hold"].F();nextSpawn=Time.time+0.2f;FillLoot();CrestCampaignSave.Write(this);}
+            {player.MotionInteractRpc();Phase.Value=6;Spawned.Value=0;Total.Value=Mathf.RoundToInt(Plan["counts"][Task.Value].F(20)*Difficulty["count"].F(1));Hold.Value=Plan["tasks"][Task.Value]["hold"].F();nextSpawn=Time.time+0.2f;FillLoot();CrestCampaignSave.Write(this);}
             else if(Phase.Value==7 && Vector3.Distance(player.transform.position,CrestMap.Exit)<3)
             {
                 foreach(var reward in Plan["rewards"].Items)foreach(var p in CrestPlayer.All)if(p.Alive)p.Collect(4,reward.I());
@@ -135,9 +242,9 @@ namespace SectorCrest.FullGame
         void AdvanceTask()
         {Task.Value++;Phase.Value=Task.Value>=CrestMap.Terminals.Count?7:5;Hold.Value=0;foreach(var p in CrestPlayer.All)if(p.Alive){p.HP.Value=Mathf.Min(p.MaxHP,p.HP.Value+15);p.Reserves[p.Selected.Value]=Mathf.Min(p.Gun["reserve"].I()*2,p.Reserves[p.Selected.Value]+p.Capacity(p.Selected.Value)*2);}CrestCampaignSave.Write(this);}
         int CountKind(int kind){int count=0;foreach(var e in CrestEnemy.All)if(e.Alive && e.Kind.Value==kind)count++;return count;}
-        int ChooseKind()
+        int ChooseKind(int slotOffset=0)
         {
-            int level=Campaign?Mission.Value:Wave.Value,slot=Spawned.Value+patrolSpawned+1;
+            int level=Campaign?Mission.Value:Wave.Value,slot=Spawned.Value+patrolSpawned+1+slotOffset;
             if(level>=2 && slot%17==0){string[] healerIds={"healer","healer-bug","healer-beam"};return System.Array.IndexOf(CrestData.MobIds,healerIds[shovnikCycle++%3]);}
             if((slot==7 || slot==19 || slot>19 && slot%14==7) && CountKind(System.Array.IndexOf(CrestData.MobIds,"biohead"))<2)return System.Array.IndexOf(CrestData.MobIds,"biohead");
             var pool=CrestData.Load("config/modes/mob-pools.json")[Mathf.Min(level,2)].Items;
@@ -151,8 +258,15 @@ namespace SectorCrest.FullGame
                 int cap=CrestData.Enemy(index)["maxAlive"].I(CrestData.Enemy(index)["special"].B()?2:1000);if(CountKind(index)<cap)return index;
             }return 0;
         }
-        float bossRetry;int spawnTurn,lastGate=-1;
-        readonly List<int> gates=new List<int>();
+        float bossRetry;int spawnTurn;
+        struct GateCandidate
+        {
+            public int index;
+            public CrestPlayer target;
+            public float bias,lowerBound;
+        }
+        readonly List<GateCandidate> gates=new List<GateCandidate>();
+        readonly Dictionary<int,float> lastGateAt=new Dictionary<int,float>();
         readonly List<CrestPlayer> group=new List<CrestPlayer>();
         readonly Vector3[] corners=new Vector3[96];
         UnityEngine.AI.NavMeshPath probe;
@@ -166,10 +280,12 @@ namespace SectorCrest.FullGame
         {
             if(probe==null)probe=new UnityEngine.AI.NavMeshPath();
             if(!UnityEngine.AI.NavMesh.SamplePosition(gate-Vector3.up,out var a,1, -1) ||
+               Mathf.Abs(a.position.y-(gate.y-1f))>.35f ||
                !UnityEngine.AI.NavMesh.SamplePosition(aim-Vector3.up,out var b,2,-1) ||
                !UnityEngine.AI.NavMesh.CalculatePath(a.position,b.position,-1,probe) ||
                probe.status!=UnityEngine.AI.NavMeshPathStatus.PathComplete)return float.PositiveInfinity;
             int n=probe.GetCornersNonAlloc(corners);
+            if(n<2)return float.PositiveInfinity;
             float length=0;
             var routeCorners=n<corners.Length?corners:probe.corners;
             if(routeCorners!=corners)n=routeCorners.Length;
@@ -204,12 +320,36 @@ namespace SectorCrest.FullGame
             return true;
         }
         struct RouteSample {public Vector3 goal;public float expires,length;}
-        readonly Dictionary<int,RouteSample> gateCache=new Dictionary<int,RouteSample>();
-        float GateDistance(int index,Vector3 aim){
-            if(gateCache.TryGetValue(index,out var v) && v.expires>Time.time && (aim-v.goal).sqrMagnitude<9)return v.length;
+        // Route caches are local to the server and to the particular living target.
+        // Never reuse another player's path just because they occupy a nearby room.
+        readonly Dictionary<(int,ulong),RouteSample> gateCache=new Dictionary<(int,ulong),RouteSample>();
+        float GateDistance(int index,CrestPlayer target,out bool computed)
+        {
+            Vector3 aim=target.transform.position;
+            var key=(index,target.OwnerClientId);
+            if(gateCache.TryGetValue(key,out var v) && v.expires>Time.time &&
+               Mathf.Abs(aim.y-v.goal.y)<.65f && (aim-v.goal).sqrMagnitude<1.44f)
+            {
+                computed=false;return v.length;
+            }
+            computed=true;
             float d=WalkDistance(CrestMap.Spawns[index],aim);
-            gateCache[index]=new RouteSample{goal=aim,length=d,expires=Time.time+1.6f};
+            gateCache[key]=new RouteSample{goal=aim,length=d,expires=Time.time+(float.IsInfinity(d)?1.8f:1.15f)};
             return d;
+        }
+        // The soft distance ceiling penalizes a long hike, never prevents a safe fallback.
+        // Early waves prioritize nearby entrances; dense later waves spread across more routes.
+        static float RouteCost(float length,float nearLimit,float spread)
+            =>length*Mathf.Lerp(1f,.72f,spread)+Mathf.Max(0,length-nearLimit)*Mathf.Lerp(.9f,.42f,spread);
+        CrestPlayer NearestGateTarget(Vector3 point,out float distance)
+        {
+            CrestPlayer best=null;float nearest=float.PositiveInfinity;
+            foreach(var player in group)
+            {
+                float d=(point-player.transform.position).sqrMagnitude;
+                if(d<nearest){nearest=d;best=player;}
+            }
+            distance=Mathf.Sqrt(nearest);return best;
         }
         Vector3 SpawnPoint(bool boss,int kind)
         {
@@ -218,6 +358,9 @@ namespace SectorCrest.FullGame
             foreach(var player in CrestPlayer.All)if(player && player.Alive)group.Add(player);
             if(points.Count==0)return Vector3.positiveInfinity;
             if(group.Count==0){
+                // During a survival round, wait rather than accumulate a remote invisible horde
+                // while all players are down. Manual lab and campaign keep their prior behavior.
+                if(!Campaign && !CrestAILab.Current)return Vector3.positiveInfinity;
                 if(!Campaign && (boss || CrestData.MobIds[kind]=="biohead")){
                     foreach(var pos in points)if(CrestMap.BossSpawnAllowed(pos))return pos;
                     return Vector3.positiveInfinity;
@@ -229,21 +372,61 @@ namespace SectorCrest.FullGame
                 foreach(var pos in points){float d=Closest(pos);if(d>best){best=d;far=pos;}}
                 return far;
             }
-            Vector3 aim=group[spawnTurn++%group.Count].transform.position;
+            // Stable co-op rotation. Only an accepted entrance consumes a turn.
+            group.Sort((a,b)=>a.OwnerClientId.CompareTo(b.OwnerClientId));
+            CrestPlayer preferred=group[spawnTurn%group.Count];
+            Vector3 preferredAim=preferred.transform.position;
             bool wing=CrestData.MobIds[kind]=="biohead";
             float height=wing?3.5f:CrestData.Enemy(kind)["height"].F(1.9f)+.22f;
             float width=wing?1.6f:Mathf.Max(.73f,height*.4f);
-            if(boss && Closest(CrestMap.Crucible)>14 && !CrestEnemy.Nearest(CrestMap.Crucible,3) &&
-               Hidden(CrestMap.Crucible-Vector3.up,height,width) && WalkDistance(CrestMap.Crucible,aim)<65 && Mathf.Abs(CrestMap.Crucible.y-aim.y)<3)return CrestMap.Crucible;
+            float spread=Mathf.Max(Mathf.InverseLerp(1f,6f,Wave.Value),
+                Mathf.InverseLerp(36f,100f,Total.Value)*.6f);
+            float nearLimit=boss?42f:wing?Mathf.Lerp(28f,43f,spread):Mathf.Lerp(25f,42f,spread);
+            CrestPlayer crucibleTarget=NearestGateTarget(CrestMap.Crucible,out float crucibleDistance);
+            if(boss && crucibleDistance>14 && !CrestEnemy.Nearest(CrestMap.Crucible,3) &&
+               Hidden(CrestMap.Crucible-Vector3.up,height,width) &&
+               Mathf.Abs(CrestMap.Crucible.y-crucibleTarget.transform.position.y)<3 &&
+               WalkDistance(CrestMap.Crucible,crucibleTarget.transform.position)<65)
+            {
+                spawnTurn++;return CrestMap.Crucible;
+            }
+
+            // Evaluate actual path to the nearest living player, not a random distant teammate.
+            // A modest preference for the current co-op turn shifts pressure between separated
+            // players, but a long/reachable path cannot beat a nearby one by rotation alone.
             gates.Clear();
             for(int i=0;i<points.Count;i++)
-                if(Closest(points[i])>=(boss?14:10) && (!(boss || wing) || CrestMap.BossSpawnAllowed(points[i])) && CrestMap.PortalFits(points[i],height,width))gates.Add(i);
-            // Include vertical difference in ordering: a nearby x/z gate above a slab may
-            // be a long walk away; actual NavMesh path length is still the deciding metric.
-            float Candidate(int index)=>(points[index]-aim).magnitude+Mathf.Abs(points[index].y-aim.y)*3;
-            gates.Sort((a,b)=>Candidate(a).CompareTo(Candidate(b)));
-            int pick=-1,checkedPaths=0;float low=float.PositiveInfinity;
-            foreach(int index in gates){
+            {
+                Vector3 pos=points[i];
+                CrestPlayer target=NearestGateTarget(pos,out float direct);
+                if(direct<(boss?14f:10f) || ((boss || wing) && !CrestMap.BossSpawnAllowed(pos)) ||
+                   !CrestMap.PortalFits(pos,height,width))continue;
+                float floorPenalty=Mathf.Abs(pos.y-target.transform.position.y)>3?10f:0f;
+                float teamPenalty=Mathf.Min(Mathf.Lerp(13f,25f,spread),
+                    Mathf.Max(0,Vector3.Distance(pos,preferredAim)-direct)*Mathf.Lerp(.48f,.70f,spread));
+                float repeat=0;
+                if(lastGateAt.TryGetValue(i,out float used))
+                    repeat=Mathf.Lerp(7f,12f,spread)*Mathf.Clamp01(1f-(Time.time-used)/3f);
+                // Open points are valid only out of sight. Favor real occluded portals when
+                // an otherwise equal alternative exists, including scripted fissure jumps.
+                float hazardPenalty=MapMechanics&&MapMechanics.InActiveHazard(this,pos)?5f:0f;
+                float bias=floorPenalty+teamPenalty+repeat+hazardPenalty+(i<CrestMap.OpenGates?1.25f:0f)+
+                    Random.value*Mathf.Lerp(1.75f,8f,spread);
+                // The endpoints can snap up to 3m total to NavMesh, and a cached goal may
+                // be 1.2m away. The 5m slack makes this an optimistic score for early-out.
+                float bound=RouteCost(Mathf.Max(0,direct-5f),nearLimit,spread)+bias;
+                gates.Add(new GateCandidate{index=i,target=target,bias=bias,lowerBound=bound});
+            }
+            gates.Sort((a,b)=>a.lowerBound.CompareTo(b.lowerBound));
+
+            int pick=-1,newQueries=0;float low=float.PositiveInfinity;
+            foreach(var candidate in gates)
+            {
+                // Prune distant options once a safe route has been found. Path query budget
+                // bounds expensive alternatives only after a valid pick; if none yet, continue
+                // through the list so a handful of blocked entrances cannot stall an entire wave.
+                if(pick>=0 && (candidate.lowerBound>=low || newQueries>=18))break;
+                int index=candidate.index;
                 Vector3 pos=points[index];
                 if(CrestEnemy.Nearest(pos,2.35f))continue;
                 if(CrestMap.TryFissureLaunch(pos,out _))
@@ -254,31 +437,43 @@ namespace SectorCrest.FullGame
                     if(reserved)continue;
                 }
                 if(index<CrestMap.OpenGates && !Hidden(pos-Vector3.up,height,width))continue;
-                float dist=GateDistance(index,aim);
+                float dist=GateDistance(index,candidate.target,out bool computed);
+                if(computed)newQueries++;
                 if(float.IsInfinity(dist))continue;
-                float floorPenalty=Mathf.Abs(pos.y-aim.y)>3?10:0;
-                float score=Mathf.Abs(dist-(boss?26:21))+floorPenalty+Random.value*7+(index==lastGate?15:0);
+                float score=RouteCost(dist,nearLimit,spread)+candidate.bias;
                 if(score<low){low=score;pick=index;}
-                if(++checkedPaths>=10 || low<6)break;
             }
+            // Do not turn a blocked entrance into an unsafe visible spawn. The existing
+            // 0.12s retry keeps queuedKind/count intact until a player moves or a gate clears.
             if(pick<0)return Vector3.positiveInfinity;
-            lastGate=pick;return points[pick];
+            lastGateAt[pick]=Time.time;spawnTurn++;
+            return points[pick];
         }
         int queuedKind=-1;
-        bool SpawnRegular()
+        bool SpawnRegular(int slotOffset=0,bool suppressRewards=false)
         {
-            int kind=queuedKind>=0?queuedKind:ChooseKind();float factor=Difficulty["hp"].F(1)*(Campaign?0.76f+Mathf.Min(0.36f,Mission.Value*0.075f):CrestData.Load("config/modes/waves.json")[Wave.Value]["hpMultiplier"].F(1));
-            bool ok=Spawn(kind,factor,false)!=null;queuedKind=ok?-1:kind;return ok;
+            int kind=queuedKind>=0?queuedKind:ChooseKind(slotOffset);float factor=Difficulty["hp"].F(1)*(Campaign?0.76f+Mathf.Min(0.36f,Mission.Value*0.075f):CrestData.Load("config/modes/waves.json")[Wave.Value]["hpMultiplier"].F(1));
+            // Basic enemies stay fragile at the start; special and heavy types get an extra survival bonus.
+            if(!Campaign){string id=CrestData.MobIds[kind];if(id!="grunt" && id!="runner" && id!="biohead")factor*=1.20f;}
+            var enemy=Spawn(kind,factor,false);bool ok=enemy!=null;if(ok&&suppressRewards)enemy.TalentRewardSuppressed=true;queuedKind=ok?-1:kind;return ok;
         }
         internal void Hatch(Vector3 at){
-            if(!IsServer || CrestRoster.Entry(9)==null || AliveCount()>=CrestData.Load("config/network.json")["maxAlive"].I(40))return;
+            if(!IsServer || CrestRoster.Entry(9)==null || AliveCount()>=AliveLimit)return;
             if(!UnityEngine.AI.NavMesh.SamplePosition(at,out var spot,2.5f,UnityEngine.AI.NavMesh.AllAreas))return;
             var go=Instantiate(enemyPrefab,spot.position+Vector3.up*.36f,Quaternion.identity);
             var e=go.GetComponent<CrestEnemy>();
             e.Configure(System.Array.IndexOf(CrestData.MobIds,"healer-bug"),1,false,Campaign,true);
             go.GetComponent<NetworkObject>().Spawn();
         }
-        bool SpawnBoss(string id){int kind=System.Array.IndexOf(CrestData.MobIds,id);if(kind<CrestData.MobCount || !CrestRoster.Has(id))return true;var activeBoss=Spawn(kind,Difficulty["hp"].F(1)*Difficulty["boss"].F(1),true);if(!activeBoss)return false;return true;}
+        bool SpawnBoss(string id){int kind=System.Array.IndexOf(CrestData.MobIds,id);if(kind<CrestData.MobCount || !CrestRoster.Has(id))return true;float multiplier=Difficulty["hp"].F(1)*Difficulty["boss"].F(1);if(!Campaign)multiplier*=CrestData.Load("config/modes/waves.json")[Wave.Value]["bossHpMultiplier"].F(1);var activeBoss=Spawn(kind,multiplier,true);if(!activeBoss)return false;return true;}
+#if UNITY_EDITOR
+        public bool SpawnClassLab(int kind)
+        {
+            if(!CrestClassLab.Active||!IsServer||!Ready||Campaign||kind<0||kind>=CrestData.MobIds.Length)return false;
+            if(AliveCount()>=Mathf.Min(20,AliveLimit))return false;
+            return Spawn(kind,1,kind>=CrestData.MobCount)!=null;
+        }
+#endif
         public bool LabSpawn(int kind)
         {
             if(CrestAILab.Current && IsServer && Ready && kind>=0 && kind<CrestData.MobIds.Length)
@@ -317,10 +512,16 @@ namespace SectorCrest.FullGame
         }
         void FillLoot()
         {
+            // Keep the single uncollected upgrade across ordinary loot refreshes and wave transitions.
+            int upgradeSlot=-1,upgradeValue=0;
+            if(!Campaign)foreach(int slot in CrestMap.UpgradeLootSlots)
+            {
+                if(slot<Pickups.Count && Pickups[slot]/100==5){upgradeSlot=slot;upgradeValue=Pickups[slot];break;}
+            }
             Pickups.Clear();int count=CrestMap.Loot.Count;
             for(int i=0;i<count;i++)
             {
-                if(!Campaign && i>=28 && i<32){Pickups.Add(0);continue;}
+                if(!Campaign && CrestMap.UpgradeLootSlots.Contains(i)){Pickups.Add(i==upgradeSlot?upgradeValue:0);continue;}
                 int type=i%6==0?4:i%6==1?1:i%6==2?3:i%6==3?2:i%6==4?6:7;
                 int weapon=Campaign?Mathf.Min(11,Mission.Value*2+Random.Range(0,3)):Mathf.Min(11,1+Mathf.FloorToInt(Clock.Value/60)+Random.Range(0,3));
                 if(!Campaign)
@@ -334,12 +535,78 @@ namespace SectorCrest.FullGame
                 Pickups.Add(type*100+(type==4?weapon:0));
             }
         }
-        void SpawnUpgrade(){if(Pickups.Count<32)return;for(int tries=0;tries<8;tries++){int slot=28+Random.Range(0,4);if(Pickups[slot]==0){Pickups[slot]=500+Random.Range(0,8);return;}}}
+        internal int ActiveUpgradeSlot()
+        {
+            if(Campaign)return -1;
+            foreach(int slot in CrestMap.UpgradeLootSlots)
+                if(slot<Pickups.Count && slot<CrestMap.Loot.Count && Pickups[slot]/100==5)return slot;
+            return -1;
+        }
+        internal bool TryUpgradeGuard(CrestEnemy enemy,out Vector3 goal,out Vector3 center)
+        {
+            goal=center=Vector3.zero;
+            if(!IsServer || !upgradeGuards.TryGetValue(enemy,out goal))return false;
+            int slot=ActiveUpgradeSlot();if(slot<0)return false;
+            center=CrestMap.Loot[slot];
+            return true;
+        }
+        static bool CanGuardUpgrade(CrestEnemy e)
+        {
+            if(!e || !e.Alive || e.Boss || !e.Revealed.Value)return false;
+            switch(e.Id){
+                case "brute":case "shield":case "shield-heavy":case "stalker":case "runner":case "grunt":return true;
+                default:return false;
+            }
+        }
+        static int GuardPriority(CrestEnemy e)=>e.Id=="brute"||e.Id=="shield-heavy"?0:e.Id=="shield"||e.Id=="stalker"||e.Id=="runner"?1:2;
+        void AssignUpgradeGuards(int slot)
+        {
+            upgradeGuards.Clear();
+            if(slot<0 || slot>=CrestMap.Loot.Count)return;
+            var center=CrestMap.Loot[slot]-Vector3.up*.6f;
+            var candidates=new List<CrestEnemy>();
+            int alive=0;
+            foreach(var e in CrestEnemy.All)if(e && e.Alive){alive++;if(CanGuardUpgrade(e))candidates.Add(e);}
+            // Choose a substantial challenge but leave other enemies hunting normally.
+            int wanted=Mathf.Min(16,Mathf.Min(Mathf.Max(0,alive-1),Mathf.CeilToInt(alive*.5f)));
+            if(wanted==0)return;
+            candidates.Sort((a,b)=>{
+                int p=GuardPriority(a).CompareTo(GuardPriority(b));
+                return p!=0?p:(a.transform.position-center).sqrMagnitude.CompareTo((b.transform.position-center).sqrMagnitude);
+            });
+            var path=new UnityEngine.AI.NavMeshPath();
+            var used=new List<Vector3>();
+            foreach(var e in candidates){
+                if(upgradeGuards.Count>=wanted)break;
+                if(!UnityEngine.AI.NavMesh.SamplePosition(e.transform.position-Vector3.up*e.Height*.5f,out var from,2f,UnityEngine.AI.NavMesh.AllAreas))continue;
+                for(int i=0;i<32;i++){
+                    int k=upgradeGuards.Count+i;
+                    float angle=k*137.508f*Mathf.Deg2Rad,r=k%3==0?2.8f:k%3==1?4.1f:5.4f;
+                    var around=center+new Vector3(Mathf.Cos(angle)*r,0,Mathf.Sin(angle)*r);
+                    if(!UnityEngine.AI.NavMesh.SamplePosition(around,out var dest,1.35f,UnityEngine.AI.NavMesh.AllAreas) || Mathf.Abs(dest.position.y-center.y)>1.0f)continue;
+                    bool occupied=false;foreach(var q in used)if((q-dest.position).sqrMagnitude<2.1f){occupied=true;break;}
+                    if(occupied||!UnityEngine.AI.NavMesh.CalculatePath(from.position,dest.position,UnityEngine.AI.NavMesh.AllAreas,path)||path.status!=UnityEngine.AI.NavMeshPathStatus.PathComplete)continue;
+                    upgradeGuards.Add(e,dest.position);used.Add(dest.position);break;
+                }
+            }
+            Debug.Log("[SC] Upgrade event: "+upgradeGuards.Count+" of "+alive+" enemies guarding loot slot "+slot);
+        }
+        void SpawnUpgrade()
+        {
+            int chosen=-1,free=0;
+            foreach(int slot in CrestMap.UpgradeLootSlots)
+            {
+                if(slot>=Pickups.Count)continue;
+                if(Pickups[slot]/100==5)return; // Only one upgrade can exist on the map.
+                if(Pickups[slot]==0 && Random.Range(0,++free)==0)chosen=slot;
+            }
+            if(chosen>=0){Pickups[chosen]=500+Random.Range(0,8);AssignUpgradeGuards(chosen);}
+        }
         bool MimicBlocks(int index){foreach(var e in CrestEnemy.All)if(e.Alive && !e.Revealed.Value && e.LootSlot.Value==index)return true;return false;}
         void CollectLoot()
         {
-            for(int i=0;i<Pickups.Count;i++)if(Pickups[i]>0 && i<CrestMap.Loot.Count && !MimicBlocks(i))foreach(var p in CrestPlayer.All)if(p.Alive && Vector3.Distance(p.transform.position,CrestMap.Loot[i])<1.6f)
-            {if(p.Collect(Pickups[i]/100,Pickups[i]%100)){p.PickupSoundRpc(Pickups[i]/100);Pickups[i]=0;break;}}
+            for(int i=0;i<Pickups.Count;i++)if(Pickups[i]>0 && i<CrestMap.Loot.Count && !MimicBlocks(i))foreach(var p in CrestPlayer.All)if(p.Alive && p.CanTakeLoot && Vector3.Distance(p.transform.position,CrestMap.Loot[i])<1.6f)
+            {if(p.Collect(Pickups[i]/100,Pickups[i]%100)){int kind=Pickups[i]/100;p.PickupSoundRpc(kind);Pickups[i]=0;if(!Campaign && kind==5){upgradeGuards.Clear();nextUpgrade=Time.time+Random.Range(55,80);}break;}}
         }
         void ShowLoot()
         {
@@ -356,7 +623,10 @@ namespace SectorCrest.FullGame
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]
         void EffectRpc(int kind,Vector3 a,Vector3 b,int color,float seconds,float radius)
         {
+            if(kind==CrestDeviceArt.TurretCue || kind==CrestDeviceArt.DroneCue){CrestDeviceArt.PresentCue(kind,a,b,color,seconds,radius);return;}
+            if(CrestItemArt.TryShow(kind,a,b,color,seconds,radius))return;
             CrestSoundBank.Fx(kind,a,b,color,seconds);
+            if(CrestClassVfx.Handles(kind)){if(kind==CrestClassVfx.Electric)CrestSoundBank.Play("grozovoy-kontur_chain",b,.16f,false,2);if(kind==CrestClassVfx.StrikeImpact||kind==CrestClassVfx.DeviceBreak)CrestBurst.PlayBlastAudio(a);CrestClassVfx.Show(kind,a,b,color,seconds,radius);return;}
             if(kind==181){CrestBurst.Show(kind,a,b,color,seconds,radius);return;}
             if(kind==183){CrestSoundBank.Play("phantom/ability_hatch",a);return;}
             if(kind==182){CrestSoundBank.Play(color==1?"ground_slam_boss":"ground_slam_mob",a,.46f);return;}

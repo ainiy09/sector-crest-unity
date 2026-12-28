@@ -112,7 +112,7 @@ namespace SectorCrest.FullGame
         // n points out of the arena; local +Z leads into the original L-shaped tunnel.
         static bool PortalArt(Vector3 origin,Vector3 n,float w,float h,bool broad)
             =>PlacePortalArt(broad?"wall":"vent",origin,Quaternion.LookRotation(n,Vector3.up),w,h);
-        static bool FissureArt(float x,float z)
-            =>PlacePortalArt("fissure",new Vector3(x,0,z),Quaternion.identity,7f,12f);
+        static bool FissureArt(float x,float z,float y)
+            =>PlacePortalArt("fissure",new Vector3(x,y,z),Quaternion.identity,7f,12f);
     }
 }

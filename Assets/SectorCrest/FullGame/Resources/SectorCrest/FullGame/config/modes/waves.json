@@ -1,128 +1,140 @@
 [
   {
-    "count": 36,
+    "count": 144,
     "boss": "",
-    "cap": 36,
+    "cap": 100,
     "delay": 0.68,
     "hpMultiplier": 0.85
   },
   {
-    "count": 44,
+    "count": 176,
     "boss": "",
-    "cap": 44,
+    "cap": 100,
     "delay": 0.655,
-    "hpMultiplier": 0.95
+    "hpMultiplier": 1.00
   },
   {
-    "count": 52,
+    "count": 208,
     "boss": "armor",
-    "cap": 52,
+    "bossHpMultiplier": 3,
+    "bossEscortRespawnDelay": 3.0,
+    "cap": 100,
     "delay": 0.63,
-    "hpMultiplier": 1.05
-  },
-  {
-    "count": 60,
-    "boss": "",
-    "cap": 60,
-    "delay": 0.605,
     "hpMultiplier": 1.15
   },
   {
-    "count": 68,
+    "count": 240,
     "boss": "",
-    "cap": 68,
+    "cap": 100,
+    "delay": 0.605,
+    "hpMultiplier": 1.30
+  },
+  {
+    "count": 272,
+    "boss": "",
+    "cap": 100,
     "delay": 0.58,
-    "hpMultiplier": 1.25
-  },
-  {
-    "count": 76,
-    "boss": "venom",
-    "cap": 76,
-    "delay": 0.555,
-    "hpMultiplier": 1.35
-  },
-  {
-    "count": 84,
-    "boss": "",
-    "cap": 84,
-    "delay": 0.53,
     "hpMultiplier": 1.45
   },
   {
-    "count": 92,
-    "boss": "",
-    "cap": 92,
-    "delay": 0.505,
-    "hpMultiplier": 1.55
-  },
-  {
-    "count": 100,
-    "boss": "crusher",
+    "count": 304,
+    "boss": "venom",
+    "bossHpMultiplier": 3,
+    "bossEscortRespawnDelay": 3.0,
     "cap": 100,
-    "delay": 0.48,
-    "hpMultiplier": 1.65
+    "delay": 0.555,
+    "hpMultiplier": 1.60
   },
   {
-    "count": 108,
+    "count": 336,
     "boss": "",
-    "cap": 108,
-    "delay": 0.455,
+    "cap": 100,
+    "delay": 0.53,
     "hpMultiplier": 1.75
   },
   {
-    "count": 116,
+    "count": 368,
     "boss": "",
-    "cap": 116,
-    "delay": 0.43,
-    "hpMultiplier": 1.85
+    "cap": 100,
+    "delay": 0.505,
+    "hpMultiplier": 1.90
   },
   {
-    "count": 124,
-    "boss": "phantom",
-    "cap": 124,
-    "delay": 0.405,
-    "hpMultiplier": 1.95
-  },
-  {
-    "count": 132,
-    "boss": "",
-    "cap": 132,
-    "delay": 0.38,
+    "count": 400,
+    "boss": "crusher",
+    "bossHpMultiplier": 3,
+    "bossEscortRespawnDelay": 3.0,
+    "cap": 100,
+    "delay": 0.48,
     "hpMultiplier": 2.05
   },
   {
-    "count": 140,
+    "count": 432,
     "boss": "",
-    "cap": 140,
-    "delay": 0.355,
-    "hpMultiplier": 2.15
+    "cap": 100,
+    "delay": 0.455,
+    "hpMultiplier": 2.20
   },
   {
-    "count": 148,
-    "boss": "oracle",
-    "cap": 148,
-    "delay": 0.33,
-    "hpMultiplier": 2.25
-  },
-  {
-    "count": 156,
+    "count": 464,
     "boss": "",
-    "cap": 156,
-    "delay": 0.305,
+    "cap": 100,
+    "delay": 0.43,
     "hpMultiplier": 2.35
   },
   {
-    "count": 164,
-    "boss": "",
-    "cap": 164,
-    "delay": 0.28,
-    "hpMultiplier": 2.45
+    "count": 496,
+    "boss": "phantom",
+    "bossHpMultiplier": 3,
+    "bossEscortRespawnDelay": 3.0,
+    "cap": 100,
+    "delay": 0.405,
+    "hpMultiplier": 2.50
   },
   {
-    "count": 172,
+    "count": 528,
+    "boss": "",
+    "cap": 100,
+    "delay": 0.38,
+    "hpMultiplier": 2.65
+  },
+  {
+    "count": 560,
+    "boss": "",
+    "cap": 100,
+    "delay": 0.355,
+    "hpMultiplier": 2.80
+  },
+  {
+    "count": 592,
+    "boss": "oracle",
+    "bossHpMultiplier": 3,
+    "bossEscortRespawnDelay": 3.0,
+    "cap": 100,
+    "delay": 0.33,
+    "hpMultiplier": 2.95
+  },
+  {
+    "count": 624,
+    "boss": "",
+    "cap": 100,
+    "delay": 0.305,
+    "hpMultiplier": 3.10
+  },
+  {
+    "count": 656,
+    "boss": "",
+    "cap": 100,
+    "delay": 0.28,
+    "hpMultiplier": 3.25
+  },
+  {
+    "count": 688,
     "boss": "titan",
-    "cap": 172,
+    "bossHpMultiplier": 3,
+    "bossEscortRespawnDelay": 3.0,
+    "cap": 100,
     "delay": 0.255,
-    "hpMultiplier": 2.55
+    "hpMultiplier": 3.40
   }
 ]

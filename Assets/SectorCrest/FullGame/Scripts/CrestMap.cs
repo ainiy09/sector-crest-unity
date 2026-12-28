@@ -30,7 +30,8 @@ namespace SectorCrest.FullGame
             if(Root){Root.SetActive(false);Object.Destroy(Root);}
             Root=new GameObject("CrestMap");geo=Root.transform;Spawns.Clear();Loot.Clear();Ladders.Clear();Terminals.Clear();AirNodes.Clear();Ground.Clear();Gallery.Clear();Rises.Clear();Machinery.Clear();
             stops.Clear();coverLinks.Clear();ResetIndustrial(campaign,mapId);Root.AddComponent<CrestArenaGravity>();
-            if(campaign)Campaign(mission);else BuildIndustrial();
+            ActiveV8=null;UniqueCenterX=0;UniqueCenterZ=0;
+            if(campaign)Campaign(mission);else if(!TryBuildUniqueV8())BuildIndustrial();
             if(bake)
             {
                 Physics.SyncTransforms();var surface=Root.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;surface.overrideVoxelSize=true;surface.voxelSize=campaign?.11f:.18f;surface.BuildNavMesh();
@@ -96,10 +97,10 @@ namespace SectorCrest.FullGame
             foreach(var r in plan["rooms"].Items)for(int x=r[0].I();x<=r[2].I();x++)for(int z=r[1].I();z<=r[3].I();z++)cells.Add(new Vector2Int(x,z));
             foreach(var p in cells)
             {
-                Vector3 at=new Vector3(p.x*4+2,0,p.y*4+2);Tile(at.x,at.z);
+                Vector3 at=new Vector3(p.x*4+2,0,p.y*4+2);Tile(at.x,at.z);Ground.Add(new Rect(at.x-2,at.z-2,4,4));
                 foreach(var dir in new[]{Vector2Int.up,Vector2Int.down,Vector2Int.left,Vector2Int.right})if(!cells.Contains(p+dir))Box("Wall",at+new Vector3(dir.x*2,2.5f,dir.y*2),new Vector3(dir.x==0?4.1f:0.3f,5,dir.x==0?0.3f:4.1f),0x3b4853);
             }
-            foreach(var p in plan["cover"].Items){var at=CrestData.CampaignPoint(p);Cover(at.x,at.z,1.8f,1.6f,1.2f);}
+            foreach(var p in plan["cover"].Items){var at=CrestData.CampaignPoint(p);Cover(at.x,at.z,1.8f,1.6f,1.2f);Machinery.Add(new Rect(at.x-.9f,at.z-.8f,1.8f,1.6f));}
             foreach(var p in plan["spawns"].Items)Spawns.Add(CrestData.CampaignPoint(p,1));foreach(var p in plan["loot"].Items)Loot.Add(CrestData.CampaignPoint(p,0.6f));foreach(var p in plan["terminals"].Items)
             {var at=CrestData.CampaignPoint(p);Terminals.Add(at);Box("Terminal",at+Vector3.up*0.7f,new Vector3(0.7f,1.4f,0.6f),0x21c8b7);}
             Start=CrestData.CampaignPoint(plan["start"],1);Exit=CrestData.CampaignPoint(plan["exit"]);Box("Exit",Exit+Vector3.up*1.5f,new Vector3(2.4f,3,0.3f),0x307068,false);

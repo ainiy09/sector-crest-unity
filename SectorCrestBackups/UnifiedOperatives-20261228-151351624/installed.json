@@ -1,0 +1,446 @@
+﻿[
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestCloud.cs",
+        "hadOld":  true,
+        "oldHash":  "8860762f10c7c40c0b3abba29a9f064acb6c41b2531acdc7cc4937e134f06331",
+        "expected":  "4377ddbeb76ab34e9faacfbcc03963e6dfb935340f2ac5de34134fa8e300923e"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestCombat.cs",
+        "hadOld":  true,
+        "oldHash":  "a7d513944d189c2cc2a32e121859c5a3a36e957327da73a7e686f6bdbb8961da",
+        "expected":  "4cf910ec4e7a0fca3e60a47899b00deb3c7b154ab5f0a012911d55675cebbab4"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestEffects.cs",
+        "hadOld":  true,
+        "oldHash":  "a1e5cfe2725f4386f955471942f0dd3f8e72feb2b142b5e4e9efa22b4e33768e",
+        "expected":  "0579b77f3944a847f34ed6f31960bbc4d176a5eb46c529895839a07359aeac6a"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestEnemy.cs",
+        "hadOld":  true,
+        "oldHash":  "648e7540364dfd512222cf20378a215c6422fd1ecbe5db092c0bc2771cd02444",
+        "expected":  "07c7fbd3dbb38f3fa1f24a18774302779d897b78886ff74d7b8554b221b9d08d"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestHud.cs",
+        "hadOld":  true,
+        "oldHash":  "991bed2ce7e511103b027b73f13f1f98f5c9f0287b0ceb8e050be360d3e8d431",
+        "expected":  "9c75b8e8c521a5a38d26e387067679b8e0cdf4e514db4b9453b17f7174874002"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestLauncher.cs",
+        "hadOld":  true,
+        "oldHash":  "1ce7f336722a5633a0e128fab79136855f307610c1f92e047aa3795a917849c2",
+        "expected":  "6f860de3ef60a6fd2ed323838b27bb604571af36f821067b3d7360923b19cb80"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestMap.cs",
+        "hadOld":  true,
+        "oldHash":  "092980242822c28b0697d9c07c39af6ef5577d06e8a25c0114c014fec2038c01",
+        "expected":  "57a756c66c9a47e0057a2dffab37b4dd00da2bafa083a1d5de3e3bbf13a2c182"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestMapIndustrial.cs",
+        "hadOld":  true,
+        "oldHash":  "646a79bbcb62c508948356808a3212a9eaf6024572824d7938175990d91003dd",
+        "expected":  "b75f96917eab2a1e3acf2d7ec81073d71d316465ed5267be82519b0d3d79ad9b"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestMapOutdoor.cs",
+        "hadOld":  true,
+        "oldHash":  "0038275a78287dd213689a83c9928d59113364d644de8d2ebcace7089c0e104a",
+        "expected":  "2f06f48536f899f8925597e83b509e5457d12556a3c0fa532ff153a7138a3cda"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestPlayer.cs",
+        "hadOld":  true,
+        "oldHash":  "f652906cdea744d4866c076397830147f4a32fbbb3cd03e153459c01bbe8c139",
+        "expected":  "2be3256c083d1eb87920322f6c240c218f93994d1304033fe7e938769c34ee09"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestProjectile.cs",
+        "hadOld":  true,
+        "oldHash":  "012abacc18d179f1b4ff8fc2e2e3414ce98bd13ffe78ab6db258f340c15f2d25",
+        "expected":  "db0cafbffec8413ca231e9af0bbf0f6f1ac9779f75e6e8417956146ec5b250ee"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestSecondaryZone.cs",
+        "hadOld":  true,
+        "oldHash":  "cb06cb231abdb06ae25cd1dfeee77494c7b7d88b6bd9368b5c5730b88b77d0da",
+        "expected":  "391195964a5405fe4f76e45ae76f9826dbf846ff8580afd9cee4aa2eb8b1d26c"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestSession.cs",
+        "hadOld":  true,
+        "oldHash":  "7d33893b1bfb2b94ad7eac5ae3123883ad18ea056fd15dd4885cff63b70efc34",
+        "expected":  "855a04f58d6926a799bf8de5db355e15f36c1beaa1493c15b4f4b4a58e672db6"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestWave.cs",
+        "hadOld":  true,
+        "oldHash":  "12f3a0fecb19e542ae8e8ff58b6c69b294556e0ed74c30f43012bbeac738e437",
+        "expected":  "b53279b287c7ba295b3db818045426555b4b5c07c5311e1174866920deca0cce"
+    },
+    {
+        "path":  "Assets/SectorCrest/PlayerKit/Runtime/PlayerRemoteAvatar.cs",
+        "hadOld":  true,
+        "oldHash":  "75d06de81b70f627d22f562d7a9941e0db9630c9cfd84103565d09d8efb7790a",
+        "expected":  "f1282c474f5e8604b0a9d9558174b7ef55a7cac9292db32c6b5fa4b608fbdc07"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Editor/CrestClassLabWindow.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "337a2fd0d1384d9f702bf541e1cf2d6b2517d4f9f1f7dc49b6410e1230b56422"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Editor/CrestClassLabWindow.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "1253d213374ca6793877662e09d3ccb1f1d7073faf3166229431cd3d4787f4cf"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/CrestClassAtmosphere.shader",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "2e3b9c6838f58d3dafc65ce1e3adabdf278894ffdc3d8326b7d60d5b779bca16"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/CrestClassAtmosphere.shader.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "e7aaa80d9f43cf1a86850458f80fc587fb327c72fadf96e8517a701d90f1cf23"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "02e86ecbda20383c3cdc4c8f81609a1e23af9dfdd6182c91c7986dc4975f2f2d"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Absolute.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "64bcd94b16de6f96a6eeceb3fb379589a9990c264884cd75422fe42fd62aadc7"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Absolute.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "11db38801fa03bbe25572d07637b74ac27f2d72809a10411ba5043dd7df5aaef"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Biocapsule.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "e9d174b68c981922ed1733bad4a5f1abc0239e0f769ee1381e1029b11f42e9e6"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Biocapsule.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "0dd62ec9e0d0461ef016606dbeb2c247c489aef3c393375f5576d0818f5468ae"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Cassette.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "0df282843bce14871d82a2e5be251773aaefc6db4b4916a7479fdd63bf00e7f3"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Cassette.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "568bbd720db85c919397bb75a3896786c3b2213c9d75a2c535f4499a0ec1032f"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Decoy.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "64c7c4b979e513e622afd8b210c86f785ecc2ad4cc0183ed2e53340d2843e092"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Decoy.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "7d3242cb9a25ed9a38d63b2a47b66741e6a39f0a33f61de11f1b212b240bc21b"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/FieldNode.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "63d5f79a896436b03d63f114ff30591def0fa5affc94682411422648105db9aa"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/FieldNode.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "f3dda6b2f3d49f9c5a5bbdbf8917b56605e2b758684e3f211200ccef58546577"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Prometheus.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "92d38e70f41ca8d5088e2316397aa1359d277e7a75f040999d1ac3d4616989ef"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Prometheus.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "e18f6e8e88723c92d645263bcb5f2f9877ac88aa32946f2a6a8b3d3c539110fb"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Pulse.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "7e61c496c2bb411eff091db627d303b5ad6ce5860b551bd4871cde9cf9f76e64"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Pulse.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "ab0d68ac17cb0fce0182dd70277e551291766746360691a3a1a3de692daf418a"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Rupture.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "c42a6d8b898c1c9d9aa3841acda25e615a8973ade64bb263195572f80e037554"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Rupture.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "d981292786e9077663106e587f84777942905b173da7c081dbd05840c3b396f7"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Singularity.fbx",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "943a86396f2177cd6c63f34a7a5b8453225c9c9e7bfe8b98652461987629bf70"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Singularity.fbx.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "0fe0e88dcb3e8e697ea0251f77eea81330c61f6e31828c82ec9d2068f7451868"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Surface.png",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "8a96ee90225f5779233262cda29d58ab5aa72d9386db185f5c3a8029d39fcdad"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/ItemArt/Surface.png.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "49e73b6909d51f99af87dd1fe05fc66eaeaaaac3c52e1d6616cf2052d45bb346"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/config/operatives-draft.json",
+        "hadOld":  true,
+        "oldHash":  "7fd51203962d5dd3bd1e81cf03bb51d06a9e787cdb27dc6c92be877f8d49c8ae",
+        "expected":  "0ce4cbfbc96252bdcbb98a1df8b3ecd56a1470071e4c30c1bf1fea2b717bc8dd"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestArenaMenu.cs",
+        "hadOld":  true,
+        "oldHash":  "815326f6e3bfb5750e94b448c5c7e4bae64fbf5d10ea7bf896dc317ab1a9a571",
+        "expected":  "180d5d4ba338d70941a2420b11d73a78625098f855616dc112bd60be6f18272a"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestClassGrenades.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "103930993043ca04b5de83e1453a195792437a641f0b88c0ab29aa4b5f929df6"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestClassGrenades.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "98f00f7758e9b2390a30467a5feeb7c3a3f4f8c02fd72fe3ef3f9e5a2f34dac2"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestClassLab.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "9e2660b2849536b8758fd0e84745bac4b16e69770e51cc90966acf57218a2af9"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestClassLab.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "a0298acfb404594bc3ee6d4e4c6c1caa7e6220e55daf646f1f85fe7e2af770fe"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestClassVfx.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "1e623c2664f33351444940cb660f4f8d965729630e9b9b6479fab676d06bbfe3"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestClassVfx.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "aee7e8876c7bbb0c9127b28d4a1ecce5e8d5f15734999fe15333c3ed75d9e1ef"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestDeviceArt.cs",
+        "hadOld":  true,
+        "oldHash":  "bb57d289fb5a91879841249f65130f69e91a88ce3e3540d48a4e7ad5d27941aa",
+        "expected":  "7f1cd55ba3b0625ef0b562f6d439f3ba897be694719b558c257a076214b810c7"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestEnemyHazard.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "42bccd4eeee252fa70eb89a88725c3cb4bb6c02cf6f08acb7e9712a5a7f45a0b"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestEnemyHazard.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "93ee9d40a2564c0d692d6b916b097dc7f6fcfc2497de2c3c4e3cf87edf5ec0a4"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestField.cs",
+        "hadOld":  true,
+        "oldHash":  "7655dfee4bfa2ae9b72e22fcc307967c3a3d9f2d1090a6de5e4a8bb07768cb14",
+        "expected":  "e214abf79295b77c28471fd6e5c5f4f136d3dd5eff6c92033100b862498fc360"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestFieldSkills.cs",
+        "hadOld":  true,
+        "oldHash":  "d45d311ca2582355ba25d88d71dc2a8963f3b09a76e7bef9cbf1dfc779720fce",
+        "expected":  "15af32bc3c33756503c5145e460d770c60acfaf7422622fd7ab42b3a6c5efcab"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestItemArt.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "9ec96701503f4900ca198d650a3116a8698eb321a2425e177c846aa0d96a6e2c"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestItemArt.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "a20ca9f45de75ec7a5737c55f585bc02c1463657af8fab3f41516dbcd92ec32b"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestLobby.cs",
+        "hadOld":  true,
+        "oldHash":  "a8cb292146fdc31d5363a58b331d4958c0d330d89bbe9cc55c940a23f6f5f4c8",
+        "expected":  "74e4ea96aebf3931a7775bea69b9d2f8aad2fb527e67c03c6cb4c892b2d0d841"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestMapUniqueV8.cs",
+        "hadOld":  true,
+        "oldHash":  "4819ecc4ca55416284e00198320249f29ab6df0f7210505cca592620dd311cbf",
+        "expected":  "3c7ec1e46bd8e0bfc7794738207d90e915eb6017f1214aa3a0cf624f3dd6dfa8"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentAbilities.cs",
+        "hadOld":  true,
+        "oldHash":  "c9bdaf56246951d82edd4fc02100e99b025503e1cc93bb050b3c7def035a14db",
+        "expected":  "52d5fafcf886231c99490b3d6bb3f5ad13a9b7c9e23f89a9603411495f9282b7"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentCombat.cs",
+        "hadOld":  true,
+        "oldHash":  "51adde19b55c3daea6c89a637f5be6e3c06a09c4ee124e1bab3fcc74996db353",
+        "expected":  "9330dc9917d08e0425533b9abccbaa9b7ed9df38175d9f9c83fb9d454b09f33f"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentDelayed.cs",
+        "hadOld":  true,
+        "oldHash":  "ef1d7a972ab9394a901738bfa79d6ab75a67688747f9ab38fb958b204f16f63b",
+        "expected":  "b1afc1b2c57a798f02cb544b16dc8c11a970c72d8faad3b671581484f7990b43"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentEventLedger.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "0b7b64053e6a0bf85696feb679440dae910cffabc05bc2835c5c94f467ba5796"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentEventLedger.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "3178c257bf70eb16456fa5b730f5d156023f56c847e3e785b9fe0396975d0956"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentField.cs",
+        "hadOld":  true,
+        "oldHash":  "8fd6c130e4c78c3efe763b8c8a1e2e1e30d94d6dbacbf35a227382ef6e639180",
+        "expected":  "a88c1fb6c19cb2f038be9a1eef89e22605ab1679c31e3e5a9657a6df82ef87de"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentPlayer.cs",
+        "hadOld":  true,
+        "oldHash":  "ea8cf9b5a2f130276f4808a9d593d980afa303da40d0d67dd0338a844ddeec4b",
+        "expected":  "fb9ba2d06334901e554b17bc92cfbaea665573f7ee5f6c386e16f498a5ba9dd1"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentProfile.cs",
+        "hadOld":  true,
+        "oldHash":  "a4bb992238865c7f8e438c383a6927a9c91358cd9c11fa4eef1da1bcd93c5ad8",
+        "expected":  "8c92ddb1a15779bf044910445ee68c9210588ec66f6c219abc0145cf2f580e25"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestTalentUltimates.cs",
+        "hadOld":  true,
+        "oldHash":  "4cf8b121c43b278eb00a44f7d33e580fdb44571ca7a76eecc3abb992eac3a410",
+        "expected":  "5dd63182ba8215fba08965bb269a78723002c77356d94bfc13d2c7ea882b3d81"
+    },
+    {
+        "path":  "Assets/SectorCrest/PlayerKit/Resources/SectorCrest/PlayerKit/ClassModules.json",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "be2d45794c18dca3c8e1ae3b728a5f3d03d2b884cc977163df629716d9c5566d"
+    },
+    {
+        "path":  "Assets/SectorCrest/PlayerKit/Resources/SectorCrest/PlayerKit/ClassModules.json.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "3ddbc3f52c10436ecaf8d7b4c12542df6a4ac832b3383bca9d9d43e8f8e28a8f"
+    },
+    {
+        "path":  "Assets/SectorCrest/PlayerKit/Runtime/CrestClassModuleVisual.cs",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "d3a371d06046d7a04141fcfe803bc87648ce42eef967c3124479d9da3cab035a"
+    },
+    {
+        "path":  "Assets/SectorCrest/PlayerKit/Runtime/CrestClassModuleVisual.cs.meta",
+        "hadOld":  false,
+        "oldHash":  "",
+        "expected":  "e3e1b13daa5f40fb9a5823fe396b1a39019f44940b772a6fc9090f70731294b9"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/config/modes/waves.json",
+        "hadOld":  true,
+        "oldHash":  "3d6fb62cf300ba2f46f531c33002123e51ffa4ccdc122594501fc8e3efbd2cc8",
+        "expected":  "7185c82c74a0b690a32b1d139151ef9f59899b89bde5d9f37992aebf73763060"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Resources/SectorCrest/FullGame/config/network.json",
+        "hadOld":  true,
+        "oldHash":  "3c81ec92dc03d2d9570349346f99e6d24687924f97390935313deedadf9b87ce",
+        "expected":  "a1d798b6ee9c0cd1f640b5ffb9c35e23ca17039225e3b36c13e1b60695f3bba6"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestBurst.cs",
+        "hadOld":  true,
+        "oldHash":  "16f1f82c8229bfbee4f31bb52e4a149f854d1317ff9d2518c982fac8d4c4d289",
+        "expected":  "110cc86601e65689107fb850eb5992dd47eeea8e6c1824e001747d9fbacad9d1"
+    },
+    {
+        "path":  "Assets/SectorCrest/FullGame/Scripts/CrestCinematicBomber.cs",
+        "hadOld":  true,
+        "oldHash":  "419e04b82114d2ddcf16b9971c61a31d2a73f70a3ea351eb010e7460128c24f4",
+        "expected":  "ccd0710f6d284ab18ff06664a34e732f0f85b5f04ae66450d40e42d87eb3f0cc"
+    }
+]

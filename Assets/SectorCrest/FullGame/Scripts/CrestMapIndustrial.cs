@@ -12,12 +12,15 @@ namespace SectorCrest.FullGame
         public static float MapDepth {get;private set;}
         public static float RadarExtent {get;private set;}
         public static readonly List<Rect> Basement=new List<Rect>(),BasementMachinery=new List<Rect>(),BasementRises=new List<Rect>();
+        internal static readonly List<int> UpgradeLootSlots=new List<int>(3);
         static readonly List<Rect> upperObstacles=new List<Rect>(), basementCuts=new List<Rect>();
+        internal static IReadOnlyList<Rect> RadarUpperObstacles=>upperObstacles;
         static readonly List<Vector3> gatedSpawns=new List<Vector3>(), StairLandings=new List<Vector3>(),galleryLandings=new List<Vector3>();
+        static readonly Dictionary<Vector3,float> galleryLandingWidths=new Dictionary<Vector3,float>();
         static readonly HashSet<Vector3> bossSpawns=new HashSet<Vector3>();
         static readonly int[] accent={0xd38942,0x69917f,0x918a72};
         const int Iron=0x505555, DarkSteel=0x303b40, Concrete=0x606769, Floor=0x55595a, Brass=0xc4a043;
-        struct Flight
+        internal struct Flight
         {
             public Vector3 a,b;public float width;
             public Flight(float ax,float az,float ay,float bx,float bz,float by,float w=8)
@@ -35,8 +38,8 @@ namespace SectorCrest.FullGame
         static void ResetIndustrial(bool campaign,int id)
         {
             MapId=campaign?0:Mathf.Clamp(id,0,2);MapWidth=MapDepth=0;RadarExtent=92;
-            Basement.Clear();BasementMachinery.Clear();BasementRises.Clear();upperObstacles.Clear();
-            gatedSpawns.Clear();bossSpawns.Clear();PortalShadeAreas.Clear();portalClearance.Clear();pendingFissures.Clear();fissureLaunchFeet.Clear();StairLandings.Clear();galleryLandings.Clear();basementCuts.Clear();OpenGates=0;
+            Basement.Clear();BasementMachinery.Clear();BasementRises.Clear();UpgradeLootSlots.Clear();upperObstacles.Clear();
+            gatedSpawns.Clear();bossSpawns.Clear();PortalShadeAreas.Clear();portalClearance.Clear();pendingFissures.Clear();fissureLaunchFeet.Clear();StairLandings.Clear();galleryLandings.Clear();galleryLandingWidths.Clear();basementCuts.Clear();OpenGates=0;
             Beacon=new Vector3(-1,Deck+1,25);Crucible=new Vector3(-3,1,0);
         }
         static List<Rect> Obstacles(float y)=>y< -2?BasementMachinery:y>2?upperObstacles:Machinery;
@@ -63,7 +66,7 @@ namespace SectorCrest.FullGame
         static void Unwalkable(GameObject obj){var m=obj.AddComponent<NavMeshModifier>();m.overrideArea=true;m.area=1;}
         static void FloorSlab(Rect r,float y)
         {
-            if(r.width<.08f||r.height<.08f)return;
+            if(r.width<.001f||r.height<.001f)return;
             IBox(y< -2?"Basement concrete floor":y>2?"Gallery steel floor":"Factory concrete floor",
                 new Vector3(r.center.x,y-.18f,r.center.y),new Vector3(r.width,.36f,r.height),
                 y< -2?0x484b4a:y>2?0x484f52:Floor,true,y>2?"grate":"floor");Floors(y).Add(r);
@@ -202,7 +205,7 @@ namespace SectorCrest.FullGame
                 BasementRises.Add(FlightRect(f));RailAlong(new Vector3(f.a.x,0,f.a.z)+side*f.width*.5f,new Vector3(f.a.x,0,f.a.z)-side*f.width*.5f);
                 foreach(int s in new[]{-1,1})RailAlong(new Vector3(f.a.x,0,f.a.z)+side*f.width*.5f*s,new Vector3(f.b.x,0,f.b.z)+side*f.width*.5f*s);
             }
-            else {galleryLandings.Add(f.b);Machinery.Add(FlightRect(f));}
+            else {galleryLandings.Add(f.b);galleryLandingWidths[f.b]=f.width;Machinery.Add(FlightRect(f));}
             StairLandings.Add(f.a-flat*1.1f+Vector3.up*.03f);StairLandings.Add(f.b+flat*1.1f+Vector3.up*.03f);
             AirNodes.Add(f.a-flat*2f+Vector3.up*2.7f);
             for(float t=.12f;t<1;t+=.23f)AirNodes.Add(Vector3.Lerp(f.a,f.b,t)+Vector3.up*2.7f);
@@ -226,7 +229,7 @@ namespace SectorCrest.FullGame
                 foreach(var landing in galleryLandings)
                 {
                     if(Mathf.Abs((alongX?landing.z:landing.x)-fixedAt)>.06f)continue;
-                    float t=alongX?landing.x:landing.z;blocked.Add(new Vector2(t-4.1f,t+4.1f));
+                    float t=alongX?landing.x:landing.z;float gap=galleryLandingWidths.TryGetValue(landing,out float stairWidth)?stairWidth*.5f+.1f:4.1f;blocked.Add(new Vector2(t-gap,t+gap));
                 }
                 blocked.Sort((a,b)=>a.x.CompareTo(b.x));float pos=lo;
                 foreach(var b in blocked){if(b.y<pos||b.x>hi)continue;float edge=Mathf.Clamp(b.x,lo,hi);if(edge>pos+.05f)Segment(pos,edge);pos=Mathf.Max(pos,Mathf.Min(hi,b.y));}
@@ -361,6 +364,10 @@ namespace SectorCrest.FullGame
             }
             Loot.Add(p);
         }
+        static void UpgradeAt(float x,float z,float y=0)
+        {
+            UpgradeLootSlots.Add(Loot.Count);LootAt(x,z,y);
+        }
         static void OpenAt(float x,float z,float y=0,bool boss=false)
         {
             var p=SafeAt(x,z,y,boss?3f:1.55f)+Vector3.up;
@@ -426,7 +433,7 @@ namespace SectorCrest.FullGame
             {
                 ground=R(-100,-72,100,72);cellar=R(-80,-58,80,58);
                 lower=new[]{new Flight(-65,-50,-6,-65,-34,0),new Flight(65,50,-6,65,34,0),new Flight(0,38,-6,0,54,0)};
-                fissures=new[]{(-45f,18f),(45f,-18f),(32f,48f)};
+                fissures=new[]{(-20f,-1f),(12f,-40f)};
                 upperGates=new[]{new Ingress(0,-44,true),new Ingress(1,-34,true),new Ingress(2,34,true),new Ingress(3,14,true),new Ingress(0,44,false),new Ingress(2,-40,false),new Ingress(1,35,false),new Ingress(3,-39,false)};
                 lowerGates=new[]{new Ingress(0,-37,true),new Ingress(1,1,true),new Ingress(2,36,true),new Ingress(3,-4,true),new Ingress(2,-35,false),new Ingress(0,38,false)};
             }
@@ -434,7 +441,7 @@ namespace SectorCrest.FullGame
             {
                 ground=R(-98,-75,98,75);cellar=R(-78,-60,78,60);
                 lower=new[]{new Flight(-64,49,-6,-64,33,0),new Flight(64,-49,-6,64,-33,0),new Flight(0,-53,-6,0,-37,0)};
-                fissures=new[]{(-32f,-31f),(37f,27f),(8f,48f)};
+                fissures=new[]{(-22f,45f),(44f,-19f)};
                 upperGates=new[]{new Ingress(0,-42,true),new Ingress(1,22,true),new Ingress(2,36,true),new Ingress(3,-18,true),new Ingress(0,39,false),new Ingress(3,42,false),new Ingress(1,-42,false),new Ingress(2,-40,false)};
                 lowerGates=new[]{new Ingress(0,36,true),new Ingress(1,-3,true),new Ingress(2,-38,true),new Ingress(3,-5,true),new Ingress(0,-35,false),new Ingress(2,36,false)};
             }
@@ -442,19 +449,20 @@ namespace SectorCrest.FullGame
             {
                 ground=R(-108,-72,108,72);cellar=R(-86,-58,86,58);
                 lower=new[]{new Flight(-70,49,-6,-70,33,0),new Flight(70,49,-6,70,33,0),new Flight(10,-52,-6,10,-36,0)};
-                fissures=new[]{(-31f,-20f),(33f,22f),(83f,-24f)};
+                fissures=new[]{(-22f,44f),(41f,-16f)};
                 upperGates=new[]{new Ingress(0,-52,true),new Ingress(1,8,true),new Ingress(2,46,true),new Ingress(3,-9,true),new Ingress(0,45,false),new Ingress(1,-43,false),new Ingress(2,-45,false),new Ingress(3,42,false)};
                 lowerGates=new[]{new Ingress(0,-25,true),new Ingress(1,2,true),new Ingress(2,39,true),new Ingress(3,-3,true),new Ingress(0,39,false),new Ingress(2,-39,false)};
             }
             System.Array.Resize(ref upperGates,upperGates.Length+2);upperGates[upperGates.Length-2]=new Ingress(2,-7.5f,false,true);upperGates[upperGates.Length-1]=new Ingress(2,7.5f,false,true);
             MapWidth=ground.width;MapDepth=ground.height;RadarExtent=new Vector2(ground.width*.5f+20,ground.height*.5f+20).magnitude+2;
             var cuts=new List<Rect>();foreach(var f in lower){var hole=FlightRect(f);cuts.Add(hole);basementCuts.Add(hole);}
-            foreach(var fault in fissures)AddFissureCuts(fault.x,fault.z,cuts);
-            FloorCut(ground,cuts,0);FloorSlab(cellar,BasementY);RoofRect(ground,12.3f,"Factory roof");
+            var cellarFissureCuts=new List<Rect>();foreach(var fault in fissures)AddFissureCuts(fault.x,fault.z,cellarFissureCuts);
+            FloorCut(ground,cuts,0);FloorCut(cellar,cellarFissureCuts,BasementY);RoofRect(ground,12.3f,"Factory roof");
             Perimeter(ground,0,upperGates);Perimeter(cellar,BasementY,lowerGates);
-            foreach(var f in lower)OrdinaryStairs(f,true);foreach(var fault in fissures)Fissure(fault.x,fault.z);
+            foreach(var f in lower)OrdinaryStairs(f,true);foreach(var fault in fissures)Fissure(fault.x,fault.z,BasementY);
             if(MapId==0)FoundryLayout();else if(MapId==1)ChemicalLayout();else MachineLayout();
-            BuildDressing();MainHallDetails(ground);GalleryRails();BuildOutdoor(ground);FinalizeFissureSpawns();BuildAtmosphereV6();BuildWeatheringV6(ground,cellar);Root.AddComponent<CrestPortalDarkness>();OpenGates=Spawns.Count;Spawns.AddRange(gatedSpawns);
+            BuildDressing();MainHallDetails(ground);GalleryRails();BuildOutdoor(ground);
+            BuildCorridorsV7();FinalizeFissureSpawns();AddCorridorSpawnsV7();BuildAtmosphereV6();CrestIndustrialLook.Complete();BuildWeatheringV6(ground,cellar);Root.AddComponent<CrestPortalDarkness>();OpenGates=Spawns.Count;Spawns.AddRange(gatedSpawns);
             AirGrid(ground,0);AirGrid(cellar,BasementY);foreach(var r in Gallery)AirGrid(r,Deck,10);
             IBox("Siren beacon",Beacon-Vector3.up*.35f,new Vector3(.5f,1.3f,.5f),0xeaa23e,false,"emissive");Exit=Vector3.zero;
             Debug.Log($"Sector Crest layout {MapId}: {MapWidth}x{MapDepth}m, ground={Ground.Count} slabs, basement={Basement.Count}, gallery={Gallery.Count}, portals={gatedSpawns.Count}, air={AirNodes.Count}, loot={Loot.Count}");
@@ -486,7 +494,7 @@ namespace SectorCrest.FullGame
             LootByBlueprint(new[]{(-10f,-13f),(10f,-12f),(-48f,-18f),(54f,29f),(-82f,-57f),(82f,-55f),(-83f,-18f),(84f,19f),(-46f,39f),(47f,-29f),(0f,34f),(0f,-48f),(58f,53f),(-58f,-54f)},
                 new[]{(-45f,-24f),(42f,21f),(-64f,-27f),(60f,-35f),(-14f,-39f),(0f,27f),(65f,0f),(-62f,27f)},
                 new[]{(-85f,-15f),(-85f,29f),(-40f,57f),(40f,57f),(85f,29f),(85f,-15f)});
-            LootAt(-56,-10);LootAt(56,8);LootAt(-36,32,-6);LootAt(0,57,5);
+            UpgradeAt(-56,-10);LootAt(56,8);UpgradeAt(-36,32,-6);UpgradeAt(0,57,5);
         }
         static void ChemicalLayout()
         {
@@ -516,7 +524,7 @@ namespace SectorCrest.FullGame
             LootByBlueprint(new[]{(-10f,-21f),(6f,-25f),(-57f,-19f),(55f,16f),(-82f,-54f),(-83f,22f),(83f,-6f),(82f,48f),(-36f,58f),(-44f,36f),(57f,-55f),(0f,36f),(47f,52f),(-46f,-53f)},
                 new[]{(-43f,-20f),(43f,7f),(-64f,-36f),(62f,36f),(-16f,-44f),(0f,1f),(-60f,39f),(58f,-23f)},
                 new[]{(-82f,-12f),(-82f,30f),(-41f,52f),(42f,52f),(82f,24f),(82f,-12f)});
-            LootAt(-49,18);LootAt(49,4);LootAt(0,-25,-6);LootAt(0,52,5);
+            UpgradeAt(-49,18);LootAt(49,4);UpgradeAt(0,-25,-6);UpgradeAt(0,52,5);
         }
         static void MachineLayout()
         {
@@ -554,7 +562,7 @@ namespace SectorCrest.FullGame
             LootByBlueprint(new[]{(-9f,-40f),(11f,-41f),(-59f,-19f),(59f,20f),(-91f,-54f),(-90f,4f),(78f,-44f),(90f,46f),(0f,58f),(-69f,54f),(60f,-54f),(8f,30f),(-56f,26f),(72f,53f)},
                 new[]{(-43f,-15f),(43f,21f),(-68f,-37f),(67f,40f),(-16f,-43f),(0f,37f),(-62f,32f),(69f,-9f)},
                 new[]{(-94f,-13f),(-94f,31f),(-45f,0f),(45f,0f),(94f,27f),(94f,-13f)});
-            LootAt(-64,0);LootAt(64,10);LootAt(0,-22,-6);LootAt(0,0,5);
+            UpgradeAt(-64,0);LootAt(64,10);UpgradeAt(0,-22,-6);UpgradeAt(0,0,5);
         }
     }
 }

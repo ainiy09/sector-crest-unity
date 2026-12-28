@@ -203,10 +203,20 @@ namespace SectorCrest.FullGame
                 if(flight){falling+=19.5f*Time.deltaTime;float drop=falling*Time.deltaTime;if(Physics.Raycast(transform.position,Vector3.down,out var ground,drop+Height/2,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){transform.position=ground.point+Vector3.up*Height/2;falling=0;}else transform.position+=Vector3.down*drop;}
                 if(Time.time>deadUntil)NetworkObject.Despawn(true);return;
             }
-            if(Time.time<burnUntil && Time.time>=burnAt){burnAt=Time.time+burnInterval;Hurt(burnDamage,Vector3.zero,false,false,source:burnSource);if(!Alive)return;}
+            if(CrestSession.Instance&&!CrestSession.Instance.Campaign&&!CrestAILab.Current&&!CrestPhysicsLab.Current&&!CrestEnemyHazard.Active){
+                if(Burning.Value)Burning.Value=false;burnUntil=0;
+                if(busy){StopAllCoroutines();busy=false;}
+                if(agent.enabled&&agent.isOnNavMesh&&!agent.isOnOffMeshLink)agent.isStopped=true;return;
+            }
+            TalentStatusTick();if(!Alive)return;
+            if(Time.time<burnUntil && Time.time>=burnAt){burnAt=Time.time+burnInterval;CrestTalentCombat.Proc(()=>Hurt(burnDamage,Vector3.zero,false,false,source:burnSource));if(!Alive)return;}
             if(fissureLaunching){AdvanceFissureLaunch();return;}
+            if(CrestSession.Instance && CrestSession.Instance.Phase.Value==9)return;
+            if(TumbleTick())return;
             if(Encounter)EncounterTick();
             if(!busy || !target || !target.Alive)Sense();
+            var taunt=!Boss?CrestPlayer.TalentTauntTarget(transform.position):null;
+            if(!busy && taunt){if(target!=taunt){slot=-1;pathAt=0;}target=taunt;sees=true;Goal=taunt.transform.position;Tactic="Крепость";}
             if(!target){if(agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink)agent.isStopped=true;return;}
             if(Boss && Phase.Value==1 && HP.Value<=MaxHP.Value*Data["phase2HpFraction"].F(0.5f) && !phaseChanging)
             {
@@ -229,9 +239,10 @@ namespace SectorCrest.FullGame
             if(!flight && agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink && push.sqrMagnitude>0.01f)
             {Vector3 step=push*Time.deltaTime;if(!Physics.CapsuleCast(transform.position+Vector3.up*Height*0.2f,transform.position-Vector3.up*Height*0.2f,hitbox.radius*0.8f,step.normalized,step.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){agent.Move(step);}push=Vector3.MoveTowards(push,Vector3.zero,20*Time.deltaTime);}
             if(busy || Time.time<pauseUntil){if(agent.enabled && agent.isOnNavMesh)agent.isStopped=true;return;}
-            Vector3 offset=target.transform.position-transform.position;float distance=offset.magnitude;bool distracted=CrestSession.Instance.SirenActive && !MainBoss.Value;
+            Vector3 offset=target.transform.position-transform.position;float distance=offset.magnitude;Vector3 decoy=Vector3.zero;CrestPlayer deviceOwner=null;int deviceSlot=0;double deviceToken=0;bool decoyActive=!Boss&&!taunt&&CrestPlayer.TryTalentDecoy(transform.position,out decoy,out deviceOwner,out deviceSlot,out deviceToken);bool siren=CrestSession.Instance.SirenActive && !MainBoss.Value && !taunt;bool distracted=siren||decoyActive;
+            Vector3 distractAt=siren?CrestSession.Siren:decoy;
             if(!Revealed.Value)
-            {if(distance<Ability["ambushRange"].F(5)){Revealed.Value=true;pauseUntil=Time.time+Ability["revealTime"].F(0.65f);SetAction(9,Ability["revealTime"].F(.65f));}else if(distance>Ability["relocateDistance"].F(17) && Time.time>abilityAt){PlaceMimic();abilityAt=Time.time+5;}return;}
+            {if(distance<Ability["ambushRange"].F(5) || (Id.StartsWith("mimic",System.StringComparison.Ordinal) && CrestSession.Instance.LastMimicsOnly())){Revealed.Value=true;LootSlot.Value=-1;pathAt=0;pauseUntil=Time.time+Ability["revealTime"].F(0.65f);SetAction(9,Ability["revealTime"].F(.65f));}else if(distance>Ability["relocateDistance"].F(17) && Time.time>abilityAt){PlaceMimic();abilityAt=Time.time+5;}return;}
             if(!flight && (!agent.enabled || !agent.isOnNavMesh))
             {
                 if(NavMesh.SamplePosition(transform.position-Vector3.up*Height*.5f,out var floorHit,2.2f,NavMesh.AllAreas))
@@ -241,6 +252,9 @@ namespace SectorCrest.FullGame
                 }
                 else return;
             }
+            Vector3 upgradeGoal=Vector3.zero,upgradeCenter=Vector3.zero;
+            bool upgradeHold=!distracted && CrestSession.Instance.TryUpgradeGuard(this,out upgradeGoal,out upgradeCenter)
+                && Vector3.Distance(target.transform.position,upgradeCenter)>7f && (distance>3f || !sees);
             if(agent.enabled && agent.isOnNavMesh)
             {
                 agent.isStopped=false;float speed=(GaitSpeed+Mathf.Min(0.45f,(CrestSession.Instance.Campaign?CrestSession.Instance.Mission.Value:CrestSession.Instance.Wave.Value)*0.07f))*CrestSession.Instance.Difficulty["speed"].F(1);
@@ -250,7 +264,7 @@ namespace SectorCrest.FullGame
                 agent.speed=speed*(Time.time<tripUntil?.36f:1)*((LostParts.Value&48)!=0?.44f:(LostParts.Value&CrestAnatomy.MultiLegMask)!=0?.72f:1)*(Time.time<buffUntil?buffMultiplier:1)*(Time.time<freezeUntil?(Boss?0.7f:0.36f):1)*(Time.time<hasteUntil?1.42f:1);
                 
                 if(agent.isOnOffMeshLink){StartCoroutine(Traverse());return;}
-                if(distance>2 && !(holdingRange && Mathf.Abs(distance-6.2f)<.65f) && (checkpoint-transform.position).sqrMagnitude<.09f)stalled+=Time.deltaTime;
+                if((upgradeHold?Vector3.Distance(transform.position-Vector3.up*Height*.5f,upgradeGoal)>1.35f:distance>2 && !(holdingRange && Mathf.Abs(distance-6.2f)<.65f)) && (checkpoint-transform.position).sqrMagnitude<.09f)stalled+=Time.deltaTime;
                 else {checkpoint=transform.position;stalled=0;}
                 if(stalled>1.3f && !agent.pathPending)
                 {
@@ -258,16 +272,20 @@ namespace SectorCrest.FullGame
                     stalled=0;pathAt=0;
                 }
                 if(Time.time>=pathAt){pathAt=Time.time+.22f+.012f*(NetworkObjectId%9);Vector3 destination=Approach(distance);if(Variant.Value==9 || Variant.Value==6 || Variant.Value==7)destination=target.transform.position-Vector3.up;var ally=Variant.Value!=9 && Id.StartsWith("healer")?FindWounded():null;if(Id.StartsWith("healer") && ally){destination=ally.transform.position+(transform.position-ally.transform.position).normalized*Ability["followGap"].F(2.8f);if(sees && distance<Ability["retreatRange"].F(7))destination=transform.position-offset.normalized*4;}
-                    if(distracted)destination=CrestSession.Siren-Vector3.up;
-                    if(distracted){slot=-1;Tactic="Сирена";}
+                    if(distracted)destination=distractAt-Vector3.up;
+                    if(distracted){slot=-1;Tactic=decoyActive&&!siren?"Ложная цель":"Сирена";}
                     else if(ally)Tactic="Поддержка";
-                    Route(destination,distracted || ally!=null);}
+                    if(upgradeHold){slot=-1;holdingRange=false;agent.stoppingDistance=.6f;agent.SetDestination(upgradeGoal);Tactic="\u041e\u0445\u0440\u0430\u043d\u0430 \u0431\u043e\u043d\u0443\u0441\u0430";}
+                    else Route(destination,distracted || ally!=null);}
             }
-            if(Variant.Value==7 && !Crawling && agent.enabled && agent.isOnNavMesh && (agent.velocity.sqrMagnitude>.04f || distance<1.85f) && Time.time>=pistonAt){
+            if(!distracted && Variant.Value==7 && !Crawling && agent.enabled && agent.isOnNavMesh && (agent.velocity.sqrMagnitude>.04f || distance<1.85f) && Time.time>=pistonAt){
                 pistonAt=Time.time+(RunningGait?.60f:.72f);
-                CrestCombat.Wave(transform.position-Vector3.up*Height*.5f,1.8f,7,5);
+                CrestCombat.Wave(transform.position-Vector3.up*Height*.5f,1.8f,7,5,attacker:this);
             }
-            if(flight)Fly(distracted?CrestSession.Siren+Vector3.forward*1.35f:Goal);
+            if(flight)Fly(distracted?distractAt+Vector3.forward*1.35f:Goal);
+            if(!siren && deviceOwner && Time.time>=attackAt && Vector3.Distance(transform.position,decoy)<Ability["meleeRange"].F(1.65f)+.25f && CrestCombat.Visible(transform.position,decoy,transform)){
+                Face(decoy-transform.position);attackAt=Time.time+Ability["biteCooldown"].F(1.25f);StartCoroutine(MeleeDevice(deviceOwner,deviceSlot,deviceToken));return;
+            }
             if(Guarding.Value && !distracted)
             {
                 var threat=aggressor && aggressor.Alive && Time.time<revengeUntil?aggressor:target;
@@ -290,7 +308,7 @@ namespace SectorCrest.FullGame
             Phase.Value=2;
             if(Id=="venom"){
                 CrestCombat.Explosion(transform.position,Ability["transition"]["radius"].F(9),Ability["transition"]["blastDamage"].F(25),true,transform,0x9cff22);
-                CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["transition"]["radius"].F(9),Ability["transition"]["duration"].F(10),Ability["transition"]["tickDamage"].F(7));
+                CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["transition"]["radius"].F(9),Ability["transition"]["duration"].F(10),Ability["transition"]["tickDamage"].F(7),attacker:this);
             }
         }
         IEnumerator PhaseShift()
@@ -335,12 +353,20 @@ namespace SectorCrest.FullGame
                 case "healer":case "healer-beam":var patient=FindWounded();if(patient && d>Ability["meleeRange"].F(1.6f) && Vector3.Distance(transform.position,patient.transform.position)<=Ability["healRange"].F(4.5f) && CrestCombat.Visible(transform.position,patient.transform.position,transform)){abilityAt=Time.time+Ability["healCooldown"].F(2.8f)+Ability["castDuration"].F(2.4f);StartCoroutine(HealCast(patient));return true;}break;
             }return false;
         }
+        IEnumerator MeleeDevice(CrestPlayer owner,int deviceSlot,double deviceToken)
+        {
+            busy=true;float duration=Ability["meleeDuration"].F(Id=="healer-bug"?.85f:.75f);
+            float contact=Ability["meleeContact"].F(Ability["biteWindup"].F(Id=="healer-bug"?.38f:.35f));
+            SetAction(2,duration);yield return new WaitForSeconds(contact);
+            if(owner && Alive)owner.TalentHitTurret(deviceSlot,deviceToken,this,Ability["meleeRange"].F(1.8f)+.3f,Data["meleeDamage"].F(7));
+            yield return new WaitForSeconds(Mathf.Max(.01f,duration-contact));busy=false;
+        }
         IEnumerator Melee()
         {
             busy=true;SetAction(2,Ability["meleeDuration"].F(Id=="healer-bug"?.85f:.75f));var victim=target;
             float contact=Ability["meleeContact"].F(Ability["biteWindup"].F(Id=="healer-bug"?.38f:.35f));
             yield return new WaitForSeconds(contact);
-            if(Alive && victim && victim.Alive && Vector3.Distance(transform.position,victim.transform.position)<Ability["meleeRange"].F(1.8f)+0.3f && CrestCombat.Visible(transform.position,victim.transform.position,transform))victim.Hurt(Phase.Value==2 && Boss?(Id=="venom"?Ability["phase2"]["meleeDamage"].F(29):Ability["phase2MeleeDamage"].F(Data["meleeDamage"].F(25)*1.2f)):Data["meleeDamage"].F(7));
+            if(Alive && victim && victim.Alive && Vector3.Distance(transform.position,victim.transform.position)<Ability["meleeRange"].F(1.8f)+0.3f && CrestCombat.Visible(transform.position,victim.transform.position,transform))victim.Hurt(Phase.Value==2 && Boss?(Id=="venom"?Ability["phase2"]["meleeDamage"].F(29):Ability["phase2MeleeDamage"].F(Data["meleeDamage"].F(25)*1.2f)):Data["meleeDamage"].F(7),attacker:this);
             yield return new WaitForSeconds(Mathf.Max(.01f,Ability["meleeDuration"].F(Id=="healer-bug"?.85f:.75f)-contact));busy=false;
         }
         bool detonated;
@@ -393,7 +419,7 @@ namespace SectorCrest.FullGame
         {
             busy=true;SetAction(Id=="armor" && count>1 && CrestAuthoredMotion.Has(this,"SC_SlamTriple")?CrestAuthoredMotion.SlamTriple:22,delay+count*Ability["waveInterval"].F(.25f));CrestSession.Instance.Effect(6,transform.position-Vector3.up*Height/2,Vector3.zero,0xff8844,delay,range);yield return new WaitForSeconds(delay);
             if(Alive && count>0)CrestSession.Instance.Effect(182,transform.position,Vector3.zero,Boss?1:0,0,0);
-            for(int i=0;i<count && Alive;i++){CrestCombat.Wave(transform.position-Vector3.up*Height/2,range,speed,damage);yield return new WaitForSeconds(Ability["waveInterval"].F(0.25f));}busy=false;
+            for(int i=0;i<count && Alive;i++){CrestCombat.Wave(transform.position-Vector3.up*Height/2,range,speed,damage,attacker:this);yield return new WaitForSeconds(Ability["waveInterval"].F(0.25f));}busy=false;
         }
         IEnumerator Dash(bool armor)
         {
@@ -407,7 +433,7 @@ namespace SectorCrest.FullGame
                 time+=Time.deltaTime;float p=Mathf.Clamp01(time/duration);Vector3 next=start+heading*distance*p+Vector3.up*(armor?0:Mathf.Sin(p*Mathf.PI)*Ability["jumpHeight"].F(0.8f));Vector3 move=next-transform.position;
                 if(Physics.CapsuleCast(transform.position+Vector3.up*Height*0.15f,transform.position-Vector3.up*Height*0.15f,hitbox.radius*0.8f,move.normalized,out var wall,move.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && !wall.collider.GetComponentInParent<CrestPlayer>() && wall.collider!=hitbox)break;
                 transform.position=next;
-                foreach(var player in CrestPlayer.All)if(!hitPlayer && player.Alive && Vector3.Distance(player.transform.position,transform.position)<1.5f){hitPlayer=true;player.Hurt(armor?Ability["dashDamage"].F(17):Ability["jumpDamage"].F(18));}
+                foreach(var player in CrestPlayer.All)if(!hitPlayer && player.Alive && Vector3.Distance(player.transform.position,transform.position)<1.5f){hitPlayer=true;player.Hurt(armor?Ability["dashDamage"].F(17):Ability["jumpDamage"].F(18),attacker:this);}
                 yield return null;
             }
             if(!flight && NavMesh.SamplePosition(transform.position,out var end,3,NavMesh.AllAreas)){agent.enabled=true;agent.Warp(end.position+Vector3.up*Height/2);}
@@ -423,13 +449,13 @@ namespace SectorCrest.FullGame
         {
             busy=true;SetAction(22);Vector3 point=target.transform.position-Vector3.up;float radius=Ability["slamRadius"].F(3);
             CrestSession.Instance.Effect(6,point,Vector3.zero,0x69caff,0.75f,radius);yield return new WaitForSeconds(0.75f);
-            foreach(var p in CrestPlayer.All)if(p.Alive && Mathf.Abs((p.transform.position.y-1)-point.y)<1.2f && Vector2.Distance(new Vector2(p.transform.position.x,p.transform.position.z),new Vector2(point.x,point.z))<radius)p.Hurt(Ability["slamDamage"].F(22)*(Phase.Value==2?1.2f:1));
+            foreach(var p in CrestPlayer.All)if(p.Alive && Mathf.Abs((p.transform.position.y-1)-point.y)<1.2f && Vector2.Distance(new Vector2(p.transform.position.x,p.transform.position.z),new Vector2(point.x,point.z))<radius)p.Hurt(Ability["slamDamage"].F(22)*(Phase.Value==2?1.2f:1),attacker:this);
             CrestSession.Instance.Effect(3,point,Vector3.zero,0x69caff,0.3f,radius);busy=false;
         }
         IEnumerator Scream()
         {
             busy=true;SetAction(20,Ability["contact"].F(1)+1);Vector3 forward=(target.transform.position-transform.position).normalized;yield return new WaitForSeconds(Ability["contact"].F(1));
-            foreach(var p in CrestPlayer.All)if(p.Alive){Vector3 delta=p.transform.position-transform.position;if(delta.magnitude<Ability["range"].F(5) && Mathf.Abs(delta.y)<Ability["verticalRange"].F(2) && Vector3.Angle(forward,delta)<Ability["halfAngle"].F(30) && CrestCombat.Visible(transform.position,p.transform.position,transform)){p.Hurt(Ability["damage"].F(16));p.ImpulseRpc(delta.normalized*2,0.6f);}}
+            foreach(var p in CrestPlayer.All)if(p.Alive){Vector3 delta=p.transform.position-transform.position;if(delta.magnitude<Ability["range"].F(5) && Mathf.Abs(delta.y)<Ability["verticalRange"].F(2) && Vector3.Angle(forward,delta)<Ability["halfAngle"].F(30) && CrestCombat.Visible(transform.position,p.transform.position,transform)){p.Hurt(Ability["damage"].F(16),attacker:this);p.ImpulseRpc(delta.normalized*2,0.6f);}}
             CrestSession.Instance.Effect(172,transform.position,forward,Mathf.RoundToInt(Ability["halfAngle"].F(30)*10f),0.6f,Ability["range"].F(5));yield return new WaitForSeconds(1);busy=false;
         }
         IEnumerator Rally()
@@ -447,7 +473,7 @@ namespace SectorCrest.FullGame
                     (target && Vector3.Distance(target.transform.position,transform.position)<Ability["meleeRange"].F(1.6f)) ||
                     Vector3.Distance(ally.transform.position,transform.position)>range || !CrestCombat.Visible(transform.position,ally.transform.position,transform))break;
                 {Vector3 facing=(ally.transform.position-transform.position).normalized;foreach(var e in All)if(e!=this && e.Alive && (Id!="healer-beam" || e==ally)){Vector3 delta=e.transform.position-transform.position;if(delta.magnitude<range && Vector3.Dot(delta.normalized,facing)>0.6f && CrestCombat.Visible(transform.position,e.transform.position,transform)){e.Heal(Ability["healPerSecond"].F(50)*0.25f);CrestSession.Instance.Line(transform.position,e.transform.position,0x44eec4);}}
-                    if(Id=="healer")foreach(var p in CrestPlayer.All)if(p.Alive){var d=p.transform.position-transform.position;if(d.magnitude<range && Vector3.Dot(d.normalized,facing)>0.6f && CrestCombat.Visible(transform.position,p.transform.position,transform))p.Hurt(Ability["cloudDamage"].F(9)*0.5f);}}
+                    if(Id=="healer")foreach(var p in CrestPlayer.All)if(p.Alive){var d=p.transform.position-transform.position;if(d.magnitude<range && Vector3.Dot(d.normalized,facing)>0.6f && CrestCombat.Visible(transform.position,p.transform.position,transform))p.Hurt(Ability["cloudDamage"].F(9)*0.5f,attacker:this);}}
                 yield return new WaitForSeconds(0.25f);
             }busy=false;
         }
@@ -669,7 +695,12 @@ namespace SectorCrest.FullGame
         public void Push(Vector3 impulse){if(IsServer && !Boss)push=Vector3.ClampMagnitude(push+impulse*CrestPace.Live(Profile)*(Id=="runner"?1.45f:1),Id=="runner"?10:7.6f);}
         public void Freeze(float seconds){if(IsServer)freezeUntil=Mathf.Max(freezeUntil,Time.time+seconds);}
         CrestPlayer burnSource;
-        public void Burn(float seconds,float damage,float interval,CrestPlayer owner=null){if(IsServer){burnSource=owner;burnUntil=Time.time+seconds;burnDamage=damage;burnInterval=interval;
+        public void Burn(float seconds,float damage,float interval,CrestPlayer owner=null,int generation=0){if(IsServer && Alive){
+            // Burn damage is per tick: scale rate and duration, never multiply an existing burn twice.
+            if(generation==0&&CrestTalentCombat.Role(owner,5)){seconds+=.5f*owner.Talent(1,1);damage*=1+.10f*owner.Talent(1,0);}
+            if(Time.time<burnUntil && damage/Mathf.Max(.01f,interval)<burnDamage/Mathf.Max(.01f,burnInterval))return;
+            if(Time.time>=burnUntil)burnAt=Time.time+interval;
+            burnSource=owner;burnUntil=Time.time+seconds;burnDamage=damage;burnInterval=interval;talentBurnGeneration=generation;
             bool visible=Alive && Time.time<burnUntil;if(Burning.Value!=visible)Burning.Value=visible;}}
         public bool Crawling=>(LostParts.Value&48)!=0;
         public CrestAnatomy Anatomy;
@@ -694,6 +725,10 @@ namespace SectorCrest.FullGame
             injuries[zone]+=damage*(armoredHead?.10f:1f);
             bool leg=CrestAnatomy.IsLegZone(zone);
             float limit=cfg[head?"head":leg?"leg":zone==6 || zone==7?"wing":"arm"].F(55);
+            // A fixed instant-death threshold defeats growing survival HP. Keep fragile enemies fragile,
+            // but scale the head-break threshold with actual maximum health of stronger late-wave enemies.
+            if(head && !Boss && !armoredHead && !CrestPhysicsLab.Current && CrestSession.Instance && !CrestSession.Instance.Campaign)
+                limit*=Mathf.Max(1f,MaxHP.Value/70f);
             bool cut=zone>0 && !armoredHead && !(head && Id=="biohead") && !Boss && Id!="bomber" && !Id.StartsWith("mimic") && injuries[zone]>=limit*(Id=="brute"?1.8f:1);
             if(cut)
             {
@@ -716,9 +751,9 @@ namespace SectorCrest.FullGame
             if(Id=="bomber" && reservoir && zone==0){
                 detonated=true;amount=Mathf.Max(amount,HP.Value+1);
             }
-            Hurt(amount,direction,false,head,true,point,shooter);
+            Hurt(amount,direction,false,head,true,point,shooter,talentBaseDamage:damage);
             if(Alive && !Boss && Id!="brute"){
-                Displace(direction,energy*(1.55f+close*1.6f));
+                Displace(direction,energy*(1.55f+close*1.6f)*(shooter?shooter.TalentPushFactor:1));
                 if(!busy && !Crawling && (region==6 || region==8)){
                     tripUntil=Time.time+(region==8?.34f:.26f);
                 }
@@ -740,9 +775,10 @@ namespace SectorCrest.FullGame
             var view=GetComponent<CrestEnemyAppearance>();
             if(view)view.Impact(zone,direction,transform.position+offset,damage,cut,region,energy);
         }
-        public void Hurt(float damage,Vector3 direction,bool explosive,bool head,bool precise=false,Vector3 point=default,CrestPlayer source=null)
+        public void Hurt(float damage,Vector3 direction,bool explosive,bool head,bool precise=false,Vector3 point=default,CrestPlayer source=null,bool talentDirect=false,float talentBaseDamage=0)
         {
-            if(!IsServer || !Alive)return;
+            if(!IsServer || !Alive || !float.IsFinite(damage) || damage<=0)return;
+            if(CrestSession.Instance&&!CrestSession.Instance.Campaign&&!CrestAILab.Current&&!CrestPhysicsLab.Current&&!CrestEnemyHazard.Active)return;
             if(Id=="crusher" && Modules.Value!=0)return;
             if(!Revealed.Value){Revealed.Value=true;pauseUntil=Time.time+Ability["revealTime"].F(0.65f);SetAction(9,Ability["revealTime"].F(.65f));}
             // Shield HP is consumed only by an exact hit on the separate visible zone 8.
@@ -756,33 +792,42 @@ namespace SectorCrest.FullGame
             // The armored head takes exactly 10% of incoming damage; Strike did not apply
             // the usual neck/head multiplier, and its armor cannot trigger instant decapitation.
             if(head && Id=="shield-heavy")damage*=.10f;
-            if(MainBoss.Value && !CrestSession.Instance.Campaign)damage*=1-Data["survival"]["armor"].F();
+            if(MainBoss.Value && !CrestSession.Instance.Campaign){
+                float armor=Data["survival"]["armor"].F();
+                if((precise||talentDirect)&&CrestTalentCombat.Role(source,0)&&!CrestTalentCombat.ProcActive)armor*=1-.06f*source.Talent(0,2);
+                damage*=1-Mathf.Clamp01(armor);
+            }
             if(Encounter)damage=EncounterDamage(damage,precise,point);
+            bool direct=(precise||talentDirect)&&source&&source.IsSpawned&&!CrestTalentCombat.ProcActive;
+            bool weak=precise&&TalentWeak(head,point);
+            if(direct){damage*=TalentVulnerability();damage=source.TalentDirectModifier(this,damage,weak,Vector3.Distance(source.transform.position,precise?point:transform.position));}
             float beforeHit=HP.Value;
             HP.Value=Mathf.Max(0,HP.Value-damage);
+            CrestTalentEventLedger.Record(source&&source.IsSpawned?source.NetworkObjectId:ulong.MaxValue,NetworkObjectId,"enemy_hp",Mathf.Max(0,beforeHit-HP.Value));
             if(Id=="hook" && HP.Value<beforeHit)BreakHookAt(HookPoint.Value);
             if(source && source.IsSpawned){
-                source.Dealt.Value+=Mathf.Max(0,beforeHit-HP.Value);
+                source.Dealt.Value+=Mathf.Max(0,beforeHit-HP.Value);TalentTrackAssist(source,Mathf.Max(0,beforeHit-HP.Value));
                 if(HP.Value<=0)source.Frags.Value++;
             }
             CrestSession.Instance.Effect(5,precise?point:transform.position,direction,0xc41523,0.4f,0.65f);
             if(HP.Value<=0)
             {
                 if(Id=="bomber")explosive=detonated||ruptured;
-                dying=true;fissureLaunching=false;if(Burning.Value)Burning.Value=false;Modules.Value=0;Exposed.Value=false;ClearEncounter();busy=false;StopAllCoroutines();if(agent.enabled)agent.enabled=false;hitbox.enabled=false;SetAction(head || explosive?5:4);push=CrestData.Load("config/physics.json")["enabled"].B(true)?Vector3.zero:direction.normalized*(Id=="brute" || Boss?0:Id=="runner"?5:2);deadUntil=Time.time+(detonated?.42f:8);CrestSession.Instance.Kills.Value++;
+                dying=true;TalentDeath(source,head,direct,talentBaseDamage>0?talentBaseDamage:damage);fissureLaunching=false;if(Burning.Value)Burning.Value=false;Modules.Value=0;Exposed.Value=false;ClearEncounter();busy=false;StopAllCoroutines();if(agent.enabled)agent.enabled=false;hitbox.enabled=false;SetAction(head || explosive?5:4);push=CrestData.Load("config/physics.json")["enabled"].B(true)?Vector3.zero:direction.normalized*(Id=="brute" || Boss?0:Id=="runner"?5:2);deadUntil=Time.time+(detonated?.42f:8);CrestSession.Instance.Kills.Value++;CrestSession.Instance.OnEnemyKilled();CrestPlayer.KillPay(this);
                 if(detonated && !CrestData.Load("config/physics.json")["enabled"].B(true))CrestSession.Instance.Effect(7,transform.position,Vector3.zero,0xb71424,1,Height);
                 if(detonated)CrestCombat.Explosion(transform.position,Ability["blastRadius"].F(3.85f)*1.3f,Ability["blastDamage"].F(43)*1.23f,true,transform,credit:source,bomberFx:true);
-                if(Id=="healer-bug" && Variant.Value!=9)CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["cloudRadius"].F(3),Ability["cloudDuration"].F(7),Ability["cloudDamage"].F(9),Ability["healPerSecond"].F(50));
+                if(Id=="healer-bug" && Variant.Value!=9)CrestCombat.Cloud(transform.position-Vector3.up*Height/2,Ability["cloudRadius"].F(3),Ability["cloudDuration"].F(7),Ability["cloudDamage"].F(9),Ability["healPerSecond"].F(50),attacker:this);
                 if(Id=="venom")StartCoroutine(VenomDeath());
                 DeathRpc(direction,explosive,head,ruptured);
             }
             else if(!precise && !explosive && !busy && Time.time>pauseUntil){SetAction(3,.22f);pauseUntil=Time.time+0.22f;}
+            if(direct)source.TalentDirectApplied(this,Mathf.Max(0,beforeHit-HP.Value),weak);
         }
         IEnumerator VenomDeath()
         {
             yield return new WaitForSeconds(1.2f);
             if(!IsSpawned || !IsServer)yield break;
-            {var d=Ability["death"];CrestCombat.Explosion(transform.position,d["radius"].F(7),d["blastDamage"].F(29),true,transform,0x9cff22);CrestCombat.Cloud(transform.position-Vector3.up*Height/2,d["radius"].F(7),d["duration"].F(7),d["tickDamage"].F(9));}
+            {var d=Ability["death"];CrestCombat.Explosion(transform.position,d["radius"].F(7),d["blastDamage"].F(29),true,transform,0x9cff22);CrestCombat.Cloud(transform.position-Vector3.up*Height/2,d["radius"].F(7),d["duration"].F(7),d["tickDamage"].F(9),attacker:this);}
         }
         [Rpc(SendTo.ClientsAndHost,InvokePermission=RpcInvokePermission.Server)]void DeathRpc(Vector3 direction,bool explosive,bool head,bool shred){DeathSound(shred);ruptured=shred;if(hitbox)hitbox.enabled=false;var appearance=GetComponent<CrestEnemyAppearance>();if(appearance)appearance.ReceiveDeath(direction,explosive,head);}
         float heardHP=-1,heardShield,nextPain,nextAlert;
@@ -858,7 +903,7 @@ namespace SectorCrest.FullGame
                 if(Id=="biohead")cue="dive";
                 if(Id.StartsWith("mimic"))cue="snap";
             }
-            if(cue!=null && Voice("ability_"+cue,.35f))return;
+            if(cue!=null && Voice("ability_"+cue,(Id=="bomber" || Id=="spitter" || Id=="stalker" || Id=="screecher" || Id=="hook" || Id=="drummer" || Boss)?.50f:.38f))return;
             if((a==2 || a==20 || a==22) && !Voice("attack")){
                 var old=Id=="grunt"?CrestRoster.Attack:CrestAudio.Enemy(Id,"attack");
                 if(old)audioSource.PlayOneShot(old,.6f);

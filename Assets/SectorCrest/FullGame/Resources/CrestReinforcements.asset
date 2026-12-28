@@ -208,6 +208,8 @@ MonoBehaviour:
     - {fileID: -4601169638464997073, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
     - {fileID: -7607725871736824949, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
     - {fileID: 6419845281115569777, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: 2912140508948450754, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
+    - {fileID: -5524110433586284700, guid: 9f98a3c91d2d5069b9d995660905fc84, type: 3}
   - key: RelayKit/Art/Relay_Animated
     source: Assets/SectorCrest/RelayKit/Art/Relay_Animated.glb
     prefab: {fileID: 8771091787928289351, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
@@ -228,6 +230,8 @@ MonoBehaviour:
     - {fileID: -5486485179766758988, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
     - {fileID: -2396036122963796775, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
     - {fileID: 8197732117985219563, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: 2912140508948450754, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
+    - {fileID: -5524110433586284700, guid: a87a9cbe13f35a08b2d135b8b10af63e, type: 3}
   - key: BroodBeetleKit/Models/Incubator_Brood_Animated
     source: Assets/SectorCrest/BroodBeetleKit/Models/Incubator_Brood_Animated.glb
     prefab: {fileID: 8771091787928289351, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
@@ -244,6 +248,8 @@ MonoBehaviour:
     - {fileID: -2661673459824947107, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
     - {fileID: 8744569895374091607, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
     - {fileID: -315673711911996745, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: 2912140508948450754, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
+    - {fileID: -5524110433586284700, guid: 118a9f943864568ca9a06fca54f6868f, type: 3}
   - key: Incubator
     source: Assets/models/Incubator_Animated.glb
     prefab: {fileID: -7981514964708312862, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
@@ -269,6 +275,7 @@ MonoBehaviour:
     - {fileID: -126954461617047386, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
     - {fileID: -1261380379320011691, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
     - {fileID: -9002056238778748239, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
+    - {fileID: 8449700717228338631, guid: cf2680f95828bd04ba5e534cd6948493, type: 3}
   - key: Pole
     source: Assets/models/Pole_Animated.glb
     prefab: {fileID: 8771091787928289351, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
@@ -292,6 +299,7 @@ MonoBehaviour:
     - {fileID: -4302757731527265723, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
     - {fileID: 3026595006220054638, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
     - {fileID: 8502151019381162598, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
+    - {fileID: 8449700717228338631, guid: f65b7618a7a5d3249b19fac7eb29cf3b, type: 3}
   - key: Echo
     source: Assets/models/Echo_Animated.glb
     prefab: {fileID: 8771091787928289351, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
@@ -312,4 +320,5 @@ MonoBehaviour:
     - {fileID: -9002056238778748239, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
     - {fileID: -2683282760398775375, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
     - {fileID: 2288705919099162521, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
+    - {fileID: 8449700717228338631, guid: bcd36e75d56ea7d44a9e2b9c85b75560, type: 3}
   hook: {fileID: 1792076736440478862, guid: 4af6de8845d8540eac4c6533fd2329d2, type: 3}

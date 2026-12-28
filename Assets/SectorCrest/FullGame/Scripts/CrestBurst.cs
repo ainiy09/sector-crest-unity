@@ -98,10 +98,10 @@ namespace SectorCrest.FullGame
             float r=Mathf.Clamp(radius,2.4f,8);
             if(!grenade || !CrestSoundBank.Play("granit_explosion",at,.55f))BlastAudio(at);
             var l=flash[sequence%flash.Length];sequence++;
-            l.transform.position=at;l.color=acid?Color.green:new Color(1,.38f,.06f);l.range=r*2.35f;l.intensity=8;l.enabled=true;
+            l.transform.position=at;l.color=acid?Color.green:new Color(1,.38f,.06f);l.range=r*1.9f;l.intensity=4.5f;l.enabled=true;
             Color hot=acid?new Color(.78f,1,.28f):new Color(1,.91f,.52f);
             Color flame=acid?new Color(.24f,.89f,.04f):new Color(1,.24f,.018f);
-            Emit(mist,at,Vector3.up,hot,r*1.4f,.12f);
+            hot.a=.65f;flame.a=.75f;Emit(mist,at,Vector3.up,hot,r*1.1f,.10f);
             for(int i=0;i<22;i++){
                 var d=Scatter();d.y=Mathf.Max(-.17f,d.y);
                 Emit(mist,at+d*(r*.14f),d*r*(.8f+R()*1.25f),i%3==0?hot:flame,r*(.39f+.55f*R()),.23f+.29f*R());
