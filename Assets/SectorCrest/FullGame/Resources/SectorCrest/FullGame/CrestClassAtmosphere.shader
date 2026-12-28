@@ -6,6 +6,7 @@ Shader "SectorCrest/ClassAtmosphere"
   _Style("Style",Float)=0
   _Strength("Strength",Float)=1
   _Phase("Phase",Float)=0
+  [Enum(UnityEngine.Rendering.BlendMode)]_DstBlend("Destination blend",Float)=10
  }
  SubShader
  {
@@ -14,7 +15,7 @@ Shader "SectorCrest/ClassAtmosphere"
   {
    Name "ClassAtmosphere"
    Tags {"LightMode"="SRPDefaultUnlit"}
-   Blend SrcAlpha OneMinusSrcAlpha
+   Blend SrcAlpha [_DstBlend]
    ZWrite Off ZTest LEqual Cull Off
    HLSLPROGRAM
    #pragma target 3.0
@@ -38,12 +39,13 @@ Shader "SectorCrest/ClassAtmosphere"
    {
     float2 uv=i.uv;float t=_Time.y;float st=_Style;float4 c=_Tint;
     if(st<0.5){return half4(i.color.rgb*c.rgb,saturate(i.color.a*c.a*_Strength));}
+    float nearFade=smoothstep(.12,.75,distance(_WorldSpaceCameraPos,i.world));
     if(st<1.5)
     {
      // Multi-scale low-contrast, feathered aerosol / smoke; no hard sprite outline.
      float2 p=(uv-.5)*2;float n=noise(uv*5+float2(t*.06,-t*.04));float fine=noise(uv*13-float2(t*.09,t*.04));
      float a=pow(saturate(1-dot(p,p)),1.6)*smoothstep(.15,.80,n*.72+fine*.28);
-     return half4(c.rgb*i.color.rgb*(.55+.45*n),saturate(a*c.a*i.color.a*_Strength));
+     return half4(c.rgb*max(i.color.rgb,.14)*(.65+.35*n),min(.10,saturate(a*c.a*i.color.a*_Strength*.48))*nearFade);
     }
     if(st<2.5)
     {
@@ -52,7 +54,7 @@ Shader "SectorCrest/ClassAtmosphere"
      float w=lerp(.83,.03,pow(saturate(p.y),.82));float body=(1-smoothstep(w-.12,w+.08,x+(n-.5)*.49))*(1-smoothstep(.57,1.0,p.y));
      body*=smoothstep(.07,.55,n*.64+f*.36);float hot=saturate((1-p.y)*1.5+n*.26-x*.55);
      float3 rgb=lerp(float3(.55,.055,.006),float3(2.3,.83,.14),pow(hot,1.8))*c.rgb;
-     return half4(rgb,saturate(body*c.a*i.color.a*_Strength));
+     return half4(rgb,saturate(body*c.a*i.color.a*_Strength)*nearFade);
     }
     if(st<3.5)
     {
@@ -60,7 +62,7 @@ Shader "SectorCrest/ClassAtmosphere"
      float3 nv=normalize(i.normalWS);float3 v=normalize(_WorldSpaceCameraPos-i.world);
      float rim=pow(1-saturate(abs(dot(nv,v))),5.4);float n=noise(i.world.xz*.52+float2(t*.07,t*.04));
      float a=(.002+.16*rim+.012*pow(n,5))*c.a*_Strength;
-     return half4(c.rgb,saturate(a));
+     return half4(c.rgb,saturate(a)*nearFade);
     }
     if(st<4.5)
     {
@@ -70,11 +72,11 @@ Shader "SectorCrest/ClassAtmosphere"
      float rim=pow(1-saturate(abs(dot(normalize(i.normalWS),v))),4);
      float scan=pow(.5+.5*sin(i.world.y*215+t*19),12);
      float broken=smoothstep(.25,.78,noise(i.world.xz*21+float2(i.world.y*4,t*.08)));
-     return half4(c.rgb*(.65+.35*rim),saturate((.008+.105*rim+.31*scan*broken)*c.a*_Strength));
+     return half4(c.rgb*(.65+.35*rim),saturate((.008+.105*rim+.31*scan*broken)*c.a*_Strength)*nearFade);
     }
     // Soft sub-pixel ember/particle silhouette, avoid luminous flat squares.
     float2 p=(uv-.5)*2;float a=pow(saturate(1-dot(p,p)),1.9);
-    return half4(c.rgb*i.color.rgb,saturate(a*c.a*i.color.a*_Strength));
+    return half4(c.rgb*i.color.rgb,saturate(a*c.a*i.color.a*_Strength)*nearFade);
    }
    ENDHLSL
   }

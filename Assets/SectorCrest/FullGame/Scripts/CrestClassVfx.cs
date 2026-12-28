@@ -51,9 +51,9 @@ namespace SectorCrest.FullGame
         {
             var sh=Resources.Load<Shader>("SectorCrest/FullGame/CrestClassAtmosphere");
             if(!sh)sh=Shader.Find("SectorCrest/ClassAtmosphere");
-            if(!sh)return null;
+            if(!sh||!sh.isSupported)return null;
             var m=new Material(sh){name="Class atmosphere "+style};m.SetFloat("_Style",style);
-            m.SetColor("_Tint",tint);return m;
+            m.SetColor("_Tint",tint);m.SetFloat("_DstBlend",(float)(style==1?BlendMode.OneMinusSrcAlpha:BlendMode.One));return m;
         }
         static void EnsureMaterials()
         {
@@ -76,7 +76,10 @@ namespace SectorCrest.FullGame
             main.simulationSpace=ParticleSystemSimulationSpace.World;main.startSpeed=0;main.startLifetime=1;
             var e=ps.emission;e.enabled=false;var shape=ps.shape;shape.enabled=false;
             var rr=ps.GetComponent<ParticleSystemRenderer>();rr.sharedMaterial=material;rr.renderMode=ParticleSystemRenderMode.Billboard;
-            rr.sortMode=ParticleSystemSortMode.Distance;rr.maxParticleSize=.35f;RenderSetup(rr);
+            rr.sortMode=ParticleSystemSortMode.Distance;rr.maxParticleSize=.18f;RenderSetup(rr);
+            rr.SetActiveVertexStreams(new List<ParticleSystemVertexStream>{
+                ParticleSystemVertexStream.Position,ParticleSystemVertexStream.Normal,
+                ParticleSystemVertexStream.Color,ParticleSystemVertexStream.UV});
             var col=ps.colorOverLifetime;col.enabled=true;
             var grad=new Gradient();grad.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
                 new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.17f),new GradientAlphaKey(.73f,.6f),new GradientAlphaKey(0,1)});
@@ -131,7 +134,7 @@ namespace SectorCrest.FullGame
         static void Haze(Event e,Vector3 at,int n,float r,Color color,float opacity,float life)
         {
             for(int i=0;i<n;i++)Emit(e.fog,at+Disk(r)+Vector3.up*Random.Range(.1f,.45f),
-                Disk(.16f)+Vector3.up*Random.Range(.04f,.25f),Mathf.Clamp(r*.65f,.38f,2.2f)*Random.Range(.65f,1.1f),Random.Range(life*.75f,life),Alpha(color,opacity));
+                Disk(.16f)+Vector3.up*Random.Range(.04f,.25f),Mathf.Clamp(r*.50f,.32f,1.25f)*Random.Range(.65f,1.1f),Random.Range(life*.75f,life),Alpha(color,opacity));
         }
         static void Heat(Event e,Vector3 at,int n,float r)
         {
@@ -268,12 +271,55 @@ namespace SectorCrest.FullGame
                 case Undying:Motes(e,at,24,.38f,Amber,.9f);break;
                 case MineMarker:Boundary(e,at,.38f,Amber,4);break;
                 case StrikeWarning:Boundary(e,at,radius,Amber,16);break;
-                case StrikeImpact:case DeviceBreak:Heat(e,at,10,Mathf.Min(radius,1.6f));Motes(e,at,25,Mathf.Min(radius,1.4f),Amber,.85f);Haze(e,at,10,Mathf.Min(radius,2),Ash,.26f,1.5f);break;
+                case StrikeImpact:case DeviceBreak:
+                    Heat(e,at,6,Mathf.Min(radius,1.6f));Motes(e,at,22,Mathf.Min(radius,1.4f),Amber,.75f);
+                    Haze(e,at,4,Mathf.Min(radius,1.8f),Ash,.17f,1.15f);break;
                 case Ram:case Reactor:Haze(e,at,12,Mathf.Min(radius,3),Ash,.21f,.85f);Motes(e,at,24,Mathf.Min(radius,3),c,.65f);break;
                 case FireField:Boundary(e,at,radius,Amber,10);break;
                 case ToxicField:Boundary(e,at,radius,Toxic,10);break;
                 case Heal:Haze(e,at,10,Mathf.Min(radius,2),Mint,.18f,1.1f);Motes(e,at+Vector3.up*.24f,18,.5f,Mint);break;
                 case Poison:Haze(e,at,3,.25f,Toxic,.18f,.7f);break;
+            }
+        }
+        // Original grenade Effect(3/6) colors are reserved by CrestClassGrenades.
+        // Route only these six presentation cues, leaving the server schedule and all other callers untouched.
+        const int ThrowableImpact=300,ThrowableFieldVisual=301;
+        static readonly int[] throwablePalette={0xffa64f,0x82e8ff,0xff682f,0xad83ff,0xf5d760,0x74ffce};
+        public static bool TryThrowable(int cue,Vector3 at,int rgb,float seconds,float radius)
+        {
+            if(cue!=3&&cue!=6)return false;
+            int type=System.Array.IndexOf(throwablePalette,rgb);if(type<0)return false;
+            if(!Client||!float.IsFinite(at.x+at.y+at.z+seconds+radius))return true;
+            var fx=Get();if(!fx)return true;
+            var tint=CrestData.Color(rgb);
+            var e=fx.Take(cue==3?ThrowableImpact:ThrowableFieldVisual,at,Vector3.zero,
+                Mathf.Clamp(seconds,.06f,12),Mathf.Clamp(radius,.05f,18f),tint,false,2);
+            if(e==null)return true;e.actorKey=type;
+            if(cue==3)
+            {
+                if(type==0)CrestBurst.PlayBlastAudio(at);
+                Motes(e,at+Vector3.up*.18f,24,Mathf.Min(e.outer*.4f,1.8f),tint,.48f);
+                if(type==0||type==2)Heat(e,at,5,Mathf.Min(e.outer*.27f,1.4f));
+                else Haze(e,at,3,Mathf.Min(e.outer*.20f,1.6f),tint,.11f,.55f);
+            }
+            else fx.Boundary(e,at,e.outer,tint,16);
+            return true;
+        }
+        readonly Vector3[] throwRingPoints=new Vector3[5];
+        void ThrowableRing(Event e,float progress)
+        {
+            float radius=Mathf.Max(.12f,e.outer*Mathf.SmoothStep(0,1,progress));
+            Color c=Alpha(e.color,.75f*(1-progress));
+            const int segments=12;
+            for(int i=0;i<segments;i++)
+            {
+                float a=i*2*Mathf.PI/segments;
+                for(int j=0;j<5;j++)
+                {
+                    float d=a+j*.12f;
+                    throwRingPoints[j]=e.a+new Vector3(Mathf.Cos(d)*radius,.08f,Mathf.Sin(d)*radius);
+                }
+                Stroke(e,i,.026f,c,throwRingPoints);
             }
         }
         void Update()
@@ -285,7 +331,7 @@ namespace SectorCrest.FullGame
 #endif
             for(int i=events.Count-1;i>=0;i--)
             {
-                var e=events[i];if(!e.persistent&&(now>=e.end||((CrestSession.Instance.Phase.Value!=1&&CrestSession.Instance.Phase.Value!=2)&&!CrestClassLab.Active&&(e.kind==FireField||e.kind==ToxicField||e.kind==MineMarker||e.kind==StrikeWarning)))){events.RemoveAt(i);Recycle(e);continue;}
+                var e=events[i];if(!e.persistent&&(now>=e.end||((CrestSession.Instance.Phase.Value!=1&&CrestSession.Instance.Phase.Value!=2)&&!CrestClassLab.Active&&(e.kind==FireField||e.kind==ToxicField||e.kind==MineMarker||e.kind==StrikeWarning||e.kind==ThrowableFieldVisual)))){events.RemoveAt(i);Recycle(e);continue;}
                 if((e.kind==FireField||e.kind==ToxicField||e.kind==StrikeWarning)&&e.actorKey>=0)
                 {CrestPlayer owner=null;foreach(var p in CrestPlayer.All)if(p&&p.IsSpawned&&unchecked((int)p.NetworkObjectId)==e.actorKey){owner=p;break;}if(!owner||!owner.Alive){events.RemoveAt(i);Recycle(e);continue;}}
                 if(e.kind==DomeImpact&&e.actorKey>=0)
@@ -294,10 +340,17 @@ namespace SectorCrest.FullGame
                     if(p&&p.Alive){Vector3 center=p.transform.position-Vector3.up*.99f;Vector3 delta=center-e.a;e.a=center;if(delta.sqrMagnitude>.000001f)foreach(var l in e.strokes)if(l&&l.enabled)for(int j=0;j<l.positionCount;j++)l.SetPosition(j,l.GetPosition(j)+delta);}
                     else{events.RemoveAt(i);Recycle(e);continue;}
                 }
+                if(e.kind==ThrowableImpact)ThrowableRing(e,Mathf.Clamp01((now-e.start)/Mathf.Max(.06f,e.end-e.start)));
                 bool active=CrestPlayer.Local==null||(CrestPlayer.Local.transform.position-e.a).sqrMagnitude<1600;
                 if(!active||now<e.emitAt)continue;e.emitAt=now+.25f;
-                if(e.kind==FireField){Heat(e,e.a,5,e.outer*.88f);Motes(e,e.a+Vector3.up*.1f,4,e.outer*.80f,Amber,.8f);}
-                if(e.kind==ToxicField)Haze(e,e.a,6,e.outer*.83f,Toxic,.25f,1.6f);
+                if(e.kind==ThrowableFieldVisual)
+                {
+                    if(e.actorKey==2)Heat(e,e.a,3,e.outer*.80f);
+                    else if(e.actorKey==3)Motes(e,e.a+Vector3.up*.3f,4,Mathf.Min(e.outer*.70f,4),e.color,.75f);
+                    else if(e.actorKey==4)Motes(e,e.a+Vector3.up*.35f,3,Mathf.Min(e.outer*.24f,1.6f),e.color,.55f);
+                }
+                if(e.kind==FireField){Heat(e,e.a,3,e.outer*.88f);Motes(e,e.a+Vector3.up*.1f,4,e.outer*.80f,Amber,.8f);}
+                if(e.kind==ToxicField)Haze(e,e.a,4,e.outer*.83f,Toxic,.18f,1.3f);
                 if(e.kind==Heal&&e.persistent){Haze(e,e.a,7,e.outer*.80f,Mint,.16f,1.4f);Motes(e,e.a+Vector3.up*.24f,4,e.outer*.8f,Mint,1f);}
                 if(e.kind==Mark||e.kind==Poison)
                 {
@@ -316,6 +369,22 @@ namespace SectorCrest.FullGame
         }
 #if UNITY_EDITOR
         bool previewOpen;float previewDomeUntil;ActorFx previewActor;
+        int previewThrowable;
+        static readonly string[] previewThrowableNames={"Rupture","Absolute","Prometheus","Singularity","Decoy","Pulse"};
+        static readonly float[] previewThrowableRadii={6,7,5,10,12,6};
+        System.Collections.IEnumerator PreviewThrowable(int type,Vector3 from,Vector3 floor)
+        {
+            CrestItemArt.TryShow(CrestItemArt.FlightCue,from,floor+Vector3.up*.13f,type,.28f,0);
+            yield return new WaitForSeconds(.28f);
+            if(!Client||!CrestSession.Instance||!CrestSession.Instance.Ready)yield break;
+            TryThrowable(3,floor,throwablePalette[type],.45f,previewThrowableRadii[type]);
+            if(type>=2&&type<=4)
+            {
+                float duration=type==2?10:type==3?4:8;
+                CrestItemArt.TryShow(CrestItemArt.GroundCue,floor,Vector3.zero,type,duration,0);
+                TryThrowable(6,floor,throwablePalette[type],duration,previewThrowableRadii[type]);
+            }
+        }
         void OnGUI()
         {
             if(!CrestClassLab.Active||!Application.isPlaying||!CrestPlayer.Local)return;
@@ -335,6 +404,10 @@ namespace SectorCrest.FullGame
             if(GUILayout.Button("Ghost / phase pair")){Show(Teleport,at,Vector3.zero,0,.8f,.5f);Show(GhostShiftEnd,front,Vector3.zero,0,.8f,.5f);}
             if(GUILayout.Button("Demolisher / warning"))Show(StrikeWarning,back,Vector3.zero,-1,3,4);
             if(GUILayout.Button("Demolisher / flame field"))Show(FireField,back,Vector3.zero,-1,5,3);
+            GUILayout.Label("Throwable preview • local only");
+            previewThrowable=GUILayout.SelectionGrid(previewThrowable,previewThrowableNames,2);
+            if(GUILayout.Button("Preview throw + impact"))
+                StartCoroutine(PreviewThrowable(previewThrowable,at+Vector3.up*.45f,Ground(back)));
             GUILayout.EndArea();
         }
 #endif

@@ -24,6 +24,7 @@ namespace SectorCrest.FullGame
         readonly List<Mesh> illuminationMeshes=new List<Mesh>();
         readonly List<GameObject> illuminationObjects=new List<GameObject>();
         bool illuminationBuilt;
+        bool detailMaterialPass;
         static CrestIndustrialLook current;
         static readonly Dictionary<(string,int),Material> materials=new Dictionary<(string,int),Material>();
         static readonly Dictionary<string,Material> templates=new Dictionary<string,Material>();
@@ -359,7 +360,39 @@ namespace SectorCrest.FullGame
                 float amount=category=="Hazard" ? .10f : (category=="Concrete"||category=="OilFloor"||category=="Asphalt"||category.StartsWith("Floor",StringComparison.Ordinal)||category.StartsWith("Wall",StringComparison.Ordinal)) ? .22f : category.StartsWith("Portal",StringComparison.Ordinal) ? .65f : .46f;
                 mat.SetColor("_BaseColor",Color.Lerp(Color.white,hue,amount));
             }
+            if(current&&current.detailMaterialPass)EnhanceDetailMaterial(category,mat);
             materials[key]=mat;return mat;
+        }
+        // A successful V10 overlay enables a conservative PBR polish on this map's
+        // existing cached *instances*. No asset .mat/texture mutation and no change to
+        // portals, hazard stripes, voids, lamps, static floor lighting or gameplay.
+        internal static void EnableDetailMaterialPass()
+        {
+            if(!current||current.detailMaterialPass)return;
+            current.detailMaterialPass=true;
+            foreach(var pair in materials)if(pair.Value)EnhanceDetailMaterial(pair.Key.Item1,pair.Value);
+        }
+        static void EnhanceDetailMaterial(string category,Material mat)
+        {
+            bool wall=category=="Concrete"||category.StartsWith("Wall",StringComparison.Ordinal);
+            bool floor=category=="OilFloor"||category=="Asphalt"||category.StartsWith("Floor",StringComparison.Ordinal);
+            bool steel=category=="PaintSteel"||category=="RustSteel"||category.StartsWith("Steel",StringComparison.Ordinal);
+            if(!wall&&!floor&&!steel)return;
+            // Keep a material's authored tangent-space textures and mask; strengthen only
+            // when the real PBR maps exist (never invent a replacement shader or texture).
+            if(!mat.HasProperty("_BumpMap")||!mat.GetTexture("_BumpMap")||!mat.HasProperty("_BaseMap")||!mat.GetTexture("_BaseMap"))return;
+            float relief=wall?1.32f:floor?1.15f:1.24f;
+            float smooth=wall?.86f:floor?.92f:.88f;
+            float detail=category=="WallStained"?1.16f:category=="WallSpalled"?1.08f:
+                category=="WallPaintWorn"?1.18f:wall?1.08f:
+                category=="SteelOxideMuted"?1.14f:category=="SteelWorn"?1.11f:steel?1.06f:1.04f;
+            if(mat.HasProperty("_BumpScale"))mat.SetFloat("_BumpScale",Mathf.Min(1.5f,mat.GetFloat("_BumpScale")*relief));
+            if(mat.HasProperty("_Smoothness"))mat.SetFloat("_Smoothness",Mathf.Clamp01(mat.GetFloat("_Smoothness")*smooth));
+            // Native metre-scale UVs and existing spatial offsets stay in the mesh.
+            // Increase texture density slightly, consistently across the three PBR channels.
+            foreach(string property in new[]{"_BaseMap","_BumpMap","_MetallicGlossMap"})
+                if(mat.HasProperty(property)&&mat.GetTexture(property))
+                    mat.SetTextureScale(property,mat.GetTextureScale(property)*detail);
         }
         public static void Apply(GameObject go,int tint,string category=null)
         {

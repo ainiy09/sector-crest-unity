@@ -36,8 +36,11 @@ namespace SectorCrest.FullGame
             style.normal.textColor=c;
             GUI.Label(rect,value,style);
         }
-        const int N=512;
+        // Full floor is baked only when the map or floor changes; the HUD renders a moving crop.
+        const int N=1024;
         const float RadarSize=210f;
+        const float RadarRadiusMetres=24f;
+        static readonly Color32 RadarBackground=new Color32(9,17,25,255);
         static int FloorAt(float y)=>y<-2.5f?-1:y>3.9f?1:0;
         void Bake(int level,bool campaign){
             floor=level;map=CrestMap.Root;
@@ -53,7 +56,7 @@ namespace SectorCrest.FullGame
             origin=(min+max)*.5f;
             metres=Mathf.Max(12f,Mathf.Max(max.x-min.x,max.y-min.y)*.5f+4f);
             float k=N*.5f/metres;
-            for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(9,17,25,255);
+            for(int i=0;i<pixels.Length;i++)pixels[i]=RadarBackground;
             void Paint(IEnumerable<Rect> cells,Color32 tint,int minPixels=1){
                 foreach(var cell in cells){
                     float cx=N*.5f+(cell.center.x-origin.x)*k,cy=N*.5f+(cell.center.y-origin.y)*k;
@@ -108,23 +111,62 @@ namespace SectorCrest.FullGame
             if(!radar||map!=CrestMap.Root||floor!=level)Bake(level,s.Campaign);
             float size=RadarSize,x=W-24-size*.5f,y=46+size*.5f,half=size*.5f;
             Box(x-half-3,y-half-3,size+6,size+6,new Color32(180,213,225,255));
-            Box(x-half,y-half,size,size,White,radar);
-            Vector2 Point(Vector3 pos){
-                var v=new Vector2(pos.x-origin.x,origin.y-pos.z)*(half/metres);
-                return new Vector2(x+Mathf.Clamp(v.x,-half+12,half-12),y+Mathf.Clamp(v.y,-half+12,half-12));
+            // North-up local map. Same 210x210 HUD frame; player is always at its centre.
+            // Draw only the intersection of the map and viewport: no clamped UV smearing at map edges.
+            Vector3 local=me.transform.position;
+            float viewMetres=Mathf.Min(RadarRadiusMetres,metres),scale=half/viewMetres;
+            var centre=new Vector2(x,y);
+            var view=new Rect(x-half,y-half,size,size);
+            var whole=new Rect(x+(origin.x-local.x-metres)*scale,
+                y+(local.z-origin.y-metres)*scale,2*metres*scale,2*metres*scale);
+            Box(view.x,view.y,view.width,view.height,RadarBackground);
+            float left=Mathf.Max(view.xMin,whole.xMin),right=Mathf.Min(view.xMax,whole.xMax);
+            float top=Mathf.Max(view.yMin,whole.yMin),bottom=Mathf.Min(view.yMax,whole.yMax);
+            if(right>left && bottom>top){
+                var uv=new Rect((left-whole.xMin)/whole.width,(whole.yMax-bottom)/whole.height,
+                    (right-left)/whole.width,(bottom-top)/whole.height);
+                GUI.color=White;
+                GUI.DrawTextureWithTexCoords(new Rect(left,top,right-left,bottom-top),radar,uv);
             }
-            void Mark(Vector3 pos,Color c,float d,int actorFloor=int.MinValue,Vector2? display=null){
-                var p=display??Point(pos);
+            Vector2 Point(Vector3 pos)=>centre+new Vector2(pos.x-local.x,local.z-pos.z)*scale;
+            bool Inside(Vector2 p,float margin=0)=>p.x>=view.xMin+margin && p.x<=view.xMax-margin &&
+                p.y>=view.yMin+margin && p.y<=view.yMax-margin;
+            // Keep any edge indicator's graphic within the frame, while preserving its true bearing.
+            Vector2 Edge(Vector2 p,float margin){
+                var d=p-centre;
+                float r=Mathf.Max(Mathf.Abs(d.x),Mathf.Abs(d.y));
+                return r>half-margin?centre+d*((half-margin)/r):p;
+            }
+            void Mark(Vector3 pos,Color c,float d,int actorFloor=int.MinValue,bool guide=true){
+                var exact=Point(pos);
                 bool other=!s.Campaign && actorFloor!=int.MinValue && actorFloor!=level;
                 if(other)d=Mathf.Max(d,15);
-                float a=p.x-d/2,b=p.y-d/2;
+                bool offscreen=!Inside(exact,other?15f:d*.5f+4);
+                if(offscreen){
+                    if(!guide)return;
+                    var edge=Edge(exact,other?24f:12f);
+                    Box(edge.x-8,edge.y-8,16,16,Color.black,disc);
+                    var delta=exact-centre;var matrix=GUI.matrix;
+                    GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.x,-delta.y)*Mathf.Rad2Deg,edge);
+                    Box(edge.x-7,edge.y-7,14,14,c,arrow);
+                    GUI.matrix=matrix;
+                    if(other)Text(edge.x-8,edge.y+12,16,actorFloor>level?"\u2191":"\u2193",10,White);
+                    return;
+                }
+                // Other-floor actor directly above/below the local player must remain readable.
+                if(other && me.Alive && (exact-centre).sqrMagnitude<20f*20f){
+                    var dir=exact-centre;
+                    if(dir.sqrMagnitude<.01f)dir=actorFloor>level?Vector2.down:Vector2.up;
+                    exact=centre+dir.normalized*20f;
+                }
+                float a=exact.x-d/2,b=exact.y-d/2;
                 Box(a-2,b-2,d+4,d+4,Color.black,disc);Box(a,b,d,d,c,disc);
                 if(other){
                     Box(a+3,b+3,d-6,d-6,Ink,disc);
                     Text(a-3,b+d*.45f,d+6,actorFloor>level?"\u2191":"\u2193",15,White);
                 }
             }
-            foreach(var l in CrestMap.Ladders)Mark(l.bottom,Gold,6);
+            foreach(var l in CrestMap.Ladders)Mark(l.bottom,Gold,6,guide:false);
             if(!s.Campaign)Mark(CrestMap.Beacon,Gold,9,FloorAt(CrestMap.Beacon.y));
             if(!s.Campaign&&s.MapMechanics&&s.MapMechanics.HazardMarker(s,out var markedHazard))
                 Mark(markedHazard,Red,9,FloorAt(markedHazard.y));
@@ -136,36 +178,18 @@ namespace SectorCrest.FullGame
             foreach(var e in CrestEnemy.All)if(e&&e.Alive)alive++;
             bool complete=s.Phase.Value==2 || (s.Total.Value>0 && s.Spawned.Value>=s.Total.Value && (s.Phase.Value==1||s.Phase.Value==6));
             foreach(var p in CrestPlayer.All)if(p&&p!=me&&p.Alive)Mark(p.transform.position,White,9,FloorAt(p.transform.position.y));
-            var playerPoint=Point(me.transform.position);
+            // Remaining-enemy reveal rules are unchanged. Nearby enemies are plotted at their
+            // actual points; distant ones receive bearing arrows rather than false edge positions.
+            if((complete||CrestAILab.Current) && alive<=16)
+                foreach(var e in CrestEnemy.All)if(e&&e.Alive)
+                    Mark(e.transform.position,Red,6,FloorAt(e.transform.position.y-e.Height*.5f+1));
             if(me.Alive){
-                Box(playerPoint.x-7,playerPoint.y-7,14,14,Color.black,disc);
+                Box(x-7,y-7,14,14,Color.black,disc);
                 var f=me.transform.forward;
                 var matrix=GUI.matrix;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg,playerPoint);
-                Box(playerPoint.x-12,playerPoint.y-12,24,24,Color.cyan,arrow);
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg,centre);
+                Box(x-12,y-12,24,24,Color.cyan,arrow);
                 GUI.matrix=matrix;
-            }
-            if((complete||CrestAILab.Current) && alive<=16){
-                var placed=new List<Vector2>(16);
-                foreach(var e in CrestEnemy.All)if(e&&e.Alive){
-                    var exact=Point(e.transform.position);var dot=exact;
-                    var direction=dot-playerPoint;
-                    if(direction.sqrMagnitude<.01f)direction=Vector2.up;
-                    if(me.Alive && (dot-playerPoint).sqrMagnitude<16f*16f)dot=playerPoint+direction.normalized*16f;
-                    Vector2 Clamp(Vector2 v)=>new Vector2(Mathf.Clamp(v.x,x-half+10,x+half-10),Mathf.Clamp(v.y,y-half+10,y+half-10));
-                    dot=Clamp(dot);
-                    bool overlaps(Vector2 v){foreach(var q in placed)if((q-v).sqrMagnitude<12f*12f)return true;return me.Alive && (v-playerPoint).sqrMagnitude<12f*12f;}
-                    if(overlaps(dot)){
-                        var baseDot=dot;
-                        for(int i=1;i<=12;i++){
-                            float angle=i*2.399963f,r=6f+3f*i;
-                            var candidate=Clamp(baseDot+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*r);
-                            if(!overlaps(candidate)){dot=candidate;break;}
-                        }
-                    }
-                    placed.Add(dot);
-                    Mark(e.transform.position,Red,6,FloorAt(e.transform.position.y-e.Height*.5f+1),dot);
-                }
             }
             int upgrade=s.ActiveUpgradeSlot();
             if(upgradeNoticeMap!=CrestMap.Root){upgradeNoticeMap=CrestMap.Root;lastUpgrade=-1;upgradeNoticeUntil=0;}
@@ -177,7 +201,7 @@ namespace SectorCrest.FullGame
                 int upgradeFloor=FloorAt(pos.y+.4f);
                 var purple=new Color32(209,103,255,255);
                 Mark(pos,purple,13,upgradeFloor);
-                if(upgradeFloor==level){
+                if(upgradeFloor==level && Inside(Point(pos),11)){
                     var point=Point(pos);Text(point.x-7,point.y-.5f,14,"+",13,White);
                 }
                 if(Time.unscaledTime<upgradeNoticeUntil){
@@ -287,8 +311,6 @@ namespace SectorCrest.FullGame
             }
         }
         readonly RaycastHit[] hintHits=new RaycastHit[24];
-        readonly int[] pickupHintSlots=new int[3];
-        readonly float[] pickupHintDistances=new float[3];
         bool HintVisible(CrestPlayer p,Vector3 point){
             Vector3 from=p.view.transform.position,delta=point-from;
             if(delta.sqrMagnitude<.01f)return true;
@@ -307,24 +329,8 @@ namespace SectorCrest.FullGame
         }
         void WorldHints(CrestPlayer p,CrestSession s,float scale){
             if(!p.Alive||!p.view)return;
-            for(int j=0;j<3;j++){pickupHintSlots[j]=-1;pickupHintDistances[j]=float.MaxValue;}
-            // Limited, line-of-sight labels for nearby usable ammo and weapons, not through walls.
-            for(int i=0;i<s.Pickups.Count&&i<CrestMap.Loot.Count;i++){
-                int kind=s.Pickups[i]/100;if(kind!=3&&kind!=4)continue;
-                Vector3 pos=CrestMap.Loot[i];float d=(p.transform.position-pos).sqrMagnitude;
-                if(d>18*18||!HintPoint(p,pos+Vector3.up*.32f,scale,out _)||!HintVisible(p,pos+Vector3.up*.32f))continue;
-                for(int j=0;j<3;j++)if(d<pickupHintDistances[j]){
-                    for(int k=2;k>j;k--){pickupHintDistances[k]=pickupHintDistances[k-1];pickupHintSlots[k]=pickupHintSlots[k-1];}
-                    pickupHintDistances[j]=d;pickupHintSlots[j]=i;break;
-                }
-            }
-            foreach(int i in pickupHintSlots)if(i>=0 && HintPoint(p,CrestMap.Loot[i]+Vector3.up*.32f,scale,out var q)){
-                int value=s.Pickups[i],kind=value/100;
-                string label=kind==3?"\u0411\u041e\u0415\u041f\u0420\u0418\u041f\u0410\u0421\u042b":CrestData.Weapon(Mathf.Clamp(value%100,0,CrestData.WeaponIds.Length-1))["name"].S();
-                Color tint=kind==3?(Color)new Color32(105,241,200,255):Gold;
-                Box(q.x-54,q.y-15,108,21,new Color32(5,15,23,190));Box(q.x-54,q.y+6,108,2,tint);
-                Text(q.x-54,q.y-5,108,label,13,tint);
-            }
+            // Pickups are identified by their actual models, without floating world-space labels.
+            // Keep attack warnings and the separate close-range interaction prompt.
             int danger=0;double now=Unity.Netcode.NetworkManager.Singleton?Unity.Netcode.NetworkManager.Singleton.ServerTime.Time:0;
             foreach(var e in CrestEnemy.All){
                 if(danger>=3)break;

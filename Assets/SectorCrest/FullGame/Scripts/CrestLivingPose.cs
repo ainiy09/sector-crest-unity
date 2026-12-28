@@ -5,10 +5,12 @@ namespace SectorCrest.FullGame
     {
         int Seed=>(int)(actor.NetworkObjectId%997);
         float lean,lookYaw,lastYaw,forwardLean;Vector3 poseVelocity;
-        Transform poseModel,spine,headJoint;
+        Transform poseModel,spine,neckJoint,headJoint;
+        Quaternion steadyNeck=Quaternion.identity,steadyHead=Quaternion.identity;
+        bool steadyGait;string steadyClip;
         readonly Transform[] chain=new Transform[6];readonly Transform[] toes=new Transform[2];
-        readonly Transform[] changed=new Transform[8];
-        readonly Quaternion[] saved=new Quaternion[8],written=new Quaternion[8];
+        readonly Transform[] changed=new Transform[10];
+        readonly Quaternion[] saved=new Quaternion[10],written=new Quaternion[10];
         int edits,strikeIndex;
         static readonly RaycastHit[] probes=new RaycastHit[12];
         float Wound=>Mathf.InverseLerp(.46f,.09f,actor.HP.Value/Mathf.Max(1,actor.MaxHP.Value));
@@ -28,21 +30,32 @@ namespace SectorCrest.FullGame
         }
         void LivingPose()
         {
+            bool lab=CrestPhysicsLab.Current;
+            bool gait=action==1 || (lab && action==21);
             if(!actor.Alive || actor.Crawling || actor.Guarding.Value || !actor.Revealed.Value ||
-                procedural || (action!=0 && action!=1) || actor.Id=="biohead" || CrestPhysicsLab.Current)
+                procedural || (action!=0 && !gait) || actor.Id=="biohead")
             {
-                lastYaw=transform.eulerAngles.y;poseVelocity=carry;
+                lastYaw=transform.eulerAngles.y;poseVelocity=carry;steadyGait=false;steadyClip=null;lookYaw=0;
                 return;
             }
             if(poseModel!=model){
                 poseModel=model;lastYaw=transform.eulerAngles.y;poseVelocity=carry;lean=forwardLean=lookYaw=0;
-                spine=Joint("Spine1")??Joint("Spine");headJoint=Joint("Head");
+                spine=Joint("Spine1")??Joint("Spine");neckJoint=Joint("Neck");headJoint=Joint("Head");
+                if(neckJoint==headJoint || (neckJoint && headJoint && !headJoint.IsChildOf(neckJoint)))neckJoint=null;
+                steadyGait=false;steadyClip=null;
                 for(int i=0;i<6;i+=3){
                     string side=i==0?"Left":"Right";
                     chain[i]=Joint(side+"UpLeg");chain[i+1]=Joint(side+"Leg");chain[i+2]=Joint(side+"Foot");toes[i/3]=Joint(side+"ToeBase");
                 }
             }
-            float dt=Time.deltaTime,y=transform.eulerAngles.y,k=1-Mathf.Exp(-11*dt);
+            // The lab exposes the same head stabilizer for Walk/Run, without terrain IK or steering.
+            if(lab){
+                StableGaitHead(gait,Time.deltaTime);
+                lastYaw=transform.eulerAngles.y;poseVelocity=carry;lean=forwardLean=lookYaw=0;
+                return;
+            }
+            bool stabilize=!actor.Boss && CrestAuthoredMotion.Humanoid(actor);
+            float dt=Time.deltaTime,y=transform.eulerAngles.y,k=1-Mathf.Exp(-(stabilize?8f:11f)*dt);
             float turn=Mathf.DeltaAngle(lastYaw,y)/Mathf.Max(dt,.001f);lastYaw=y;
             float walk=action==1?Mathf.Clamp01(carry.magnitude*.55f):0;
             Vector3 acceleration=transform.InverseTransformDirection(Vector3.ClampMagnitude((carry-poseVelocity)/Mathf.Max(dt,.001f),14));poseVelocity=carry;
@@ -64,16 +77,49 @@ namespace SectorCrest.FullGame
                 }
                 PoseRotation(spine,Quaternion.AngleAxis(roll,transform.forward)*Quaternion.AngleAxis(bend,transform.right)*spine.rotation);
             }
-            if(headJoint){
+            StableGaitHead(gait,dt);
+            if(headJoint && (!gait || !stabilize)){
+                // Quiet idle gaze. Tracking a changing target on top of a running clip added a
+                // second yaw oscillation of up to 48 degrees peak-to-peak.
                 var p=actor.LookTarget;
                 Vector3 v=p?transform.InverseTransformDirection(p.transform.position-transform.position):Vector3.zero;
-                lookYaw=Mathf.Lerp(lookYaw,v.z>0?Mathf.Clamp(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg,-24,24):0,k);
-                PoseRotation(headJoint,Quaternion.AngleAxis(lookYaw,Vector3.up)*headJoint.rotation);
+                float limit=stabilize?8f:24f;
+                lookYaw=Mathf.Lerp(lookYaw,v.z>0?Mathf.Clamp(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg,-limit,limit):0,stabilize?1-Mathf.Exp(-4*dt):k);
+                PoseRotation(headJoint,Quaternion.AngleAxis(lookYaw,stabilize?transform.up:Vector3.up)*headJoint.rotation);
             }
             var local=CrestPlayer.Local;
             if(local && CrestAuthoredMotion.Humanoid(actor) && (transform.position-local.transform.position).sqrMagnitude<121 && CrestMap.Root){
                 Plant(0);Plant(3);
             }
+        }
+        // Preserve the authored torso, contact and limb animation. Stabilize only the final
+        // head/neck orientation in actor space so world turning follows the actor immediately.
+        // Capture BOTH raw rotations before correcting ancestors, avoiding double compensation.
+        // No changes to imported curves, bone names, root motion, ragdoll or damage surfaces.
+        void StableGaitHead(bool gait,float dt)
+        {
+            if(!gait || !headJoint || actor.Boss || !CrestAuthoredMotion.Humanoid(actor)){
+                steadyGait=false;steadyClip=null;return;
+            }
+            lookYaw=0;
+            Quaternion frame=transform.rotation,inv=Quaternion.Inverse(frame);
+            Quaternion rawHead=inv*headJoint.rotation;
+            Quaternion rawNeck=neckJoint?inv*neckJoint.rotation:Quaternion.identity;
+            string clip=animationPlayer?animationPlayer.Playing:null;
+            if(!steadyGait || steadyClip!=clip){
+                steadyHead=rawHead;steadyNeck=rawNeck;steadyGait=true;steadyClip=clip;return;
+            }
+            float k=1-Mathf.Exp(-4.5f*Mathf.Max(0,dt));
+            steadyHead=Quaternion.Slerp(steadyHead,rawHead,k);
+            steadyNeck=Quaternion.Slerp(steadyNeck,rawNeck,k);
+            // Bound correction against the original pose: the head keeps an organic trace
+            // of each stride and extreme authored silhouettes cannot be flattened.
+            Quaternion head=Quaternion.RotateTowards(rawHead,Quaternion.Slerp(rawHead,steadyHead,.90f),26f);
+            if(neckJoint){
+                Quaternion neck=Quaternion.RotateTowards(rawNeck,Quaternion.Slerp(rawNeck,steadyNeck,.78f),18f);
+                PoseRotation(neckJoint,frame*neck);
+            }
+            PoseRotation(headJoint,frame*head);
         }
         void Plant(int i)
         {

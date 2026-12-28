@@ -480,6 +480,7 @@ namespace SectorCrest.FullGame
             if(plan.fissures!=null)foreach(var f in plan.fissures)if(V8GoodPoint(f)&&f.y!=Deck)Fissure(f.x,f.z,f.y);
             if(plan.walls!=null)foreach(var w in plan.walls)if(w!=null)V8SolidWall("Industrial interior partition",w.x,w.z,w.X,w.Z,w.y,w.h);
             var art=new V8Art(MapId);if(plan.props!=null)foreach(var prop in plan.props)art.Place(prop);art.Complete();
+            CrestMapDetailV10.Build(MapId,Root,geo,asset,new Rect(minX,minZ,maxX-minX,maxZ-minZ));
             GalleryRails();
             Start=SafeAt(plan.start.x,plan.start.z,plan.start.y,4.7f)+Vector3.up;
             Crucible=SafeAt(plan.crucible.x,plan.crucible.z,plan.crucible.y,3f)+Vector3.up;
