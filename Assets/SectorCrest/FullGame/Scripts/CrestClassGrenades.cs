@@ -161,13 +161,23 @@ namespace SectorCrest.FullGame
             }
             GUI.enabled=prev;
         }
-        public void TalentDrawThrowableHud(float x,float y){
-            if(!Survival||!Alive)return;
+        public float TalentDrawThrowableHud(float x,float y,float width){
+            if(!Survival||!Alive)return y;
             int a=ThrowableSlotA.Value,b=ThrowableSlotB.Value;
             string first=a==0?"—":throwableNames[ThrowableKind(a)]+" х"+ThrowableCount(a);
             string second=b==0?"—":throwableNames[ThrowableKind(b)]+" х"+ThrowableCount(b);
-            GUI.Box(new Rect(x,y,297,28),"[G] "+(throwableSelection==0?"» ":"")+first+"  [H]  "+(throwableSelection==1?"» ":"")+second);
-            if(throwableHeld&&view)GUI.Box(new Rect(Screen.width/(2f*Mathf.Min(Screen.width/1000f,Screen.height/650f))-120,440,240,26),"Отпустите G  •  "+Mathf.RoundToInt(Mathf.Clamp01((Time.unscaledTime-throwableHoldAt)/.6f)*100)+"%");
+            float column=(width-4)*.5f;
+            Color selected=new Color32(255,192,83,255),normal=new Color32(174,199,208,255);
+            CrestHud.FieldPanel(new Rect(x,y,column,42),"[G]"+(throwableSelection==0?"  •  ВЫБРАН":"")+"\n"+first,throwableSelection==0?selected:normal,13);
+            CrestHud.FieldPanel(new Rect(x+column+4,y,column,42),"[H]"+(throwableSelection==1?"  •  ВЫБРАН":"")+"\n"+second,throwableSelection==1?selected:normal,13);
+            y+=46;
+            // Keep the hold/release feedback adjacent to the inventory, never over the crosshair,
+            // objectives or revive prompt. The throw input/authority and fuse are unchanged.
+            if(throwableHeld&&view){
+                CrestHud.FieldPanel(new Rect(x,y,width,30),"Отпустите G  •  "+Mathf.RoundToInt(Mathf.Clamp01((Time.unscaledTime-throwableHoldAt)/.6f)*100)+"%",selected,14);
+                y+=34;
+            }
+            return y;
         }
     }
 }

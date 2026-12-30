@@ -36,7 +36,6 @@ public partial class CrestPlayer {
     float talentDeviceDamageAt,talentSecondDamageAt,talentDeviceHitAt,talentSecondHitAt,talentSecondFire,talentTurretPulse,talentSecondPulse,talentRamReduction;
     Transform secondGadget,decoyArt;
     CrestDeviceArt secondTurretArt;
-    static Material talentGhostMaterial;
     readonly Transform[] talentSwarmAnchors=new Transform[4];
     readonly CrestDeviceArt[] talentSwarmArt=new CrestDeviceArt[4];
     public bool TalentPendingSoloRevive=>talentAutoReviveAt>0;
@@ -317,24 +316,41 @@ public partial class CrestPlayer {
             if(talentSwarmAnchors[i]){var anchor=talentSwarmAnchors[i];anchor.gameObject.SetActive(swarm);if(swarm){anchor.SetPositionAndRotation(TalentSwarmPosition(i),transform.rotation);if(talentSwarmArt[i])talentSwarmArt[i].SetAuthoritativePosition(TalentSwarmPosition(i));}anchor.gameObject.SetActive(swarm && (TalentSwarmMask.Value&(1<<i))!=0);}
         }
     }
-    static Material TalentGhostMaterial(){
-        var atmospheric=CrestClassVfx.HologramMaterial();if(atmospheric)return atmospheric;
-        if(talentGhostMaterial)return talentGhostMaterial;
-        var shader=Shader.Find("Universal Render Pipeline/Unlit");if(!shader)shader=Shader.Find("Sprites/Default");
-        if(!shader)return CrestMap.Material(0x788eff);
-        var mat=new Material(shader){name="Ghost hologram shared material"};Color color=new Color(.32f,.58f,1,.48f);
-        if(mat.HasProperty("_BaseColor"))mat.SetColor("_BaseColor",color);if(mat.HasProperty("_Color"))mat.SetColor("_Color",color);
-        if(mat.HasProperty("_Surface"))mat.SetFloat("_Surface",1);if(mat.HasProperty("_SrcBlend"))mat.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);if(mat.HasProperty("_DstBlend"))mat.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);if(mat.HasProperty("_ZWrite"))mat.SetFloat("_ZWrite",0);
-        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");mat.renderQueue=3000;talentGhostMaterial=mat;return mat;
+    Transform MakeTalentDecoy()
+    {
+        var root=new GameObject("Ghost hologram").transform;root.SetParent(transform,false);root.gameObject.layer=2;
+        var mat=CrestClassVfx.HologramMaterial();
+        if(!mat){CrestMetricArt.Reject("Ghost hologram",Vector3.zero,"transparent shader unavailable");return root;}
+        var assets=SectorCrest.PlayerKit.PlayerMotionAssets.Load();
+        for(int attempt=0;attempt<2;attempt++)
+        {
+            if(attempt==0&&(!assets||!assets.model))continue;
+            var visual=CrestMetricArt.MakeRoot("Ghost hologram");
+            var fitting=new GameObject("Metre fitting").transform;fitting.SetParent(visual.transform,false);
+            GameObject m;
+            if(attempt==0)
+            {
+                m=Instantiate(assets.model,fitting,false);m.name="Hologram avatar";m.transform.localPosition=Vector3.zero;
+                CrestMetricArt.Sanitize(m);
+                var clip=assets.Find("Idle");
+                var sample=string.IsNullOrEmpty(assets.animationRootPath)?m.transform:m.transform.Find(assets.animationRootPath);
+                if(clip&&sample)clip.SampleAnimation(sample.gameObject,0);
+            }
+            else
+            {
+                m=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                m.transform.SetParent(fitting,false);m.transform.localScale=new Vector3(.48f,.915f,.48f);
+                CrestMetricArt.Sanitize(m);
+            }
+            var rr=CrestMetricArt.MeshRenderers(m);
+            foreach(var r in rr)
+            {var mats=r.sharedMaterials;for(int i=0;i<mats.Length;i++)mats[i]=mat;r.sharedMaterials=mats;}
+            if(CrestMetricArt.Fit("Ghost hologram",visual.transform,fitting,rr,1.83f,2.50f,CrestMetricArt.Origin.Ground,true))
+            {CrestMetricArt.Bind(root,visual.transform);return root;}
+            Destroy(visual);
+        }
+        return root; // skip failed visuals, never opaque avatar/geometry fallback.
     }
-    Transform MakeTalentDecoy(){var root=new GameObject("Ghost hologram").transform;root.SetParent(transform,false);root.gameObject.layer=2;
-        var assets=SectorCrest.PlayerKit.PlayerMotionAssets.Load();if(assets && assets.model){var m=Instantiate(assets.model,root,false);m.name="Hologram avatar";m.transform.localPosition=Vector3.zero;
-            foreach(var t in m.GetComponentsInChildren<Transform>(true))t.gameObject.layer=2;foreach(var c in m.GetComponentsInChildren<Collider>(true)){c.enabled=false;Destroy(c);}foreach(var rb in m.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.detectCollisions=false;Destroy(rb);}
-            foreach(var a in m.GetComponentsInChildren<Animator>(true))a.enabled=false;foreach(var a in m.GetComponentsInChildren<Animation>(true))a.enabled=false;
-            var clip=assets.Find("Idle");var sample=string.IsNullOrEmpty(assets.animationRootPath)?m.transform:m.transform.Find(assets.animationRootPath);if(clip && sample)clip.SampleAnimation(sample.gameObject,0);
-            var mat=TalentGhostMaterial();foreach(var rr in m.GetComponentsInChildren<Renderer>(true)){var mats=rr.sharedMaterials;for(int i=0;i<mats.Length;i++)mats[i]=mat;rr.sharedMaterials=mats;rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;rr.receiveShadows=false;}
-        }else{Part(root,new Vector3(0,.95f,0),new Vector3(.48f,1.8f,.48f),PrimitiveType.Capsule);}
-        return root;
-    }
+
 }
 }

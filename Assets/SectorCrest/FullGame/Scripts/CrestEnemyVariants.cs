@@ -35,7 +35,7 @@ namespace SectorCrest.FullGame {
                 return;
             }
             if(HookPhase.Value==HookFlight || HookPhase.Value==HookLatched)
-                chain.DriveWorld(HookVisualPoint());
+                chain.DriveWorld(HookVisualPoint(),HookPhase.Value==HookLatched&&CrestPlayer.Local&&CrestPlayer.Local.NetworkObjectId==HookVictimId.Value);
             else if(HookPhase.Value==HookLost || !Alive)chain.HideDocked();
             else chain.DockWorld();
         }

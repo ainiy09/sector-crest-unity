@@ -10,7 +10,29 @@ namespace SectorCrest.FullGame
             Red=new Color32(255,74,63,255), Muted=new Color32(174,199,208,255),
             Ink=new Color32(5,15,23,215), Gold=new Color32(255,192,83,255);
         GUIStyle style;
-        Texture2D radar,disc,arrow;
+        static GUIStyle fieldLabel;
+        // Class HUD, objectives and shop use exactly the same coordinate system as the battle HUD.
+        internal const float HudLeft=24f,HudTop=16f,HudColumn=300f;
+        internal static float HudScale=>Mathf.Max(.01f,Mathf.Min(Screen.width/980f,Screen.height/760f));
+        internal static float CentreWidth(float width,float desired)=>Mathf.Min(desired,width-2f*(HudLeft+HudColumn+12f));
+        internal static void FieldPanel(Rect rect,string value,Color color,int size=15){
+            if(fieldLabel==null)fieldLabel=new GUIStyle(GUI.skin.label){
+                alignment=TextAnchor.MiddleLeft,wordWrap=true,clipping=TextClipping.Clip,padding=new RectOffset(8,8,2,2),fontStyle=FontStyle.Bold};
+            var old=GUI.color;var content=GUI.contentColor;
+            GUI.color=Ink;GUI.DrawTexture(rect,Texture2D.whiteTexture);
+            GUI.color=Color.white;GUI.contentColor=Color.white;
+            fieldLabel.fontSize=size;fieldLabel.normal.textColor=color;
+            GUI.Label(rect,value,fieldLabel);
+            GUI.color=old;GUI.contentColor=content;
+        }
+        enum Glyph { Circle,Square,Diamond,Arrow,Cross,Triangle }
+        readonly Dictionary<int,Texture2D> markers=new Dictionary<int,Texture2D>();
+        Texture2D radar,disc;
+        // The circular local crop is sampled from a cached floor raster, not a second camera.
+        Color32[] floorPixels,localPixels;
+        Vector3 rasterPosition;
+        float rasterYaw,rasterRadius;
+        bool rasterValid;
         GameObject map;
         int floor;
         float metres;
@@ -20,7 +42,8 @@ namespace SectorCrest.FullGame
         public void Dispose(){
             if(radar)Object.Destroy(radar);
             if(disc)Object.Destroy(disc);
-            if(arrow)Object.Destroy(arrow);
+            foreach(var t in markers.Values)if(t)Object.Destroy(t);
+            markers.Clear();
         }
         void Box(float x,float y,float w,float h,Color c,Texture2D t=null){
             GUI.color=c;
@@ -37,15 +60,24 @@ namespace SectorCrest.FullGame
             GUI.Label(rect,value,style);
         }
         // Full floor is baked only when the map or floor changes; the HUD renders a moving crop.
-        const int N=1024;
+        const int N=1024, CropN=256;
         const float RadarSize=210f;
         const float RadarRadiusMetres=24f;
-        static readonly Color32 RadarBackground=new Color32(9,17,25,255);
+        // High-contrast cartographic colors, not the environment's world-lighting colors.
+        static readonly Color32 RadarBackground=new Color32(14,18,20,255),
+            RadarInterior=new Color32(104,113,115,255),RadarOutdoor=new Color32(126,120,105,255),
+            RadarWall=new Color32(40,47,50,255),RadarStairs=new Color32(176,155,106,255),
+            RadarLower=new Color32(29,35,38,255);
+        static readonly Color32 RadarRim=new Color32(149,139,112,255);
+        static readonly Color32 RadarSelf=new Color32(239,249,245,255),RadarAlly=new Color32(255,201,60,255),
+            RadarEnemy=new Color32(255,83,70,255),RadarGoal=new Color32(83,233,196,255),
+            RadarUpgrade=new Color32(223,148,255,255);
         static int FloorAt(float y)=>y<-2.5f?-1:y>3.9f?1:0;
         void Bake(int level,bool campaign){
-            floor=level;map=CrestMap.Root;
-            if(!radar)radar=new Texture2D(N,N,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
-            var pixels=new Color32[N*N];
+            floor=level;map=CrestMap.Root;rasterValid=false;
+            if(!radar)radar=new Texture2D(CropN,CropN,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            if(floorPixels==null)floorPixels=new Color32[N*N];
+            var pixels=floorPixels;
             var min=new Vector2(float.PositiveInfinity,float.PositiveInfinity);
             var max=new Vector2(float.NegativeInfinity,float.NegativeInfinity);
             void Include(IEnumerable<Rect> cells){
@@ -66,39 +98,121 @@ namespace SectorCrest.FullGame
                     for(int j=y0;j<y1;j++)for(int x=x0;x<x1;x++)pixels[j*N+x]=tint;
                 }
             }
-            var walkable=new Color32(118,153,167,255);
-            var walls=new Color32(24,43,54,255);
-            var stairs=new Color32(244,187,78,255);
             if(level<0&&!campaign){
-                Paint(CrestMap.Basement,walkable);
-                Paint(CrestMap.BasementMachinery,walls,4);
-                Paint(CrestMap.BasementRises,stairs,4);
+                Paint(CrestMap.Basement,RadarInterior);
+                Paint(CrestMap.BasementMachinery,RadarWall,4);
+                Paint(CrestMap.BasementRises,RadarStairs,4);
             }else if(level>0&&!campaign){
-                Paint(CrestMap.Ground,new Color32(36,52,62,255));
-                Paint(CrestMap.Gallery,walkable);
-                Paint(CrestMap.RadarUpperObstacles,walls,4);
-                Paint(CrestMap.Rises,stairs,4);
+                Paint(CrestMap.Ground,RadarLower);
+                Paint(CrestMap.Gallery,RadarInterior);
+                Paint(CrestMap.RadarUpperObstacles,RadarWall,4);
+                Paint(CrestMap.Rises,RadarStairs,4);
             }else{
-                Paint(CrestMap.Ground,walkable);
-                Paint(CrestMap.Machinery,walls,4);
-                if(!campaign){Paint(CrestMap.Rises,stairs,4);Paint(CrestMap.BasementRises,stairs,4);}
+                Paint(CrestMap.Ground,RadarInterior);
+                if(!campaign){
+                    // The authored V9 outdoor areas are intersected with ACTUAL cut floor
+                    // fragments: no courtyard tint inside cracks, stair cuts or off-map void.
+                    var outside=new List<Rect>();
+                    var plan=CrestMap.ActiveV8;
+                    if(plan!=null && plan.floors!=null)
+                        foreach(var area in plan.floors){
+                            if(area==null||area.y!=0||!area.outdoor)continue;
+                            foreach(var cell in CrestMap.Ground){
+                                float x0=Mathf.Max(area.x0,cell.xMin),x1=Mathf.Min(area.x1,cell.xMax);
+                                float z0=Mathf.Max(area.z0,cell.yMin),z1=Mathf.Min(area.z1,cell.yMax);
+                                if(x1>x0 && z1>z0)outside.Add(Rect.MinMaxRect(x0,z0,x1,z1));
+                            }
+                        }
+                    else if(CrestMap.Root)
+                        // Legacy map fallback: actual asphalt slabs are direct root children.
+                        foreach(Transform child in CrestMap.Root.transform){
+                            if(child.name!="Outdoor asphalt")continue;
+                            var collider=child.GetComponent<BoxCollider>();if(!collider)continue;
+                            var b=collider.bounds;
+                            outside.Add(Rect.MinMaxRect(b.min.x,b.min.z,b.max.x,b.max.z));
+                        }
+                    Paint(outside,RadarOutdoor);
+                }
+                Paint(CrestMap.Machinery,RadarWall,4);
+                if(!campaign){Paint(CrestMap.Rises,RadarStairs,4);Paint(CrestMap.BasementRises,RadarStairs,4);}
             }
-            radar.SetPixels32(pixels);radar.Apply(false);
+            // The floor stays as CPU data; only the 256x256 clipped crop is sent to the GPU.
             if(!disc){
                 disc=new Texture2D(32,32,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
                 for(int j=0;j<32;j++)for(int i=0;i<32;i++)
                     disc.SetPixel(i,j,new Color(1,1,1,Mathf.Clamp01(16-new Vector2(i-15.5f,j-15.5f).magnitude)));
                 disc.Apply(false,true);
             }
-            if(!arrow){
-                arrow=new Texture2D(32,32,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
-                for(int j=0;j<32;j++)for(int i=0;i<32;i++){
-                    float y=j/31f,x=Mathf.Abs(i-15.5f)/15.5f;
-                    bool inside=y>.12f && y<.95f && x<(1-y)*.91f && (y>.3f || x<.26f);
-                    arrow.SetPixel(i,j,inside?Color.white:Color.clear);
+        }
+        // IMGUI's inherited GUI.color used to leave black backplates dominating the small
+        // radar. Build the actual colored silhouettes once and draw opaque RGB + shape alpha
+        // with a white GUI tint. No black-disc markers, and no per-frame texture allocations.
+        Texture2D MarkerTexture(Color32 color,Glyph glyph){
+            int key=((int)glyph<<24)|(color.r<<16)|(color.g<<8)|color.b;
+            if(markers.TryGetValue(key,out var tex)&&tex)return tex;
+            const int M=40;
+            tex=new Texture2D(M,M,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            var pixels=new Color32[M*M];
+            float Shape(float x,float y){
+                switch(glyph){
+                    case Glyph.Circle:return .91f-Mathf.Sqrt(x*x+y*y);
+                    case Glyph.Square:return .78f-Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));
+                    case Glyph.Diamond:return 1.08f-Mathf.Abs(x)-Mathf.Abs(y);
+                    case Glyph.Cross:return Mathf.Max(Mathf.Min(.31f-Mathf.Abs(x),.90f-Mathf.Abs(y)),
+                        Mathf.Min(.90f-Mathf.Abs(x),.31f-Mathf.Abs(y)));
+                    case Glyph.Triangle:return Mathf.Min(y+.78f,Mathf.Min(.88f-y,.48f*(.93f-y)-Mathf.Abs(x)));
+                    default:
+                        float head=Mathf.Min(y+.21f,Mathf.Min(.91f-y,.79f*(.95f-y)-Mathf.Abs(x)));
+                        float shaft=Mathf.Min(.30f-Mathf.Abs(x),Mathf.Min(y+.87f,.1f-y));
+                        return Mathf.Max(head,shaft);
                 }
-                arrow.Apply(false,true);
             }
+            for(int j=0;j<M;j++)for(int i=0;i<M;i++){
+                float x=(i+.5f)*2f/M-1f,y=(j+.5f)*2f/M-1f,dist=Shape(x,y);
+                byte alpha=(byte)Mathf.RoundToInt(Mathf.Clamp01(dist*M*.5f+.5f)*255);
+                // Subtle bright border remains visible at tiny Game View resolutions.
+                float core=Mathf.Clamp01(dist*12f);
+                var edge=Color32.Lerp(new Color32(238,244,246,255),color,core);edge.a=alpha;
+                pixels[j*M+i]=edge;
+            }
+            tex.SetPixels32(pixels);tex.Apply(false,true);markers[key]=tex;return tex;
+        }
+        void DrawMarker(Vector2 p,float d,Color32 color,Glyph glyph,float angle=0f){
+            var matrix=GUI.matrix;var old=GUI.color;
+            if(angle!=0f)GUIUtility.RotateAroundPivot(angle,p);
+            GUI.color=Color.white;
+            GUI.DrawTexture(new Rect(p.x-d*.5f,p.y-d*.5f,d,d),MarkerTexture(color,glyph),ScaleMode.StretchToFill,true);
+            GUI.matrix=matrix;GUI.color=old;
+        }
+        void CropRadar(Vector3 pos,float yaw,float radius){
+            if(rasterValid && (new Vector2(pos.x-rasterPosition.x,pos.z-rasterPosition.z)).sqrMagnitude<.015f*.015f
+               && Mathf.Abs(Mathf.DeltaAngle(yaw,rasterYaw))<.2f && radius==rasterRadius)return;
+            rasterValid=true;rasterPosition=pos;rasterYaw=yaw;rasterRadius=radius;
+            if(localPixels==null)localPixels=new Color32[CropN*CropN];
+            float c=Mathf.Cos(yaw*Mathf.Deg2Rad),sn=Mathf.Sin(yaw*Mathf.Deg2Rad);
+            float k=N*.5f/metres,step=2*radius/CropN,half=CropN*.5f;
+            float centreX=N*.5f+(pos.x-origin.x)*k,centreZ=N*.5f+(pos.z-origin.y)*k;
+            // Each sample uses the inverse of the exact heading-up marker projection.
+            // No camera, materials, RenderTexture, per-frame allocation or unclipped map corners.
+            for(int j=0;j<CropN;j++){
+                float v=j+.5f-half;
+                float srcX=centreX+((.5f-half)*c+v*sn)*step*k;
+                float srcZ=centreZ+(-(.5f-half)*sn+v*c)*step*k;
+                float dx=c*step*k,dz=-sn*step*k;
+                for(int x=0;x<CropN;x++,srcX+=dx,srcZ+=dz){
+                    float u=x+.5f-half,rr=u*u+v*v;
+                    if(rr>=half*half){localPixels[j*CropN+x]=new Color32(0,0,0,0);continue;}
+                    int ix=(int)Mathf.Floor(srcX),iz=(int)Mathf.Floor(srcZ);
+                    Color32 tint=(ix>=0&&ix<N&&iz>=0&&iz<N)?floorPixels[iz*N+ix]:RadarBackground;
+                    // A restrained brass rim and antialiased edge; fully transparent outside.
+                    if(rr>(half-2.1f)*(half-2.1f)){
+                        float edge=half-Mathf.Sqrt(rr);
+                        tint=RadarRim;tint.a=(byte)Mathf.RoundToInt(Mathf.Clamp01(edge)*255f);
+                    }
+                    localPixels[j*CropN+x]=tint;
+                }
+            }
+            radar.SetPixels32(localPixels);radar.Apply(false);
         }
         void Radar(CrestPlayer me,CrestSession s){
             int level=s.Campaign?0:FloorAt(me.transform.position.y);
@@ -110,87 +224,64 @@ namespace SectorCrest.FullGame
             }
             if(!radar||map!=CrestMap.Root||floor!=level)Bake(level,s.Campaign);
             float size=RadarSize,x=W-24-size*.5f,y=46+size*.5f,half=size*.5f;
-            Box(x-half-3,y-half-3,size+6,size+6,new Color32(180,213,225,255));
-            // North-up local map. Same 210x210 HUD frame; player is always at its centre.
-            // Draw only the intersection of the map and viewport: no clamped UV smearing at map edges.
+            // Heading-up circular radar, same physical footprint and 48 m view.
             Vector3 local=me.transform.position;
+            float yaw=me.transform.eulerAngles.y;
             float viewMetres=Mathf.Min(RadarRadiusMetres,metres),scale=half/viewMetres;
             var centre=new Vector2(x,y);
-            var view=new Rect(x-half,y-half,size,size);
-            var whole=new Rect(x+(origin.x-local.x-metres)*scale,
-                y+(local.z-origin.y-metres)*scale,2*metres*scale,2*metres*scale);
-            Box(view.x,view.y,view.width,view.height,RadarBackground);
-            float left=Mathf.Max(view.xMin,whole.xMin),right=Mathf.Min(view.xMax,whole.xMax);
-            float top=Mathf.Max(view.yMin,whole.yMin),bottom=Mathf.Min(view.yMax,whole.yMax);
-            if(right>left && bottom>top){
-                var uv=new Rect((left-whole.xMin)/whole.width,(whole.yMax-bottom)/whole.height,
-                    (right-left)/whole.width,(bottom-top)/whole.height);
-                GUI.color=White;
-                GUI.DrawTextureWithTexCoords(new Rect(left,top,right-left,bottom-top),radar,uv);
+            float cosYaw=Mathf.Cos(yaw*Mathf.Deg2Rad),sinYaw=Mathf.Sin(yaw*Mathf.Deg2Rad);
+            CropRadar(local,yaw,viewMetres);
+            GUI.color=White;
+            GUI.DrawTexture(new Rect(x-half,y-half,size,size),radar,ScaleMode.StretchToFill,true);
+            Vector2 Point(Vector3 pos){
+                float dx=pos.x-local.x,dz=pos.z-local.z;
+                return centre+new Vector2(dx*cosYaw-dz*sinYaw,-dx*sinYaw-dz*cosYaw)*scale;
             }
-            Vector2 Point(Vector3 pos)=>centre+new Vector2(pos.x-local.x,local.z-pos.z)*scale;
-            bool Inside(Vector2 p,float margin=0)=>p.x>=view.xMin+margin && p.x<=view.xMax-margin &&
-                p.y>=view.yMin+margin && p.y<=view.yMax-margin;
-            // Keep any edge indicator's graphic within the frame, while preserving its true bearing.
+            bool Inside(Vector2 p,float margin=0)=>(p-centre).sqrMagnitude<=(half-margin)*(half-margin);
             Vector2 Edge(Vector2 p,float margin){
                 var d=p-centre;
-                float r=Mathf.Max(Mathf.Abs(d.x),Mathf.Abs(d.y));
+                float r=d.magnitude;
                 return r>half-margin?centre+d*((half-margin)/r):p;
             }
-            void Mark(Vector3 pos,Color c,float d,int actorFloor=int.MinValue,bool guide=true){
+            void Mark(Vector3 pos,Color32 c,float d,Glyph glyph,int actorFloor=int.MinValue,bool guide=true){
                 var exact=Point(pos);
                 bool other=!s.Campaign && actorFloor!=int.MinValue && actorFloor!=level;
-                if(other)d=Mathf.Max(d,15);
-                bool offscreen=!Inside(exact,other?15f:d*.5f+4);
+                if(other)d=Mathf.Max(d,16);
+                bool offscreen=!Inside(exact,other?30f:d*.5f+6);
                 if(offscreen){
                     if(!guide)return;
-                    var edge=Edge(exact,other?24f:12f);
-                    Box(edge.x-8,edge.y-8,16,16,Color.black,disc);
-                    var delta=exact-centre;var matrix=GUI.matrix;
-                    GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.x,-delta.y)*Mathf.Rad2Deg,edge);
-                    Box(edge.x-7,edge.y-7,14,14,c,arrow);
-                    GUI.matrix=matrix;
-                    if(other)Text(edge.x-8,edge.y+12,16,actorFloor>level?"\u2191":"\u2193",10,White);
+                    var edge=Edge(exact,other?32f:20f);
+                    var delta=exact-centre;
+                    DrawMarker(edge,13,c,Glyph.Triangle,Mathf.Atan2(delta.x,-delta.y)*Mathf.Rad2Deg);
+                    if(other)Text(edge.x-8,edge.y+13,16,actorFloor>level?"\u2191":"\u2193",12,White);
                     return;
                 }
-                // Other-floor actor directly above/below the local player must remain readable.
-                if(other && me.Alive && (exact-centre).sqrMagnitude<20f*20f){
+                // Above/below the player's exact position stays readable beside the centre arrow.
+                if(other && me.Alive && (exact-centre).sqrMagnitude<23f*23f){
                     var dir=exact-centre;
                     if(dir.sqrMagnitude<.01f)dir=actorFloor>level?Vector2.down:Vector2.up;
-                    exact=centre+dir.normalized*20f;
+                    exact=centre+dir.normalized*23f;
                 }
-                float a=exact.x-d/2,b=exact.y-d/2;
-                Box(a-2,b-2,d+4,d+4,Color.black,disc);Box(a,b,d,d,c,disc);
-                if(other){
-                    Box(a+3,b+3,d-6,d-6,Ink,disc);
-                    Text(a-3,b+d*.45f,d+6,actorFloor>level?"\u2191":"\u2193",15,White);
-                }
+                DrawMarker(exact,d,c,glyph);
+                if(other)Text(exact.x-8,exact.y+d*.5f+7,16,actorFloor>level?"\u2191":"\u2193",12,White);
             }
-            foreach(var l in CrestMap.Ladders)Mark(l.bottom,Gold,6,guide:false);
-            if(!s.Campaign)Mark(CrestMap.Beacon,Gold,9,FloorAt(CrestMap.Beacon.y));
+            foreach(var l in CrestMap.Ladders)Mark(l.bottom,RadarGoal,8,Glyph.Diamond,guide:false);
+            if(!s.Campaign)Mark(CrestMap.Beacon,RadarGoal,11,Glyph.Diamond,FloorAt(CrestMap.Beacon.y));
             if(!s.Campaign&&s.MapMechanics&&s.MapMechanics.HazardMarker(s,out var markedHazard))
-                Mark(markedHazard,Red,9,FloorAt(markedHazard.y));
+                Mark(markedHazard,RadarEnemy,16,Glyph.Triangle,FloorAt(markedHazard.y));
             if(s.Campaign){
-                if(s.Phase.Value==7)Mark(CrestMap.Exit,Green,11);
-                else if(s.Task.Value>=0&&s.Task.Value<CrestMap.Terminals.Count)Mark(CrestMap.Terminals[s.Task.Value],Green,11);
+                if(s.Phase.Value==7)Mark(CrestMap.Exit,RadarGoal,14,Glyph.Diamond);
+                else if(s.Task.Value>=0&&s.Task.Value<CrestMap.Terminals.Count)Mark(CrestMap.Terminals[s.Task.Value],RadarGoal,14,Glyph.Diamond);
             }
             int alive=0;
             foreach(var e in CrestEnemy.All)if(e&&e.Alive)alive++;
             bool complete=s.Phase.Value==2 || (s.Total.Value>0 && s.Spawned.Value>=s.Total.Value && (s.Phase.Value==1||s.Phase.Value==6));
-            foreach(var p in CrestPlayer.All)if(p&&p!=me&&p.Alive)Mark(p.transform.position,White,9,FloorAt(p.transform.position.y));
-            // Remaining-enemy reveal rules are unchanged. Nearby enemies are plotted at their
-            // actual points; distant ones receive bearing arrows rather than false edge positions.
+            foreach(var p in CrestPlayer.All)if(p&&p!=me&&p.Alive)
+                Mark(p.transform.position,RadarAlly,10,Glyph.Square,FloorAt(p.transform.position.y));
+            // Reveal policy is unchanged.
             if((complete||CrestAILab.Current) && alive<=16)
                 foreach(var e in CrestEnemy.All)if(e&&e.Alive)
-                    Mark(e.transform.position,Red,6,FloorAt(e.transform.position.y-e.Height*.5f+1));
-            if(me.Alive){
-                Box(x-7,y-7,14,14,Color.black,disc);
-                var f=me.transform.forward;
-                var matrix=GUI.matrix;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg,centre);
-                Box(x-12,y-12,24,24,Color.cyan,arrow);
-                GUI.matrix=matrix;
-            }
+                    Mark(e.transform.position,RadarEnemy,9,Glyph.Circle,FloorAt(e.transform.position.y-e.Height*.5f+1));
             int upgrade=s.ActiveUpgradeSlot();
             if(upgradeNoticeMap!=CrestMap.Root){upgradeNoticeMap=CrestMap.Root;lastUpgrade=-1;upgradeNoticeUntil=0;}
             if(upgrade!=lastUpgrade){
@@ -199,28 +290,26 @@ namespace SectorCrest.FullGame
             if(upgrade>=0){
                 var pos=CrestMap.Loot[upgrade];
                 int upgradeFloor=FloorAt(pos.y+.4f);
-                var purple=new Color32(209,103,255,255);
-                Mark(pos,purple,13,upgradeFloor);
-                if(upgradeFloor==level && Inside(Point(pos),11)){
-                    var point=Point(pos);Text(point.x-7,point.y-.5f,14,"+",13,White);
-                }
+                var purple=RadarUpgrade;
+                Mark(pos,purple,13,Glyph.Cross,upgradeFloor);
                 if(Time.unscaledTime<upgradeNoticeUntil){
-                    float bannerX=W*.5f-172;
-                    Box(bannerX,83,344,52,Ink);
-                    Box(bannerX,83,344,3,purple);
-                    Text(bannerX,99,344,"\u041f\u041e\u042f\u0412\u0418\u041b\u0421\u042f \u0411\u041e\u041d\u0423\u0421 \u041f\u0420\u041e\u041a\u0410\u0427\u041a\u0418!",17,purple);
+                    float bannerWidth=CentreWidth(W,344),bannerX=(W-bannerWidth)*.5f;
+                    Box(bannerX,118,bannerWidth,52,Ink);
+                    Box(bannerX,118,bannerWidth,3,purple);
+                    Text(bannerX,134,bannerWidth,"\u041f\u041e\u042f\u0412\u0418\u041b\u0421\u042f \u0411\u041e\u041d\u0423\u0421 \u041f\u0420\u041e\u041a\u0410\u0427\u041a\u0418!",15,purple);
                     string levelName=upgradeFloor<0?"\u041f\u043e\u0434\u0432\u0430\u043b":upgradeFloor>0?"\u0413\u0430\u043b\u0435\u0440\u0435\u044f":"\u0426\u0435\u0445";
-                    Text(bannerX,120,344,levelName+"  |  "+Mathf.RoundToInt(Vector3.Distance(me.transform.position,pos))+" \u043c",14,White);
+                    Text(bannerX,155,bannerWidth,levelName+"  |  "+Mathf.RoundToInt(Vector3.Distance(me.transform.position,pos))+" \u043c",14,White);
                 }
             }
-            Box(x-half-3,16,size+6,27,Ink);
-            Text(x-half,29,size,"\u0412\u0420\u0410\u0413\u041e\u0412 \u041d\u0410 \u041a\u0410\u0420\u0422\u0415: "+alive,16,alive>0?Red:White);
+            if(me.Alive)DrawMarker(centre,21,RadarSelf,Glyph.Arrow);
+            // North is kept on the rim, so rotating with the player never loses orientation.
+            Vector2 north=centre+new Vector2(-sinYaw,-cosYaw)*(half-9f);
+            Text(north.x-7,north.y,14,"N",11,Gold);
+            Text(x-half,29,size,"ВРАГИ: "+alive,16,alive>0?Red:White);
             int t=Mathf.Max(0,Mathf.FloorToInt(s.Clock.Value));
             float footer=y+half+5;
-            Box(x-half-3,footer,size+6,29,Ink);
             Text(x-half,footer+14,size,$"{t/60:00}:{t%60:00}   "+(s.Campaign?"\u041c\u0418\u0421\u0421\u0418\u042f "+(s.Mission.Value+1):"\u0412\u041e\u041b\u041d\u0410 "+(s.Wave.Value+1)),15,White);
             if(!s.Campaign){
-                Box(x-half-3,footer+31,size+6,26,Ink);
                 Text(x-half,footer+44,size,level<0?"\u041f\u041e\u0414\u0412\u0410\u041b (-1)":level>0?"\u0413\u0410\u041b\u0415\u0420\u0415\u042f (+1)":"\u0426\u0415\u0425 (0)",14,Gold);
             }
         }
@@ -323,9 +412,18 @@ namespace SectorCrest.FullGame
             }
             return true;
         }
+        internal static bool WorldLabelAllowed(Vector2 p,float width,float height,float halfW,float halfH,bool survival){
+            var box=new Rect(p.x-halfW,p.y-halfH,2*halfW,2*halfH);
+            if(box.xMin<4||box.xMax>width-4||box.yMin<4||box.yMax>height-4)return false;
+            if(box.Overlaps(new Rect(width-237,12,225,314)))return false; // Radar + notices
+            if(survival && box.Overlaps(new Rect(HudLeft-4,HudTop-4,HudColumn+8,302)))return false;
+            if(box.Overlaps(new Rect((width-CentreWidth(width,424))*.5f-4,12,CentreWidth(width,424)+8,200)))return false;
+            if(box.Overlaps(new Rect(HudLeft-4,height-295,242,280)))return false; // HP, medic team, torch
+            return true;
+        }
         bool HintPoint(CrestPlayer p,Vector3 at,float scale,out Vector2 q){
             var v=p.view.WorldToScreenPoint(at);q=new Vector2(v.x/scale,H-v.y/scale);
-            return v.z>0 && q.x>35&&q.x<W-35&&q.y>65&&q.y<H-65;
+            return v.z>0 && WorldLabelAllowed(q,W,H,40,16,p.Survival);
         }
         void WorldHints(CrestPlayer p,CrestSession s,float scale){
             if(!p.Alive||!p.view)return;
@@ -349,16 +447,18 @@ namespace SectorCrest.FullGame
         }
         public void Draw(CrestPlayer p,CrestSession s){
             if(Event.current.type!=EventType.Repaint)return;
-            var old=GUI.matrix;var tint=GUI.color;
+            var old=GUI.matrix;var tint=GUI.color;var content=GUI.contentColor;var background=GUI.backgroundColor;
             try{
+                GUI.color=GUI.contentColor=GUI.backgroundColor=Color.white;
                 if(style==null)style=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,padding=new RectOffset(),wordWrap=false,clipping=TextClipping.Clip};
-                float factor=Mathf.Max(.01f,Mathf.Min(Screen.width/980f,Screen.height/760f));
+                float factor=HudScale;
                 W=Screen.width/factor;H=Screen.height/factor;
                 GUI.matrix=old*Matrix4x4.Scale(new Vector3(factor,factor,1));
                 Radar(p,s);WorldHints(p,s,factor);
                 if(!s.Campaign && (s.Phase.Value==8 || s.Phase.Value==3)){
-                    Box(W/2-158,24,316,42,Ink);
-                    Text(W/2-158,45,316,(s.Phase.Value==8?"РАЗМИНКА":"ПЕРЕРЫВ")+"    "+Mathf.CeilToInt(s.Hold.Value)+" с",21,Green);
+                    float width=CentreWidth(W,316);
+                    Box((W-width)*.5f,16,width,42,Ink);
+                    Text((W-width)*.5f,37,width,(s.Phase.Value==8?"РАЗМИНКА":"ПЕРЕРЫВ")+"    "+Mathf.CeilToInt(s.Hold.Value)+" с",21,Green);
                 }
                 float y=H-47;
                 Box(24,y-27,234,54,Ink);
@@ -381,18 +481,19 @@ namespace SectorCrest.FullGame
                 }
                 float cx=W/2,cy=H/2;
                 foreach(var b in CrestEnemy.All)if(b&&b.Alive&&b.Boss){
-                    Box(cx-212,22,424,39,Ink);
-                    Text(cx-210,38,420,b.Data["name"].S()+"   ·   ФАЗА "+b.Phase.Value+(b.Modules.Value!=0 && b.Id=="crusher"?"   ЩИТ":b.Exposed.Value?"   УЯЗВИМ":""),16,White);
-                    Box(cx-210,54,420*Mathf.Clamp01(b.HP.Value/Mathf.Max(1,b.MaxHP.Value)),5,Red);
+                    float bw=CentreWidth(W,424),bx=cx-bw*.5f;
+                    float by=!s.Campaign&&(s.Phase.Value==8||s.Phase.Value==3)?66:16;
+                    Box(bx,by,bw,39,Ink);
+                    Text(bx+2,by+16,bw-4,b.Data["name"].S()+"   ·   ФАЗА "+b.Phase.Value+(b.Modules.Value!=0 && b.Id=="crusher"?"   ЩИТ":b.Exposed.Value?"   УЯЗВИМ":""),bw<350?14:16,White);
+                    Box(bx+2,by+32,(bw-4)*Mathf.Clamp01(b.HP.Value/Mathf.Max(1,b.MaxHP.Value)),5,Red);
                     break;
                 }
-                if(!s.Campaign&&s.MapMechanics)
+                if(!s.Campaign&&!p.Survival&&s.MapMechanics)
                 {
                     string mapStatus=s.MapMechanics.Status(s,out bool danger);
                     if(!string.IsNullOrEmpty(mapStatus))
                     {
-                        float width=Mathf.Min(610f,W-255f);
-                        Box(24,78,width,34,Ink);Text(34,95,width-20,mapStatus,14,danger?Gold:Muted,TextAnchor.MiddleLeft);
+                        FieldPanel(new Rect(HudLeft,HudTop,HudColumn,44),mapStatus,danger?Gold:Muted,14);
                     }
                 }
                 if(s.Campaign&&s.Task.Value<s.Plan["tasks"].Items.Count){
@@ -439,7 +540,7 @@ namespace SectorCrest.FullGame
                 if(s.Phase.Value==4||!p.Alive||p.Defeated)
                     Text(cx-280,cy+40,560,s.Phase.Value==4?(s.Campaign?"КАМПАНИЯ ЗАВЕРШЕНА":"СЕКТОР ЗАЧИЩЕН"):(p.Defeated?"ОТРЯД ПОГИБ  ·  ESC":p.Survival?"ОЖИДАНИЕ ПОМОЩИ ИЛИ НОВОЙ ВОЛНЫ":"ВОЗРОЖДЕНИЕ"),22,White);
                 if(Keyboard.current!=null&&Keyboard.current.tabKey.isPressed)Stats(p);
-            }finally{GUI.matrix=old;GUI.color=tint;}
+            }finally{GUI.matrix=old;GUI.color=tint;GUI.contentColor=content;GUI.backgroundColor=background;}
         }
     }
 }

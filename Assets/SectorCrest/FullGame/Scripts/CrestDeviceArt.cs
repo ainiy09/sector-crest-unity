@@ -15,6 +15,8 @@ namespace SectorCrest.FullGame
         static Mesh jetMesh;static Material jetMaterial;
         readonly Transform[] jetPoints=new Transform[2],jetVisuals=new Transform[2];
         Transform yawPivot,forwardMarker,muzzle,follow;
+        CrestMetricArt metric;
+        Transform metricFitting;Renderer[] metricMeshes;float metricCap,nextMetricCheck;
         Quaternion restYaw;
         Vector3 restForward,aim;
         float cueUntil,seed,droneYawCorrection;
@@ -46,47 +48,53 @@ namespace SectorCrest.FullGame
             }
             sharedMaterials[k]=material;return material;
         }
-        static Bounds LocalBounds(Transform root,Renderer[] renderers)
-        {
-            Bounds bounds=new Bounds(Vector3.zero,Vector3.zero);bool has=false;
-            foreach(var renderer in renderers){
-                if(!renderer || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer))continue;
-                Bounds b=renderer.localBounds;
-                for(int i=0;i<8;i++){
-                    var corner=b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
-                    var p=root.InverseTransformPoint(renderer.transform.TransformPoint(corner));
-                    if(!has){bounds=new Bounds(p,Vector3.zero);has=true;}else bounds.Encapsulate(p);
-                }
-            }
-            return bounds;
-        }
         static Transform Named(Transform root,string n){foreach(var t in root.GetComponentsInChildren<Transform>(true))if(t.name==n || t.name.EndsWith(":"+n,System.StringComparison.Ordinal))return t;return null;}
+        static CrestDeviceArt Fallback(Transform parent,bool flight)
+        {
+            var go=new GameObject(flight?"Metric drone fallback":"Metric turret fallback");go.layer=2;go.transform.SetParent(parent,false);
+            var visual=CrestMetricArt.MakeRoot(go.name);
+            var fitting=new GameObject("Metre fitting");fitting.transform.SetParent(visual.transform,false);
+            for(int i=0;i<3;i++)
+            {
+                var part=GameObject.CreatePrimitive(i==0?PrimitiveType.Cube:PrimitiveType.Capsule);
+                part.transform.SetParent(fitting.transform,false);
+                part.transform.localPosition=flight?new Vector3(i==0?0:i==1?-.22f:.22f,0,0):new Vector3(0,i==0?.23f:i==1?.68f:.78f,i==2?.25f:0);
+                part.transform.localScale=flight?(i==0?new Vector3(.38f,.17f,.42f):new Vector3(.20f,.12f,.25f)):
+                    (i==0?new Vector3(.52f,.46f,.52f):i==1?new Vector3(.28f,.42f,.28f):new Vector3(.18f,.18f,.57f));
+                if(!flight&&i==2)part.transform.localRotation=Quaternion.Euler(90,0,0);
+                if(CrestMap.Root)part.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(0x697980);
+            }
+            CrestMetricArt.Sanitize(fitting);
+            if(!CrestMetricArt.Fit(go.name,visual.transform,fitting.transform,CrestMetricArt.MeshRenderers(fitting),
+                flight?.76f:1.08f,flight?1f:1.70f,flight?CrestMetricArt.Origin.Center:CrestMetricArt.Origin.Ground,!flight))
+            {Destroy(visual);Destroy(go);return null;}
+            var art=go.AddComponent<CrestDeviceArt>();art.metric=CrestMetricArt.Bind(go.transform,visual.transform);
+            art.drone=flight;art.seed=parent.GetInstanceID()*.017f;art.metricFitting=fitting.transform;art.metricMeshes=CrestMetricArt.MeshRenderers(fitting);art.metricCap=flight?1f:1.70f;
+            if(flight){art.follow=parent;go.transform.position=art.DesiredFlightPosition();art.metric.Sync();}
+            return art;
+        }
         static CrestDeviceArt Make(Transform parent,bool flight)
         {
             int k=flight?1:0;string dir=Folder(flight);
             if(!loaded[k]){loaded[k]=true;prefabs[k]=Resources.Load<GameObject>(dir+(flight?"Drone":"Turret"));if(!prefabs[k])Debug.LogWarning("[SC] Cosmetic device model not found: "+dir);}
-            if(!prefabs[k])return null;
+            if(!prefabs[k])return Fallback(parent,flight);
             var go=new GameObject(flight?"SC cosmetic hovering drone":"SC cosmetic sentry art");go.layer=2;go.transform.SetParent(parent,false);
-            var model=Instantiate(prefabs[k],go.transform,false);model.name="Model";
+            var visual=CrestMetricArt.MakeRoot(flight?"Drone":"Turret");
+            var fitting=new GameObject("Metre fitting").transform;fitting.SetParent(visual.transform,false);
+            var model=Instantiate(prefabs[k],fitting,false);model.name="Model";
             model.transform.localPosition=Vector3.zero;
-            foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=2;
-            foreach(var col in model.GetComponentsInChildren<Collider>(true)){col.enabled=false;Destroy(col);}
-            foreach(var rb in model.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.detectCollisions=false;Destroy(rb);}
-            foreach(var animator in model.GetComponentsInChildren<Animator>(true))animator.enabled=false;
-            foreach(var animation in model.GetComponentsInChildren<Animation>(true))animation.enabled=false;
-            var renderers=model.GetComponentsInChildren<Renderer>(true);
-            Bounds b=LocalBounds(go.transform,renderers);
-            if(b.size.sqrMagnitude<.00001f || !float.IsFinite(b.size.sqrMagnitude)){Destroy(go);return null;}
-            // Art-only normalization to metre scale, retaining all relative decorative pivots.
-            float scale=flight?.76f/Mathf.Max(.001f,Mathf.Max(b.size.x,b.size.z)):1.08f/Mathf.Max(.001f,b.size.y);
-            model.transform.localScale*=scale;
-            model.transform.localPosition=-scale*new Vector3(b.center.x,flight?b.center.y:b.min.y,b.center.z);
+            CrestMetricArt.Sanitize(model);
+            var renderers=CrestMetricArt.MeshRenderers(model);
+            if(!CrestMetricArt.Fit(flight?"Drone":"Turret",visual.transform,fitting,renderers,
+                flight?.76f:1.08f,flight?1.00f:1.70f,
+                flight?CrestMetricArt.Origin.Center:CrestMetricArt.Origin.Ground,!flight))
+            {Destroy(visual);Destroy(go);return Fallback(parent,flight);}
             var mat=GetMaterial(flight);
             if(mat)foreach(var r in renderers){
                 if(!r || !(r is MeshRenderer || r is SkinnedMeshRenderer))continue;
                 var mats=r.sharedMaterials;for(int i=0;i<mats.Length;i++)mats[i]=mat;r.sharedMaterials=mats;
             }
-            var art=go.AddComponent<CrestDeviceArt>();art.drone=flight;art.seed=parent.GetInstanceID()*.017f;
+            var art=go.AddComponent<CrestDeviceArt>();art.metric=CrestMetricArt.Bind(go.transform,visual.transform);art.drone=flight;art.seed=parent.GetInstanceID()*.017f;art.metricFitting=fitting;art.metricMeshes=renderers;art.metricCap=flight?1f:1.70f;
             art.yawPivot=Named(model.transform,"SC_TurretYaw");
             art.forwardMarker=Named(model.transform,"SC_TurretForward");
             art.muzzle=Named(model.transform,flight?"SC_DroneVisualPoint":"SC_TurretMuzzle");
@@ -96,7 +104,7 @@ namespace SectorCrest.FullGame
                 art.restForward=art.forwardMarker?art.yawPivot.parent.InverseTransformDirection(art.forwardMarker.position-art.yawPivot.position):art.restYaw*Vector3.forward;
             }
             else if(!flight)Debug.LogWarning("[SC] Turret decorative yaw node missing; base remains stationary.");
-            if(flight){art.follow=parent;go.transform.position=art.DesiredFlightPosition();art.SetupJets(model.transform);}
+            if(flight){art.follow=parent;go.transform.position=art.DesiredFlightPosition();art.metric.Sync();art.SetupJets(model.transform);}
             return art;
         }
         void SetupJets(Transform model)
@@ -117,7 +125,7 @@ namespace SectorCrest.FullGame
             for(int i=0;i<2;i++){
                 jetPoints[i]=Named(model,i==0?"SC_DroneJetL":"SC_DroneJetR");
                 if(!jetPoints[i])continue;
-                var go=new GameObject("SC blue-white hover trail");go.layer=2;go.transform.SetParent(transform,false);
+                var go=new GameObject("SC blue-white hover trail");go.layer=2;go.transform.SetParent(metric.Visual,false);
                 var mf=go.AddComponent<MeshFilter>();mf.sharedMesh=jetMesh;
                 var mr=go.AddComponent<MeshRenderer>();mr.sharedMaterial=jetMaterial;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;mr.receiveShadows=false;
                 jetVisuals[i]=go.transform;
@@ -125,8 +133,8 @@ namespace SectorCrest.FullGame
             // Both markers are authored at the back two downward lift vents. The direction
             // opposite their midpoint identifies the art's nose despite FBX axis conversion.
             var marker=Named(model,"SC_DroneForward");
-            Vector3 localNose=marker?transform.InverseTransformPoint(marker.position):
-                jetPoints[0] && jetPoints[1]?-(transform.InverseTransformPoint(jetPoints[0].position)+transform.InverseTransformPoint(jetPoints[1].position))*.5f:Vector3.forward;
+            Vector3 localNose=marker?metric.Visual.InverseTransformPoint(marker.position):
+                jetPoints[0] && jetPoints[1]?-(metric.Visual.InverseTransformPoint(jetPoints[0].position)+metric.Visual.InverseTransformPoint(jetPoints[1].position))*.5f:Vector3.forward;
             localNose.y=0;
             if(localNose.sqrMagnitude>.0001f)droneYawCorrection=Vector3.SignedAngle(localNose,Vector3.forward,Vector3.up);
         }
@@ -155,6 +163,19 @@ namespace SectorCrest.FullGame
         }
         public Vector3 VisualOrigin(Vector3 fallback)=>muzzle?muzzle.position:(drone?transform.position:fallback);
         void OnEnable(){if(drone)initialized=false;}
+        void GuardMetric()
+        {
+            if(!metric||!metricFitting||metricMeshes==null||Time.time<nextMetricCheck)return;
+            nextMetricCheck=Time.time+.25f;
+            if(!CrestMetricArt.TryWorldSize(metric.Visual,metricMeshes,out var size,out float diameter))
+            {CrestMetricArt.Reject(name,size,"invalid animated device bounds");metric.SetCameraHidden(true);return;}
+            if(diameter<=metricCap+.002f)return;
+            // Keep the pivot and proportions; clamp only cosmetic moving parts' aggregate.
+            float scale=metricCap/diameter;
+            metricFitting.localScale*=scale;metricFitting.localPosition*=scale;
+            if(!CrestMetricArt.TryWorldSize(metric.Visual,metricMeshes,out size,out diameter)||diameter>metricCap+.002f)
+            {CrestMetricArt.Reject(name,size,"animated device exceeds physical cap");metric.SetCameraHidden(true);}
+        }
         void LateUpdate()
         {
             if(drone){
@@ -174,7 +195,7 @@ namespace SectorCrest.FullGame
                 float pitch=Mathf.Clamp(local.z*1.9f,-12,12);
                 float roll=Mathf.Clamp(-local.x*2.7f,-16,16)+Mathf.Sin(Time.time*2.3f+seed)*1.5f;
                 transform.rotation=Quaternion.Slerp(transform.rotation,level*Quaternion.Euler(pitch,0,roll)*Quaternion.AngleAxis(droneYawCorrection,Vector3.up),1-Mathf.Exp(-11*dt));
-                AnimateJets();return;
+                if(metric)metric.Sync();GuardMetric();AnimateJets();return;
             }
             if(!yawPivot || !yawPivot.parent)return;
             var axis=yawPivot.parent.InverseTransformDirection(transform.up).normalized;
@@ -187,7 +208,22 @@ namespace SectorCrest.FullGame
             }
             var desiredYaw=Quaternion.AngleAxis(angle,axis)*restYaw;
             yawPivot.localRotation=Quaternion.RotateTowards(yawPivot.localRotation,desiredYaw,420f*Time.deltaTime);
+            if(metric)metric.Sync();GuardMetric();
         }
+#if UNITY_EDITOR
+        public static void ValidateMetricForLab(Transform parent)
+        {
+            for(int i=0;i<2;i++)
+            {
+                bool flight=i==1;var art=Make(parent,flight);
+                if(!art||!art.metric){Debug.LogError("[SC metric art] Missing "+(flight?"Drone":"Turret"));continue;}
+                var mesh=CrestMetricArt.MeshRenderers(art.metric.Visual.gameObject);
+                if(CrestMetricArt.TryWorldSize(art.metric.Visual,mesh,out var size,out float diameter)&&diameter<=(flight?1.25f:1.702f))
+                    Debug.Log("[SC metric art] "+(flight?"Drone (including hover FX)":"Turret")+" "+size.ToString("F3")+" m; diameter "+diameter.ToString("F3")+" m");
+                else Debug.LogError("[SC metric art] Device world bounds failed: "+art.name);
+            }
+        }
+#endif
         public static void PresentCue(int kind,Vector3 oldOrigin,Vector3 target,int actorKey,float seconds,float radius)
         {
             Vector3 origin=oldOrigin;

@@ -18,6 +18,7 @@ namespace SectorCrest.FullGame
         static Material trailMaterial;
         static bool triedPrefab;
         Transform presentation;
+        CrestMetricArt metric;
         TrailRenderer trail;
         Vector3 velocity,offset;
         float started,deadline;
@@ -57,21 +58,57 @@ namespace SectorCrest.FullGame
             SyncEpoch();Prune();ended[stream]=Time.time+3f;
             if(active.TryGetValue(stream,out var fx)&&fx)fx.Finish(at,true);
         }
+        static bool FitCapsule(Transform anchor,int color,out CrestMetricArt metric)
+        {
+            metric=null;
+            if(!triedPrefab){triedPrefab=true;prefab=Resources.Load<GameObject>(ResourcePath);if(!prefab)Debug.LogWarning("[SC metric art] Granit capsule resource missing; using cosmetic fallback.");}
+            for(int attempt=0;attempt<2;attempt++)
+            {
+                if(attempt==0&&!prefab)continue;
+                var visual=CrestMetricArt.MakeRoot("Granit energy capsule");
+                var fitting=new GameObject("Metre fitting").transform;fitting.SetParent(visual.transform,false);
+                GameObject model;
+                if(attempt==0)
+                {model=Instantiate(prefab,fitting,false);model.name="Granit energy capsule (decorative)";}
+                else
+                {
+                    model=GameObject.CreatePrimitive(PrimitiveType.Capsule);model.name="Granit metric fallback";
+                    model.transform.SetParent(fitting,false);model.transform.localRotation=Quaternion.Euler(90,0,0);
+                    model.transform.localScale=new Vector3(.10f,.12f,.10f);
+                    model.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(color);
+                }
+                CrestMetricArt.Sanitize(model);
+                if(CrestMetricArt.Fit(attempt==0?"Granit capsule":"Granit fallback",visual.transform,fitting,
+                    CrestMetricArt.MeshRenderers(model),.20f,.24f,CrestMetricArt.Origin.Center))
+                {metric=CrestMetricArt.Bind(anchor,visual.transform);return true;}
+                Destroy(visual);
+            }
+            return false;
+        }
         void CreateVisual(int color)
         {
-            if(!triedPrefab){triedPrefab=true;prefab=Resources.Load<GameObject>(ResourcePath);if(!prefab)Debug.LogWarning("[SC] Granit capsule resource missing; using cosmetic fallback.");}
             var pivot=new GameObject("Visual anchor");presentation=pivot.transform;presentation.SetParent(transform,false);
-            if(prefab){var model=Instantiate(prefab,presentation,false);model.name="Granit energy capsule (decorative)";model.transform.localScale=Vector3.one*.202f;foreach(var col in model.GetComponentsInChildren<Collider>(true)){col.enabled=false;Destroy(col);}}
-            else {var model=GameObject.CreatePrimitive(PrimitiveType.Capsule);model.name="Granit fallback (visual only)";var col=model.GetComponent<Collider>();if(col){col.enabled=false;Destroy(col);}model.transform.SetParent(presentation,false);model.transform.localRotation=Quaternion.Euler(90,0,0);model.transform.localScale=new Vector3(.10f,.12f,.10f);model.GetComponent<Renderer>().sharedMaterial=CrestMap.Material(color);}
+            FitCapsule(presentation,color,out metric);
             if(!trailMaterial){var shader=Resources.Load<Shader>("SectorCrest/FullGame/Projectiles/CrestGranitTrail");if(shader&&shader.isSupported)trailMaterial=new Material(shader){name="SC Granit shared short trail"};}
-            if(trailMaterial){var aft=new GameObject("Short decorative tail");aft.transform.SetParent(presentation,false);aft.transform.localPosition=Vector3.back*.09f;trail=aft.AddComponent<TrailRenderer>();trail.sharedMaterial=trailMaterial;trail.shadowCastingMode=ShadowCastingMode.Off;trail.receiveShadows=false;trail.lightProbeUsage=LightProbeUsage.Off;trail.reflectionProbeUsage=ReflectionProbeUsage.Off;trail.time=.12f;trail.minVertexDistance=.055f;trail.startWidth=.075f;trail.endWidth=.004f;trail.numCornerVertices=2;trail.numCapVertices=1;trail.alignment=LineAlignment.View;trail.textureMode=LineTextureMode.Stretch;trail.startColor=new Color(1f,.50f,.24f,.85f);trail.endColor=new Color(1f,.15f,.03f,0f);trail.emitting=true;}
+            if(trailMaterial&&metric){var aft=new GameObject("Short decorative tail");aft.layer=2;aft.transform.SetParent(metric.Visual,false);aft.transform.localPosition=Vector3.back*.09f;trail=aft.AddComponent<TrailRenderer>();trail.sharedMaterial=trailMaterial;trail.shadowCastingMode=ShadowCastingMode.Off;trail.receiveShadows=false;trail.lightProbeUsage=LightProbeUsage.Off;trail.reflectionProbeUsage=ReflectionProbeUsage.Off;trail.time=.12f;trail.minVertexDistance=.055f;trail.startWidth=.05f;trail.endWidth=.004f;trail.numCornerVertices=2;trail.numCapVertices=1;trail.alignment=LineAlignment.View;trail.textureMode=LineTextureMode.Stretch;trail.startColor=new Color(1f,.50f,.24f,.85f);trail.endColor=new Color(1f,.15f,.03f,0f);trail.emitting=true;}
         }
+#if UNITY_EDITOR
+        public static void ValidateMetricForLab(Transform parent)
+        {
+            var anchor=new GameObject("Metric Granit validation");anchor.transform.SetParent(parent,false);
+            if(FitCapsule(anchor.transform,0xff8844,out var metric)&&CrestMetricArt.TryWorldSize(metric.Visual,
+                CrestMetricArt.MeshRenderers(metric.Visual.gameObject),out var size,out float diameter)&&diameter<=.242f)
+                Debug.Log("[SC metric art] Granit capsule "+size.ToString("F3")+" m; any-angle cap "+diameter.ToString("F3")+" m");
+            else Debug.LogError("[SC metric art] Granit world bounds failed.");
+        }
+#endif
         void Pose()
         {
             if(!presentation)return;
             float t=Time.time-started;
             presentation.localPosition=Vector3.Lerp(offset,Vector3.zero,Mathf.SmoothStep(0f,1f,t/.092f));
             if(velocity.sqrMagnitude>.00001f){var dir=velocity.normalized;presentation.rotation=Quaternion.LookRotation(dir,Mathf.Abs(Vector3.Dot(dir,Vector3.up))>.99f?Vector3.right:Vector3.up)*Quaternion.AngleAxis(t*290f,Vector3.forward);}
+            if(metric)metric.Sync();
         }
         void Update()
         {
@@ -86,7 +123,7 @@ namespace SectorCrest.FullGame
             if(stream!=0 && active.TryGetValue(stream,out var self)&&self==this)active.Remove(stream);
             // Avoid snapping the trail across a large network correction; the impact has its own effect.
             if(authoritative && (at-transform.position).sqrMagnitude<.25f)transform.position=at;
-            if(trail){trail.emitting=false;foreach(var r in presentation.GetComponentsInChildren<Renderer>(true))if(r!=trail)r.enabled=false;Destroy(gameObject,.15f);}else Destroy(gameObject);
+            if(trail){trail.emitting=false;if(metric)foreach(var r in metric.Visual.GetComponentsInChildren<Renderer>(true))if(r!=trail)r.enabled=false;Destroy(gameObject,.15f);}else Destroy(gameObject);
         }
         void OnDestroy(){if(stream!=0 && active.TryGetValue(stream,out var self)&&self==this)active.Remove(stream);}
     }

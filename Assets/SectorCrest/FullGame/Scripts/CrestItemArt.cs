@@ -21,9 +21,13 @@ namespace SectorCrest.FullGame
         static readonly int[] throwablePalette={0xffa64f,0x82e8ff,0xff682f,0xad83ff,0xf5d760,0x74ffce};
         static readonly bool[] warnedPrefab=new bool[Names.Length];
         TrailRenderer trail;
+        static readonly float[] targetSpan={.24f,.24f,.25f,.25f,.24f,.24f,.28f,.38f,.32f};
+        static readonly float[] hardCap={.28f,.28f,.28f,.28f,.28f,.28f,.35f,.48f,.39f};
         int kind;
         float start,end;
         Vector3 from,to;
+        Vector3 visualRelease;
+        bool localFlight;
         bool flying,marker;
         Transform art;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -68,46 +72,44 @@ namespace SectorCrest.FullGame
             if(type<0||type>=Names.Length||!parent)return null;
             if(!checkedPrefab[type]){checkedPrefab[type]=true;prefabs[type]=Resources.Load<GameObject>(ResourcePath+Names[type]);}
             if(!prefabs[type])return FallbackModel(type,parent,ground);
-            var pivot=new GameObject("Decorative "+Names[type]).transform;pivot.SetParent(parent,false);
-            var model=Instantiate(prefabs[type],pivot,false);model.name=Names[type];
-            foreach(var collider in model.GetComponentsInChildren<Collider>(true)){collider.enabled=false;Destroy(collider);}
-            foreach(var rigid in model.GetComponentsInChildren<Rigidbody>(true)){rigid.detectCollisions=false;rigid.isKinematic=true;Destroy(rigid);}
-            foreach(var t in model.GetComponentsInChildren<Transform>(true)){t.gameObject.layer=2;t.gameObject.SetActive(true);}
-            var renderers=model.GetComponentsInChildren<Renderer>(true);
-            if(renderers.Length==0){Destroy(pivot.gameObject);return FallbackModel(type,parent,ground);}
-            // Avoid bounds inherited from the parent avatar or stale imported transforms.
-            Bounds bounds=renderers[0].bounds;
-            foreach(var renderer in renderers){
-                bounds.Encapsulate(renderer.bounds);var mats=renderer.sharedMaterials;
-                for(int i=0;i<mats.Length;i++)mats[i]=Palette(mats[i]);renderer.sharedMaterials=mats;renderer.enabled=true;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
-            }
-            // Imported FBX scale is not trusted. Normalize only the visible flight item
-            // to a readable real game size, and ground anchors to their authored scale.
-            Vector3 center=bounds.center;if(ground)center.y=bounds.min.y;
-            model.transform.localPosition-=pivot.InverseTransformPoint(center);
-            if(!ground && type<6)
+            // Model geometry is fitted while inactive under a detached unit-scale root.
+            // Logical pivot follows the caller and carries lifetime, never world scale.
+            var pivot=new GameObject("Decorative "+Names[type]).transform;pivot.gameObject.layer=2;
+            pivot.SetParent(parent,false);
+            var visual=CrestMetricArt.MakeRoot(Names[type]);
+            var fitting=new GameObject("Metre fitting").transform;fitting.SetParent(visual.transform,false);
+            var model=Instantiate(prefabs[type],fitting,false);model.name=Names[type];
+            CrestMetricArt.Sanitize(model);
+            foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.SetActive(true);
+            var renderers=CrestMetricArt.MeshRenderers(model);
+            foreach(var renderer in renderers)
             {
-                float span=Mathf.Max(bounds.size.x,Mathf.Max(bounds.size.y,bounds.size.z));
-                if(!float.IsFinite(span)||span<.0001f){Destroy(pivot.gameObject);return FallbackModel(type,parent,ground);}
-                pivot.localScale=Vector3.one*Mathf.Clamp(.36f/span,.0001f,10000f);
+                var mats=renderer.sharedMaterials;
+                for(int i=0;i<mats.Length;i++)mats[i]=Palette(mats[i]);renderer.sharedMaterials=mats;
+                renderer.enabled=true;
             }
+            if(!CrestMetricArt.Fit(Names[type],visual.transform,fitting,renderers,targetSpan[type],hardCap[type],
+                ground?CrestMetricArt.Origin.Ground:CrestMetricArt.Origin.Center))
+            {Destroy(visual);Destroy(pivot.gameObject);return FallbackModel(type,parent,ground);}
+            CrestMetricArt.Bind(pivot,visual.transform);
             return pivot;
         }
         static Transform FallbackModel(int type,Transform parent,bool ground)
         {
-            if(type>=6)return null; // non-throwable devices retain their existing specialized fallback
-            if(!warnedPrefab[type]){warnedPrefab[type]=true;Debug.LogWarning("[SC] Missing or empty throwable FBX "+Names[type]+"; using visible cosmetic token.");}
+            if(!warnedPrefab[type]){warnedPrefab[type]=true;Debug.LogWarning("[SC] Missing or rejected item FBX "+Names[type]+"; using metric cosmetic token.");}
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             if(!shader||!shader.isSupported)shader=Shader.Find("Universal Render Pipeline/Unlit");
             if(!shader||!shader.isSupported)return null;
-            var go=new GameObject("Fallback "+Names[type]);go.layer=2;go.transform.SetParent(parent,false);
-            var tint=CrestData.Color(throwablePalette[type]);
+            var pivot=new GameObject("Fallback "+Names[type]);pivot.layer=2;pivot.transform.SetParent(parent,false);
+            var visual=CrestMetricArt.MakeRoot("Fallback "+Names[type]);
+            var fitting=new GameObject("Metre fitting");fitting.transform.SetParent(visual.transform,false);
+            var tint=type<6?CrestData.Color(throwablePalette[type]):type==6?new Color(.12f,.72f,.45f):type==7?new Color(1f,.50f,.04f):new Color(1f,.2f,.04f);
             for(int i=0;i<3;i++)
             {
                 var prim=GameObject.CreatePrimitive(i==0?PrimitiveType.Capsule:PrimitiveType.Cylinder);
-                prim.layer=2;prim.transform.SetParent(go.transform,false);
+                prim.layer=2;prim.transform.SetParent(fitting.transform,false);
                 var col=prim.GetComponent<Collider>();col.enabled=false;Destroy(col);
-                prim.transform.localPosition=Vector3.up*((ground?.18f:0)+(i==0?0:i==1?-.10f:.10f));
+                prim.transform.localPosition=Vector3.up*(i==0?0:i==1?-.10f:.10f);
                 prim.transform.localScale=i==0?new Vector3(.16f,.18f,.16f):new Vector3(.18f,.017f,.18f);
                 string key="Fallback_"+type+(i==0?"_body":"_accent");
                 if(!materials.TryGetValue(key,out var mat)||!mat)
@@ -122,7 +124,11 @@ namespace SectorCrest.FullGame
                 }
                 var rr=prim.GetComponent<Renderer>();rr.sharedMaterial=mat;rr.shadowCastingMode=ShadowCastingMode.Off;rr.receiveShadows=false;
             }
-            return go.transform;
+            if(!CrestMetricArt.Fit("Fallback "+Names[type],visual.transform,fitting.transform,CrestMetricArt.MeshRenderers(fitting),
+                targetSpan[type],hardCap[type],ground?CrestMetricArt.Origin.Ground:CrestMetricArt.Origin.Center))
+            {Destroy(visual);Destroy(pivot);return null;}
+            CrestMetricArt.Bind(pivot.transform,visual.transform);
+            return pivot.transform;
         }
         void CreateFlightTrail()
         {
@@ -133,21 +139,35 @@ namespace SectorCrest.FullGame
                 if(sh&&sh.isSupported)flightTrail=new Material(sh){name="SC grenade short luminous trail"};
             }
             if(!flightTrail)return;
-            var go=new GameObject("Grenade motion streak");go.layer=2;go.transform.SetParent(transform,false);
+            // The trail also uses a unit-scale sibling, not the scaled item/session parent.
+            var go=CrestMetricArt.MakeRoot("Grenade motion streak");
+            CrestMetricArt.Bind(transform,go.transform);
             trail=go.AddComponent<TrailRenderer>();trail.sharedMaterial=flightTrail;trail.time=.13f;
-            trail.minVertexDistance=.04f;trail.startWidth=.065f;trail.endWidth=.006f;trail.alignment=LineAlignment.View;
+            trail.minVertexDistance=.035f;trail.startWidth=.032f;trail.endWidth=.004f;trail.alignment=LineAlignment.View;
             var c=CrestData.Color(throwablePalette[kind]);c.a=.80f;trail.startColor=c;c.a=0;trail.endColor=c;
             trail.shadowCastingMode=ShadowCastingMode.Off;trail.receiveShadows=false;trail.emitting=true;
             trail.Clear();
         }
-        void FlightPose(float p)
+        Vector3 VisualRelease()
         {
             Vector3 delta=to-from;
-            // Small visual-only release offset prevents the first frame from being inside the avatar.
             Vector3 direction=delta.sqrMagnitude>.00001f?delta.normalized:Vector3.forward;
-            Vector3 release=from+direction*Mathf.Min(.48f,delta.magnitude*.19f)+Vector3.up*.18f;
-            transform.position=Vector3.Lerp(release,to,p)+Vector3.up*(Mathf.Sin(Mathf.PI*p)*.78f);
-            if(art)art.localRotation=Quaternion.Euler(170*p,350*p,95*p);
+            Vector3 start=from+direction*Mathf.Min(.48f,delta.magnitude*.19f)+Vector3.up*.12f;
+            // Only the thrower's local first-person view gets a safe release pose. Other
+            // clients keep the source near that avatar, and the same endpoint/time.
+            var local=CrestPlayer.Local;
+            if(local&&local.view&&(from-(local.transform.position+Vector3.up*.45f)).sqrMagnitude<.16f)
+            {
+                localFlight=true;var camera=local.view.transform;
+                float reach=Mathf.Min(.76f,delta.magnitude*.45f);
+                start=camera.position+camera.forward*reach-camera.up*.23f+camera.right*.17f;
+            }
+            return start;
+        }
+        void FlightPose(float p)
+        {
+            transform.position=Vector3.Lerp(visualRelease,to,p)+Vector3.up*(Mathf.Sin(Mathf.PI*p)*.78f);
+            if(art){art.localRotation=Quaternion.Euler(170*p,350*p,95*p);var metric=art.GetComponent<CrestMetricArt>();if(metric){var local=CrestPlayer.Local;metric.SetCameraHidden(localFlight&&local&&local.view&&(local.view.transform.position-transform.position).sqrMagnitude<.30f*.30f);}}
         }
         public static bool Attach(int type,Transform groundAnchor)=>MakeModel(type,groundAnchor,true);
         public static bool TryShow(int cue,Vector3 a,Vector3 b,int type,float seconds,float radius)
@@ -166,7 +186,7 @@ namespace SectorCrest.FullGame
             item.end=item.start+Mathf.Clamp(seconds,.05f,12);item.flying=!ground;item.marker=ground;
             item.art=MakeModel(type,go.transform,ground);
             if(!item.art){Destroy(go);return true;}
-            if(item.flying){item.FlightPose(0);item.CreateFlightTrail();}
+            if(item.flying){item.visualRelease=item.VisualRelease();item.FlightPose(0);item.CreateFlightTrail();}
             active.Add(item);if(ground)markers.Add(item);
             return true;
         }
@@ -184,6 +204,38 @@ namespace SectorCrest.FullGame
                 FlightPose(p);
             }
         }
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Tools/Sector Crest/Validate metric combat props (Play Mode)")]
+        static void ValidateMetricProps()
+        {
+            if(!Application.isPlaying){Debug.LogWarning("[SC metric art] First enter Play Mode on the normal FullGame scene.");return;}
+            var test=new GameObject("Temporary metric validation parent");
+            test.transform.SetPositionAndRotation(new Vector3(19,23,31),Quaternion.Euler(21,83,12));
+            test.transform.localScale=new Vector3(100,.01f,7);
+            int pass=0,total=0;
+            for(int type=0;type<Names.Length;type++)for(int pose=0;pose<(type<6?2:1);pose++)
+            {
+                bool ground=type>=6||pose==1;total++;
+                var p=MakeModel(type,test.transform,ground);
+                if(p)
+                {
+                    if(!ground)p.localRotation=Quaternion.Euler(32,71,121);
+                    var metric=p.GetComponent<CrestMetricArt>();metric.Sync();
+                    var rr=CrestMetricArt.MeshRenderers(metric.Visual.gameObject);
+                    if(CrestMetricArt.TryWorldSize(metric.Visual,rr,out var size,out float diameter)&&diameter<=hardCap[type]+.002f)
+                    {
+                        pass++;Debug.Log("[SC metric art] "+Names[type]+(ground?" ground":" flight")+" size "+size.ToString("F3")+" m; any-angle cap "+diameter.ToString("F3")+" m");
+                    }
+                    else Debug.LogError("[SC metric art] "+Names[type]+" world bounds check failed.");
+                }
+            }
+            CrestDeviceArt.ValidateMetricForLab(test.transform);
+            CrestGranitVisual.ValidateMetricForLab(test.transform);
+            SectorCrest.HookerKit.HookerVisual.ValidateMetricForLab(test.transform);
+            Debug.Log("[SC metric art] Item world scale checks: "+pass+"/"+total+"; see separate device/shell results.");
+            Destroy(test);
+        }
+#endif
         void OnDestroy(){active.Remove(this);markers.Remove(this);}
     }
 }

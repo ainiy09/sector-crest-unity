@@ -1,4 +1,5 @@
 using UnityEngine;
+using SectorCrest.FullGame;
 
 namespace SectorCrest.HookerKit
 {
@@ -12,6 +13,7 @@ namespace SectorCrest.HookerKit
         public const float ReleaseAt=.48f, ContactAt=.66f, PullEnd=1.10f, RetractEnd=1.34f, SequenceEnd=1.54f;
         const int Capacity=256; // ~27 m of links with the original 10.7 cm pitch.
         Transform hook;
+        CrestMetricArt hookMetric;
         Transform chainRoot;
         Mesh linkMesh;
         Material linkMaterial;
@@ -30,16 +32,17 @@ namespace SectorCrest.HookerKit
 
         public bool Initialize(GameObject model)
         {
-            if (!model || !exactHookPrefab) return false;
+            if (!model) return false;
             if (!socket) foreach (var t in model.GetComponentsInChildren<Transform>(true))
                 if (t.name == "HookerSocket") { socket=t; break; }
             if (!socket) { Debug.LogError("HookerSocket is missing in repaired GLB.",this); return false; }
-            modelScale = Mathf.Abs(model.transform.lossyScale.x);
+            modelScale = 1f; // decorative claw now remains physical metre size, independent of rig scale.
             if(!EnsureHook())return false;
             if (!chainRoot)
             {
                 chainRoot=new GameObject("Hook chain, visual only").transform;
-                chainRoot.SetParent(transform,false);
+                // Links already use world pose: unit root prevents scaled armature exploding link thickness.
+                chainRoot.gameObject.layer=2;
                 linkMesh=MakeLinkMesh();
                 var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                 if (!shader) return false;
@@ -56,17 +59,45 @@ namespace SectorCrest.HookerKit
         bool EnsureHook()
         {
             if(hook)return true;
-            if(!socket || !exactHookPrefab)return false;
-            hook=Instantiate(exactHookPrefab,socket,false).transform;
-            hook.name="Exact hook (visual only)";
-            foreach(var c in hook.GetComponentsInChildren<Collider>(true))c.enabled=false;
-            foreach(var rb in hook.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.detectCollisions=false;}
-            return true;
+            if(!socket)return false;
+            hook=new GameObject("Exact hook (visual anchor only)").transform;hook.gameObject.layer=2;
+            hook.SetParent(socket,false);
+            var shader=Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard");
+            for(int attempt=0;attempt<2;attempt++)
+            {
+                if(attempt==0&&!exactHookPrefab)continue;
+                if(attempt==1&&!shader)continue;
+                var visual=CrestMetricArt.MakeRoot(attempt==0?"HookExact":"Hook fallback");
+                var fitting=new GameObject("Metre fitting").transform;fitting.SetParent(visual.transform,false);
+                GameObject model;
+                if(attempt==0){model=Instantiate(exactHookPrefab,fitting,false);model.name="Exact hook mesh";}
+                else
+                {
+                    model=new GameObject("Fallback claw");model.transform.SetParent(fitting,false);
+                    // Minimal visual-only dark ring and two prongs; no colliders remain.
+                    for(int i=0;i<3;i++)
+                    {
+                        var part=GameObject.CreatePrimitive(i==0?PrimitiveType.Capsule:PrimitiveType.Cube);
+                        part.transform.SetParent(model.transform,false);
+                        part.transform.localPosition=i==0?new Vector3(0,0,.085f):new Vector3(i==1?-.06f:.06f,0,.20f);
+                        part.transform.localRotation=i==0?Quaternion.Euler(90,0,0):Quaternion.Euler(0,i==1?18:-18,0);
+                        part.transform.localScale=i==0?new Vector3(.055f,.095f,.055f):new Vector3(.045f,.055f,.18f);
+                        // Borrow existing material if available; no custom mesh/shader dependency.
+                        if(linkMaterial)part.GetComponent<Renderer>().sharedMaterial=linkMaterial;
+                    }
+                }
+                CrestMetricArt.Sanitize(model);
+                if(CrestMetricArt.Fit(attempt==0?"HookExact":"Hook fallback",visual.transform,fitting,
+                    CrestMetricArt.MeshRenderers(model),.31f,.37f,CrestMetricArt.Origin.Preserve))
+                {hookMetric=CrestMetricArt.Bind(hook,visual.transform);return true;}
+                Destroy(visual);
+            }
+            Destroy(hook.gameObject);hook=null;return false;
         }
         Transform Link(int i)
         {
             if(links[i])return links[i];
-            var g=new GameObject("Link_"+i.ToString("000"));g.transform.SetParent(chainRoot,false);
+            var g=new GameObject("Link_"+i.ToString("000"));g.layer=2;g.transform.SetParent(chainRoot,false);
             g.AddComponent<MeshFilter>().sharedMesh=linkMesh;
             var renderer=g.AddComponent<MeshRenderer>();renderer.sharedMaterial=linkMaterial;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -80,13 +111,14 @@ namespace SectorCrest.HookerKit
             if(!EnsureHook())return;
             if(!hook.gameObject.activeSelf)hook.gameObject.SetActive(true);
             if(departed || hook.parent!=socket || activeLinks>0)Attach();
+            if(hookMetric)hookMetric.SetCameraHidden(false);
         }
         public void HideDocked()
         {
             ClearChain();
             if(hook && hook.gameObject.activeSelf)hook.gameObject.SetActive(false);
         }
-        public void DriveWorld(Vector3 serverPoint)
+        public void DriveWorld(Vector3 serverPoint,bool localVictim=false)
         {
             // A drop RPC can precede the matching NetworkVariable update by one tick.
             if(networkDropped || !socket || !EnsureHook())return;
@@ -94,6 +126,11 @@ namespace SectorCrest.HookerKit
             if(!departed){hook.SetParent(null,true);departed=true;}
             Vector3 direction=serverPoint-socket.position;
             hook.SetPositionAndRotation(serverPoint,SafeAim(direction,hook.rotation));lastRing=serverPoint;
+            // Keep the chain endpoint exactly at server latch. Only suppress a claw that
+            // actually intersects the captured local player's near-camera space.
+            bool intersects=false;var player=CrestPlayer.Local;
+            if(localVictim&&player&&player.view)intersects=(player.view.transform.position-serverPoint).sqrMagnitude<.32f*.32f;
+            if(hookMetric)hookMetric.SetCameraHidden(intersects);
             DrawChain(0); // taut chain is the same straight capsule used by server ray tests
         }
         public void DropWorld(Vector3 start,Vector3 end,Vector3 cut)
@@ -105,7 +142,8 @@ namespace SectorCrest.HookerKit
             root.layer=2;
             hook.SetParent(root.transform,true);
             hook.SetPositionAndRotation(end,SafeAim(end-start,hook.rotation));hook.gameObject.SetActive(true);
-            var fallenHook=hook;hook=null;departed=false;
+            if(hookMetric)hookMetric.SetCameraHidden(false);
+            var fallenHook=hook;hook=null;hookMetric=null;departed=false;
             // Independent cosmetic lifetime: actor/rig can ragdoll or despawn now.
             root.AddComponent<HookerGroundDebris>().Begin(fallenHook,start,end,cut,linkMesh,linkMaterial);
         }
@@ -183,7 +221,7 @@ namespace SectorCrest.HookerKit
             if(!hook||!socket)return;
             if(hook.parent!=socket)hook.SetParent(socket,false);
             hook.localPosition=Vector3.zero;hook.localRotation=Quaternion.identity;hook.localScale=Vector3.one;
-            departed=false;ClearChain();
+            departed=false;ClearChain();if(hookMetric)hookMetric.SetCameraHidden(false);
         }
         public void ResetVisual()
         {
@@ -211,9 +249,8 @@ namespace SectorCrest.HookerKit
                 var link=Link(i);
                 link.gameObject.SetActive(true);
                 link.SetPositionAndRotation(At(t),SafeAim(dir,Quaternion.identity)*Quaternion.AngleAxis((i%2)*90f,Vector3.forward));
-                // World scale compensation for the scaled character root.
-                float rootScale=Mathf.Max(.001f,Mathf.Abs(chainRoot.lossyScale.x));
-                link.localScale=new Vector3(1,1,Mathf.Clamp(pitch/.107f,.50f,1.35f))/rootScale;
+                // Unit scene root, never inherits the rig's scale.
+                link.localScale=new Vector3(1,1,Mathf.Clamp(pitch/.107f,.50f,1.35f));
             }
             for(int i=count;i<activeLinks;i++) if(links[i])links[i].gameObject.SetActive(false);
             activeLinks=count;
@@ -240,10 +277,25 @@ namespace SectorCrest.HookerKit
             }
             var mesh=new Mesh{name="Hooker oval chain link"};mesh.vertices=v;mesh.triangles=tri;mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
+#if UNITY_EDITOR
+        public static void ValidateMetricForLab(Transform parent)
+        {
+            var actor=new GameObject("Metric hook validation");
+            actor.transform.SetParent(parent,false);
+            var socket=new GameObject("HookerSocket");socket.transform.SetParent(actor.transform,false);
+            var visual=actor.AddComponent<HookerVisual>();visual.socket=socket.transform;
+            if(CrestReinforcements.Bank)visual.exactHookPrefab=CrestReinforcements.Bank.hook;
+            if(visual.Initialize(actor)&&visual.hookMetric&&CrestMetricArt.TryWorldSize(visual.hookMetric.Visual,
+               CrestMetricArt.MeshRenderers(visual.hookMetric.Visual.gameObject),out var size,out float diameter)&&diameter<=.372f)
+                Debug.Log("[SC metric art] HookExact "+size.ToString("F3")+" m; any-angle cap "+diameter.ToString("F3")+" m");
+            else Debug.LogError("[SC metric art] Hook world bounds failed.");
+        }
+#endif
         void OnDisable(){ClearChain();if(hook && hook.gameObject.activeSelf && !networkDropped)Attach();}
         void OnDestroy()
         {
             if(hook && !hook.IsChildOf(transform))Destroy(hook.gameObject);
+            if(chainRoot)Destroy(chainRoot.gameObject);
             if(linkMesh)Destroy(linkMesh);if(linkMaterial)Destroy(linkMaterial);
         }
     }

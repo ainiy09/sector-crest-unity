@@ -155,29 +155,44 @@ public partial class CrestPlayer {
     Vector2 scroll;
     public void DrawField(){
         if(!Survival)return;
-        var matrix=GUI.matrix;var old=GUI.color;
-        float scale=Mathf.Min(Screen.width/1000f,Screen.height/650f);
-        GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+        var matrix=GUI.matrix;var old=GUI.color;var content=GUI.contentColor;var background=GUI.backgroundColor;
+        float scale=CrestHud.HudScale;
+        GUI.matrix=matrix*Matrix4x4.Scale(new Vector3(scale,scale,1));
         float w=Screen.width/scale,h=Screen.height/scale,x=w*.5f;
-        GUI.color=Color.white;
-        int id=Role.Value;
-        GUI.Box(new Rect(12,12,297,58),roles[id]+"   •   "+Credits.Value+" кр.   •   Наборы "+Kits.Value+" / 2\n[V] "+skills[id]+"   "+(SkillReady.Value>Now?Mathf.CeilToInt((float)(SkillReady.Value-Now))+" с":TalentSkillCharges.Value+"/"+SkillMaxCharges));
-        GUI.Box(new Rect(12,72,297,24),"Ур. "+TalentLevel.Value+"  •  +"+TalentMatchXP.Value+" XP за матч"+(TalentTempHP.Value>0?"  •  +"+Mathf.CeilToInt(TalentTempHP.Value)+" врем. HP":""));
-        if(TalentLevel.Value>=8)GUI.Box(new Rect(12,98,297,24),"[X] Ульта  "+(TalentUltActive?"активна":Mathf.RoundToInt(TalentUltCharge.Value)+"%"+(TalentUltReadyAt.Value>Now?" · КД "+Mathf.CeilToInt((float)(TalentUltReadyAt.Value-Now))+" с":"")));
-        if(Role.Value==1&&(Talent(2,0)>0||TalentShield.Value>0))GUI.Box(new Rect(12,124,297,24),"Реактор "+Mathf.RoundToInt(TalentEnergy.Value)+" / "+Mathf.RoundToInt(TalentEnergyCapacity)+(TalentShield.Value>0?" · щит "+Mathf.RoundToInt(TalentShield.Value):""));
-        if(Role.Value==3)GUI.Box(new Rect(12,124,297,24),"Лом "+TalentScrap.Value+" / 100  [T] дрон  [Y] ремонт");
-        if(Role.Value==5&&Talent(2,0)>0)GUI.Box(new Rect(12,124,297,24),"[M] Мины "+TalentMines.Value+" / 3");
-        TalentDrawThrowableHud(12,150);
+        try{
+        GUI.color=GUI.contentColor=GUI.backgroundColor=Color.white;
+        int id=Mathf.Clamp(Role.Value,0,roles.Length-1);
+        // All left-side widgets share one compact, dynamically stacked column.
+        float left=CrestHud.HudLeft,top=CrestHud.HudTop,width=CrestHud.HudColumn;
+        void Row(string value,float height=30,int size=15,Color? tint=null){
+            CrestHud.FieldPanel(new Rect(left,top,width,height),value,tint??Color.white,size);
+            top+=height+4;
+        }
+        Row(roles[id]+"   •   "+Credits.Value+" кр.\nНаборы "+Kits.Value+"/2   [V] "+skills[id]+"   "+(SkillReady.Value>Now?Mathf.CeilToInt((float)(SkillReady.Value-Now))+" с":TalentSkillCharges.Value+"/"+SkillMaxCharges),52,14);
+        Row("Ур. "+TalentLevel.Value+"  •  +"+TalentMatchXP.Value+" XP за матч"+(TalentTempHP.Value>0?"  •  +"+Mathf.CeilToInt(TalentTempHP.Value)+" врем. HP":""),36,14);
+        if(TalentLevel.Value>=8)Row("[X] Ульта  "+(TalentUltActive?"активна":Mathf.RoundToInt(TalentUltCharge.Value)+"%"+(TalentUltReadyAt.Value>Now?" · КД "+Mathf.CeilToInt((float)(TalentUltReadyAt.Value-Now))+" с":"")));
+        if(Role.Value==1&&(Talent(2,0)>0||TalentShield.Value>0))Row("Реактор "+Mathf.RoundToInt(TalentEnergy.Value)+" / "+Mathf.RoundToInt(TalentEnergyCapacity)+(TalentShield.Value>0?" · щит "+Mathf.RoundToInt(TalentShield.Value):""));
+        if(Role.Value==3)Row("Лом "+TalentScrap.Value+" / 100  [T] дрон  [Y] ремонт");
+        if(Role.Value==5&&Talent(2,0)>0)Row("[M] Мины "+TalentMines.Value+" / 3");
+        top=TalentDrawThrowableHud(left,top,width);
+        if(CrestSession.Instance.MapMechanics){
+            string mapStatus=CrestSession.Instance.MapMechanics.Status(CrestSession.Instance,out bool danger);
+            if(!string.IsNullOrEmpty(mapStatus))
+                Row(mapStatus,44,14,danger?(Color)new Color32(255,192,83,255):(Color)new Color32(174,199,208,255));
+        }
         if(!Defeated && CrestSession.Instance.Phase.Value!=4){
             foreach(var p in All)if(p && p.IsSpawned && !p.Alive && p!=this && view){
                 var pos=view.WorldToScreenPoint(p.FallenAt.Value+Vector3.up*.9f);
                 if(pos.z>0)GUI.Box(new Rect(pos.x/scale-42,h-pos.y/scale-12,84,24),"+  "+Mathf.RoundToInt(pos.z)+" м");
             }
-            if(TalentReviveUntil.Value>Now)GUI.Box(new Rect(x-145,h*.56f,290,31),"Реанимация • "+Mathf.Max(0,(float)(TalentReviveUntil.Value-Now)).ToString("F1")+" с");
+            if(!IsHookCaptured && TalentReviveUntil.Value>Now)GUI.Box(new Rect(x-145,h*.56f,290,31),"Реанимация • "+Mathf.Max(0,(float)(TalentReviveUntil.Value-Now)).ToString("F1")+" с");
             else if(Patient())GUI.Box(new Rect(x-145,h*(Kits.Value>0?.56f:.67f),290,31),Kits.Value>0?"[E]  Реанимировать":"Нужен реанимационный набор");
         }
         if(!Alive && !Defeated && CrestSession.Instance.Phase.Value!=4)GUI.Box(new Rect(x-265,h*.68f,530,32),"Без реанимации в следующей волне останется только стартовое оружие");
-        if(Trading && !InStore)GUI.Box(new Rect(x-135,95,270,32),"[B]  СНАБЖЕНИЕ   /   "+Credits.Value+" кр.");
+        if(Trading && !InStore){
+            float hintWidth=CrestHud.CentreWidth(w,270);
+            CrestHud.FieldPanel(new Rect(x-hintWidth*.5f,176,hintWidth,32),"[B]  СНАБЖЕНИЕ   /   "+Credits.Value+" кр.",Color.white,15);
+        }
         if(InStore && Trading){
             GUI.color=new Color(.035f,.07f,.095f,.99f);
             GUI.DrawTexture(new Rect(x-422,35,844,571),Texture2D.whiteTexture);GUI.color=Color.white;
@@ -196,7 +211,8 @@ public partial class CrestPlayer {
             TalentDrawThrowableShop(0,Mathf.Max(11,CrestData.WeaponIds.Length)*36,765);
             GUI.enabled=prev;GUI.EndScrollView();
         }
-        TalentDrawWeakpoint(scale,h);GUI.matrix=matrix;GUI.color=old;
+        TalentDrawWeakpoint(scale,h);
+        }finally{GUI.matrix=matrix;GUI.color=old;GUI.contentColor=content;GUI.backgroundColor=background;}
     }
 }
 }

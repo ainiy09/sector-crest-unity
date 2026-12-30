@@ -196,7 +196,12 @@ namespace SectorCrest.FullGame
         {
             EnsureMaterials();if(!domeMat)return null;
             var go=new GameObject("Following protective membrane");go.layer=2;go.transform.SetParent(transform,false);
-            var f=go.AddComponent<MeshFilter>();f.sharedMesh=DomeMesh();var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=domeMat;RenderSetup(r);a.domeRenderer=r;return go;
+            var visual=CrestMetricArt.MakeRoot("Bastion membrane");
+            var shell=new GameObject("Thin protective rim");shell.layer=2;shell.transform.SetParent(visual.transform,false);
+            // Existing 6 m gameplay radius, in world metres independently of session scale.
+            shell.transform.localScale=Vector3.one*6;
+            var f=shell.AddComponent<MeshFilter>();f.sharedMesh=DomeMesh();var r=shell.AddComponent<MeshRenderer>();r.sharedMaterial=domeMat;
+            RenderSetup(r);a.domeRenderer=r;CrestMetricArt.Bind(go.transform,visual.transform);return go;
         }
         public static void SyncPlayer(CrestPlayer p)
         {
@@ -210,7 +215,7 @@ namespace SectorCrest.FullGame
             bool combat=CrestSession.Instance&&CrestSession.Instance.Ready&&(CrestSession.Instance.Phase.Value==1||CrestSession.Instance.Phase.Value==2);
             bool dome=alive&&combat&&p.Role.Value==1&&((p.TalentShield.Value>0&&p.TalentShieldUntil.Value>now)||p.TalentUltActive);
             if(dome&&!a.dome)a.dome=Dome(a);
-            if(a.dome){a.dome.SetActive(dome);if(dome){a.dome.transform.position=p.transform.position-Vector3.up*.99f;a.dome.transform.localScale=Vector3.one*6;}}
+            if(a.dome){a.dome.SetActive(dome);if(dome){a.dome.transform.position=p.transform.position-Vector3.up*.99f;}}
             if(Time.time<a.nextTick)return;a.nextTick=Time.time+.15f;
             int buff=alive&&combat?(p.Role.Value==0&&(p.BoostUntil.Value>now||p.TalentUltActive)?0:p.Role.Value==4&&p.TalentUltActive?4:-1):-1;
             if(buff!=a.lastBuff){Retire(a.buff);a.buff=null;a.lastBuff=buff;}
@@ -396,7 +401,7 @@ namespace SectorCrest.FullGame
             GUILayout.Label("Class FX • local only");
             if(GUILayout.Button("Assault / sparks"))Show(Undying,at,Vector3.zero,0,1.3f,.6f);
             if(GUILayout.Button("Bastion / membrane impact"))
-            {if(previewActor==null)previewActor=new ActorFx();if(!previewActor.dome)previewActor.dome=Dome(previewActor);if(previewActor.dome){previewActor.dome.SetActive(true);previewActor.dome.transform.position=floor;previewActor.dome.transform.localScale=Vector3.one*6;previewDomeUntil=Time.time+4;}Show(DomeImpact,floor,p.transform.forward,-1,1,6);}
+            {if(previewActor==null)previewActor=new ActorFx();if(!previewActor.dome)previewActor.dome=Dome(previewActor);if(previewActor.dome){previewActor.dome.SetActive(true);previewActor.dome.transform.position=floor;previewDomeUntil=Time.time+4;}Show(DomeImpact,floor,p.transform.forward,-1,1,6);}
             if(GUILayout.Button("Bastion / pressure wave"))Show(Ram,floor,Vector3.zero,0,.8f,4);
             if(GUILayout.Button("Medic / revival pulse"))Show(Revive,back,Vector3.zero,0,1.5f,2);
             if(GUILayout.Button("Medic / toxic mist"))Show(ToxicField,back,Vector3.zero,-1,5,3);

@@ -61,7 +61,7 @@ Shader "SectorCrest/ClassAtmosphere"
      // Very subtle dielectric field. Only a rim and faint irregular refraction-like wisps.
      float3 nv=normalize(i.normalWS);float3 v=normalize(_WorldSpaceCameraPos-i.world);
      float rim=pow(1-saturate(abs(dot(nv,v))),5.4);float n=noise(i.world.xz*.52+float2(t*.07,t*.04));
-     float a=(.002+.16*rim+.012*pow(n,5))*c.a*_Strength;
+     float a=(.11*rim*rim+.006*pow(n,5)*rim)*c.a*_Strength;
      return half4(c.rgb,saturate(a)*nearFade);
     }
     if(st<4.5)
